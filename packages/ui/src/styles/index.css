@@ -1,0 +1,73 @@
+/*
+ * PayEzy UI — CSS Entry Point
+ * The Next.js app imports only this file: import '@payezy/ui/styles'
+ * This file pulls in tokens and animations, then maps shadcn's internal
+ * CSS variable names to PayEzy's design tokens.
+ */
+
+@import 'tailwindcss';
+@import './tokens.css';
+@import './animations.css';
+
+/*
+ * @source directives — tell Tailwind v4 to scan outside this package.
+ *
+ * In a monorepo, Tailwind only auto-scans files relative to this CSS
+ * file (packages/ui/src/). Without these directives, any class written
+ * in apps/web is invisible to Tailwind and never gets generated — which
+ * is why Tailwind classes appeared to have no effect in app components.
+ *
+ * These paths cover every file in the web app that can contain classes.
+ */
+@source "../../../../apps/web/app/**/*.{ts,tsx}";
+@source "../../../../apps/web/components/**/*.{ts,tsx}";
+@source "../../../../apps/web/features/**/*.{ts,tsx}";
+
+/*
+ * shadcn/ui → PayEzy token bridge
+ *
+ * shadcn components reference these :root variables internally.
+ * Mapping them to our design tokens ensures shadcn components
+ * automatically use PayEzy colours without any component edits.
+ */
+@layer base {
+  :root {
+    --background: var(--color-background);
+    --foreground: var(--color-foreground);
+
+    --card: var(--color-surface);
+    --card-foreground: var(--color-foreground);
+
+    --primary: var(--color-primary);
+    --primary-foreground: #ffffff;
+
+    --secondary: var(--color-subtle);
+    --secondary-foreground: var(--color-foreground);
+
+    --muted: var(--color-subtle);
+    --muted-foreground: var(--color-muted);
+
+    --accent: var(--color-subtle);
+    --accent-foreground: var(--color-foreground);
+
+    --destructive: var(--color-danger);
+    --destructive-foreground: #ffffff;
+
+    --border: var(--color-border);
+    --input: var(--color-border);
+    --ring: var(--color-primary);
+
+    --radius: var(--radius-button);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 1;
+  }
+}

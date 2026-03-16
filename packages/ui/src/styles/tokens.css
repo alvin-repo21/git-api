@@ -1,0 +1,55 @@
+/*
+ * PayEzy Design Tokens
+ * Single source of truth for every visual design decision.
+ *
+ * Tailwind v4 @theme block — these custom properties become
+ * Tailwind utility classes automatically:
+ *   --color-primary  →  bg-primary, text-primary, border-primary
+ *   --radius-card    →  rounded-card
+ *   --shadow-card    →  shadow-card
+ */
+
+@theme {
+  /* ── Colour Palette ─────────────────────────────────────────────────── */
+
+  /* Brand */
+  --color-primary: #6366f1; /* Indigo 500 — primary actions, links */
+  --color-primary-hover: #4f46e5; /* Indigo 600 — hover state */
+  --color-secondary: #8b5cf6; /* Violet 500 — secondary/accent */
+
+  /* Semantic */
+  --color-success: #10b981; /* Emerald 500 — hired, active, complete */
+  --color-warning: #f59e0b; /* Amber 500 — pending, review, caution */
+  --color-danger: #ef4444; /* Red 500 — rejected, error, destructive */
+  --color-info: #3b82f6; /* Blue 500 — informational */
+
+  /* Neutral */
+  --color-background: #f8fafc; /* Slate 50 — app background */
+  --color-surface: #ffffff; /* White — cards, modals, panels */
+  --color-border: #e2e8f0; /* Slate 200 — borders, dividers */
+  --color-muted: #64748b; /* Slate 500 — secondary text, placeholders */
+  --color-subtle: #f1f5f9; /* Slate 100 — hover backgrounds, stripes */
+
+  /* Text */
+  --color-foreground: #0f172a; /* Slate 900 — primary text */
+  --color-foreground-muted: #475569; /* Slate 600 — secondary text */
+
+  /* ── Border Radius ──────────────────────────────────────────────────── */
+  --radius-card: 24px; /* Dashboard cards, panels */
+  --radius-button: 12px; /* Buttons, inputs */
+  --radius-badge: 8px; /* Status badges, tags */
+  --radius-pill: 9999px; /* Pill buttons, full-round badges */
+  --radius-modal: 20px; /* Modals, drawers */
+
+  /* ── Shadows ────────────────────────────────────────────────────────── */
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.07);
+  --shadow-card-hover: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-modal: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+
+  /* ── Typography ─────────────────────────────────────────────────────── */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* ── Spacing (custom additions beyond Tailwind defaults) ────────────── */
+  --spacing-topbar: 72px; /* Top navigation height */
+}

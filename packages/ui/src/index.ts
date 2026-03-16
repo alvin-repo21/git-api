@@ -1,0 +1,22 @@
+/**
+ * @payezy/ui — Public API
+ *
+ * Everything exported here is available to consumers via:
+ *   import { Button, StatusBadge, DonutChart } from '@payezy/ui'
+ *
+ * Internal folder structure is an implementation detail — never import
+ * from @payezy/ui/src/primitives/Button directly.
+ */
+
+// ── Utilities ────────────────────────────────────────────────────────────────
+export { cn } from './lib/utils';
+
+// ── Primitives (base UI building blocks) ─────────────────────────────────────
+export { Button, buttonVariants } from './primitives/Button';
+export type { ButtonProps } from './primitives/Button';
+
+// ── Composed (multi-primitive PayEzy components) ─────────────────────────────
+export { StatusBadge } from './composed/StatusBadge';
+
+// ── Charts ───────────────────────────────────────────────────────────────────
+export { DonutChart } from './charts/DonutChart';

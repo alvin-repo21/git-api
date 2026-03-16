@@ -1,0 +1,221 @@
+/**
+ * Navbar — top navigation bar (config-driven)
+ *
+ * This component is domain-agnostic. It knows nothing about Recruit,
+ * HR, Payroll, etc. Each module layout passes its own navItems config
+ * array — adding a new module link requires one array entry, zero
+ * changes to this component.
+ *
+ * Layout (three zones):
+ *   Left   — PayEzy logo + module badge
+ *   Centre — navigation links (desktop), hidden on mobile
+ *   Right  — search, notifications, avatar, hamburger (mobile)
+ *
+ * Specs:
+ *   Height:      72px
+ *   Max-width:   1440px (centred)
+ *   Background:  glass-morphism (.nav-glass in animations.css)
+ *   Active link: indigo text + indigo-tinted background
+ */
+
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Search, Bell, Menu, X } from 'lucide-react';
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+/** A single navigation link. Icon is a Lucide component (or any React component). */
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+  /** Optional numeric badge (e.g. "3 active jobs"). Null/undefined = no badge. */
+  badge?: number | null;
+}
+
+export interface NavbarProps {
+  /** The navigation links to render. Defined in the module layout. */
+  navItems: NavItem[];
+  /** The module identifier shown next to the logo (e.g. "Recruit"). */
+  moduleName: string;
+  /** Where the logo link points — defined by the module layout, not hardcoded here. */
+  logoHref: string;
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/**
+ * Determines if a route is currently active.
+ * - Dashboard: exact match only (so /recruit/dashboard doesn't highlight
+ *   when you're on /recruit/dashboard/something-else).
+ * - Everything else: prefix match (so /recruit/jobs matches /recruit/jobs/123).
+ */
+function isActive(pathname: string, href: string): boolean {
+  if (href.endsWith('/dashboard')) return pathname === href;
+  return pathname.startsWith(href);
+}
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
+export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) {
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  return (
+    <nav className="nav-glass sticky top-0 z-50 border-b border-black/[0.06]">
+      {/* ── Desktop bar ─────────────────────────────────────────────── */}
+      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-6 px-6">
+        {/* Left — Logo + module badge ─────────────────────────────── */}
+        <div className="flex shrink-0 items-center gap-3">
+          <Link href={logoHref} className="group flex items-center gap-3">
+            {/* Logo circle — gradient matching the brand primary→secondary */}
+            <div className="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary text-lg font-black text-white transition-transform group-hover:scale-105">
+              P
+            </div>
+
+            {/* Wordmark + module badge */}
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline text-2xl font-black text-transparent bg-clip-text bg-gradient-to-b from-primary to-secondary">
+                PayEzy
+              </span>
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary">
+                {moduleName}
+              </span>
+            </div>
+          </Link>
+        </div>
+
+        {/* Centre — Navigation links ───────────────────────────────── */}
+        {/* lg (1024px): icons only — labels and badges hidden.        */}
+        {/* xl (1280px): icons + labels + badges all visible.          */}
+        <div className="hidden flex-1 items-center justify-center gap-1 lg:flex">
+          {navItems.map((item) => {
+            const active = isActive(pathname, item.href);
+            const Icon = item.icon;
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`
+                  relative flex items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-all duration-200
+                  ${active ? 'bg-primary/[0.08] text-primary' : 'text-muted hover:bg-foreground/[0.04] hover:text-foreground'}                 
+                `}
+              >
+                <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
+                {/* Label — hidden at lg (icons only), visible at xl+ */}
+                <span className="hidden xl:inline">{item.label}</span>
+                {/* Badge — hidden at lg, visible at xl+ */}
+                {item.badge != null && (
+                  <span
+                    className={`
+                      hidden xl:inline min-w-[18px] rounded-full px-1.5 py-0.5
+                      text-center text-[10px] font-bold
+                      ${active ? 'bg-gradient-to-b from-primary to-primary-hover text-white' : 'bg-gradient-to-b from-[#eef2ff] to-[#e0e7ff] text-primary-hover'}
+                    `}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+                {active && (
+                  <span
+                    className={
+                      'absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-gradient-to-b from-primary to-secondary'
+                    }
+                  ></span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Right — Search, notifications, avatar, hamburger ───────── */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {/* Search */}
+          <button
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/[0.04] hover:text-foreground"
+            aria-label="Search"
+          >
+            <Search size={20} strokeWidth={1.8} />
+          </button>
+
+          {/* Notifications */}
+          <button
+            type="button"
+            className="relative flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/[0.04] hover:text-foreground"
+            aria-label="Notifications"
+          >
+            <Bell size={20} strokeWidth={1.8} />
+            {/* Unread indicator — red dot */}
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger ring-2 ring-white" />
+          </button>
+
+          {/* Avatar — TODO: read initials from authStore */}
+          <button
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary text-sm font-bold text-white transition-transform hover:scale-105"
+            aria-label="User menu"
+          >
+            AT
+          </button>
+
+          {/* Mobile hamburger (hidden at lg and above) */}
+          <button
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/[0.04] lg:hidden"
+            aria-label="Toggle navigation menu"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </div>
+
+      {/* ── Mobile dropdown menu ──────────────────────────────────── */}
+      {mobileMenuOpen && (
+        <div className="border-t border-black/[0.06] bg-white/90 px-4 py-2 backdrop-blur-xl lg:hidden">
+          {navItems.map((item) => {
+            const active = isActive(pathname, item.href);
+            const Icon = item.icon;
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`
+                  flex items-center gap-3 rounded-xl px-3 py-2.5
+                  text-[14px] font-semibold transition-all
+                  ${
+                    active
+                      ? 'bg-primary/[0.08] text-primary'
+                      : 'text-muted hover:bg-foreground/[0.04] hover:text-foreground'
+                  }
+                `}
+              >
+                <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
+                {item.label}
+
+                {item.badge != null && (
+                  <span
+                    className={`
+                      ml-auto min-w-[20px] rounded-full px-1.5 py-px text-center
+                      text-[11px] font-bold leading-tight
+                      ${active ? 'bg-primary/15 text-primary' : 'bg-foreground/[0.07] text-muted'}
+                    `}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </nav>
+  );
+}
