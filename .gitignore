@@ -1,0 +1,40 @@
+# Dependencies — always regenerated with pnpm install
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# Compiled package output
+dist/
+
+# Turborepo local cache
+.turbo/
+
+# Environment files — NEVER commit real secrets
+.env
+.env.local
+.env.*.local
+# .env.example is intentionally NOT ignored — it documents required variables
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# TypeScript incremental compilation
+*.tsbuildinfo
+
+# Test coverage
+coverage/
+
+# pnpm debug log
+pnpm-debug.log*
+
+# Vercel deployment
+.vercel

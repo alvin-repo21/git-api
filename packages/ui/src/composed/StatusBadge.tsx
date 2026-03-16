@@ -1,0 +1,115 @@
+/**
+ * StatusBadge — maps every system status string to a colour
+ *
+ * This component eliminates status colour duplication across the codebase.
+ * All colour-to-status mapping lives here. If a status is renamed, update it once.
+ *
+ * Covers statuses from: candidates, jobs, onboarding tasks, payroll runs.
+ *
+ * Usage:
+ *   <StatusBadge status="ACTIVE" />        → green badge
+ *   <StatusBadge status="REJECTED" />      → red badge
+ *   <StatusBadge status="SHORTLISTED" />   → indigo badge
+ */
+
+import * as React from 'react';
+
+import { cn } from '../lib/utils';
+
+// Every status string used across the PayEzy platform
+type Status =
+  // Candidate statuses
+  | 'NEW'
+  | 'SHORTLISTED'
+  | 'INTERVIEW'
+  | 'OFFER'
+  | 'HIRED'
+  | 'REJECTED'
+  | 'WITHDRAWN'
+  // Job statuses
+  | 'DRAFT'
+  | 'ACTIVE'
+  | 'PAUSED'
+  | 'CLOSED'
+  // Onboarding statuses
+  | 'PENDING'
+  | 'IN_PROGRESS'
+  | 'COMPLETE'
+  | 'OVERDUE'
+  // Payroll statuses
+  | 'PROCESSING'
+  | 'APPROVED'
+  | 'PAID'
+  | 'FAILED';
+
+const STATUS_STYLES: Record<Status, string> = {
+  // Green — success / hired / active
+  HIRED: 'bg-success/10 text-success border-success/20',
+  ACTIVE: 'bg-success/10 text-success border-success/20',
+  COMPLETE: 'bg-success/10 text-success border-success/20',
+  PAID: 'bg-success/10 text-success border-success/20',
+  APPROVED: 'bg-success/10 text-success border-success/20',
+
+  // Indigo — in pipeline / shortlisted
+  SHORTLISTED: 'bg-primary/10 text-primary border-primary/20',
+  INTERVIEW: 'bg-primary/10 text-primary border-primary/20',
+  OFFER: 'bg-secondary/10 text-secondary border-secondary/20',
+  IN_PROGRESS: 'bg-primary/10 text-primary border-primary/20',
+  PROCESSING: 'bg-primary/10 text-primary border-primary/20',
+
+  // Amber — pending / draft / paused
+  NEW: 'bg-warning/10 text-warning border-warning/20',
+  DRAFT: 'bg-warning/10 text-warning border-warning/20',
+  PAUSED: 'bg-warning/10 text-warning border-warning/20',
+  PENDING: 'bg-warning/10 text-warning border-warning/20',
+
+  // Red — rejected / failed / overdue
+  REJECTED: 'bg-danger/10 text-danger border-danger/20',
+  WITHDRAWN: 'bg-danger/10 text-danger border-danger/20',
+  FAILED: 'bg-danger/10 text-danger border-danger/20',
+  OVERDUE: 'bg-danger/10 text-danger border-danger/20',
+
+  // Grey — closed / ended
+  CLOSED: 'bg-muted/10 text-muted border-muted/20',
+};
+
+const STATUS_LABELS: Record<Status, string> = {
+  NEW: 'New',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview',
+  OFFER: 'Offer',
+  HIRED: 'Hired',
+  REJECTED: 'Rejected',
+  WITHDRAWN: 'Withdrawn',
+  DRAFT: 'Draft',
+  ACTIVE: 'Active',
+  PAUSED: 'Paused',
+  CLOSED: 'Closed',
+  PENDING: 'Pending',
+  IN_PROGRESS: 'In Progress',
+  COMPLETE: 'Complete',
+  OVERDUE: 'Overdue',
+  PROCESSING: 'Processing',
+  APPROVED: 'Approved',
+  PAID: 'Paid',
+  FAILED: 'Failed',
+};
+
+interface StatusBadgeProps {
+  status: Status;
+  className?: string;
+}
+
+export function StatusBadge({ status, className }: StatusBadgeProps) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2.5 py-0.5 rounded-badge border text-xs font-medium',
+        STATUS_STYLES[status],
+        className,
+      )}
+    >
+      {STATUS_LABELS[status]}
+    </span>
+  );
+}
