@@ -22,7 +22,8 @@ export type JobStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED';
 
 export type InterviewType = 'PHONE_SCREEN' | 'VIDEO' | 'ONSITE' | 'TECHNICAL' | 'PANEL';
 
-export type UserRole = 'OWNER' | 'ADMIN' | 'HIRING_MANAGER' | 'RECRUITER' | 'VIEWER';
+// Role types are now imported from @payezy/contracts
+// e.g. import { RecruitRole } from '@payezy/contracts'
 
 // ── Core Entities ─────────────────────────────────────────────────────────────
 
@@ -94,7 +95,7 @@ export interface TeamMember {
   firstName: string;
   lastName: string;
   email: string;
-  role: UserRole;
+  role: string;
   avatarUrl?: string;
   department?: string;
 }

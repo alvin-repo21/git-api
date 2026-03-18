@@ -1,67 +1,87 @@
 /**
- * authStore — Decoded Cognito JWT claims
+ * authStore — Decoded JWT claims from auth-service RS256 token.
  *
- * Populated after successful login. Cleared on logout.
- * Source of truth for: current user identity, tenant, and role.
+ * Populated after successful login or session restoration (AuthProvider).
+ * Cleared on logout.
  *
- * This is UI state (what the current user sees) — NOT auth session management.
- * Amplify manages the actual session/tokens. This store holds the decoded payload.
+ * The access token is held in-memory only — never in localStorage or cookies.
+ * The refresh token is an HTTP-only cookie managed by auth-service.
  *
  * Usage:
- *   const { userId, tenantId, role } = useAuthStore()
- *   const isAdmin = useAuthStore(state => state.role === 'ADMIN')
+ *   const { userId, activeTenantId, activeRole } = useAuthStore()
+ *   const isAdmin = useAuthStore(state => state.isCompanyAdmin)
  */
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 
-import type { UserRole } from '../types';
+import type { JwtPayload } from '@payezy/contracts';
+
+import { decodeJwtPayload } from '../../../lib/auth/token';
 
 interface AuthState {
+  // In-memory access token — never persisted
+  accessToken: string | null;
+
   // Decoded JWT claims — null when not logged in
   userId: string | null;
-  tenantId: string | null;
+  activeTenantId: string | null;
+  activeBranchId: string | null;
+  activeRole: { module: string; role: string } | null;
+  tenants: Array<{ id: string; name: string }>;
+  branches: Array<{ id: string; name: string; isPrimary: boolean; accessType: string }>;
+  moduleRoles: Record<string, string>;
+  isCompanyAdmin: boolean;
+
+  // From GET /auth/me (not in JWT)
   email: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  role: UserRole | null;
 
   // Actions
-  setUser: (claims: {
-    userId: string;
-    tenantId: string;
-    email: string;
-    firstName: string;
-    lastName: string;
-    role: UserRole;
-  }) => void;
+  setFromToken: (accessToken: string) => void;
+  setEmail: (email: string) => void;
   clearUser: () => void;
 }
+
+const INITIAL_STATE = {
+  accessToken: null,
+  userId: null,
+  activeTenantId: null,
+  activeBranchId: null,
+  activeRole: null,
+  tenants: [],
+  branches: [],
+  moduleRoles: {},
+  isCompanyAdmin: false,
+  email: null,
+};
 
 export const useAuthStore = create<AuthState>()(
   devtools(
     (set) => ({
-      userId: null,
-      tenantId: null,
-      email: null,
-      firstName: null,
-      lastName: null,
-      role: null,
+      ...INITIAL_STATE,
 
-      setUser: (claims) => set(claims, false, 'auth/setUser'),
-      clearUser: () =>
+      setFromToken: (accessToken: string) => {
+        const payload: JwtPayload = decodeJwtPayload(accessToken);
         set(
           {
-            userId: null,
-            tenantId: null,
-            email: null,
-            firstName: null,
-            lastName: null,
-            role: null,
+            accessToken,
+            userId: payload.sub,
+            activeTenantId: payload.activeTenantId,
+            activeBranchId: payload.activeBranchId,
+            activeRole: payload.activeRole,
+            tenants: payload.tenants,
+            branches: payload.branches,
+            moduleRoles: payload.moduleRoles,
+            isCompanyAdmin: payload.isCompanyAdmin,
           },
           false,
-          'auth/clearUser',
-        ),
+          'auth/setFromToken',
+        );
+      },
+
+      setEmail: (email: string) => set({ email }, false, 'auth/setEmail'),
+
+      clearUser: () => set(INITIAL_STATE, false, 'auth/clearUser'),
     }),
     { name: 'authStore' },
   ),

@@ -1,17 +1,19 @@
 /**
- * API Client — base fetch wrapper for PayEzy Recruit API
+ * API Client — base fetch wrapper for PayEzy service APIs.
  *
  * All API calls go through this function. It:
  * - Prepends the API base URL
- * - Injects the Cognito JWT Authorization header
- * - Injects the tenantId header
+ * - Injects the access token from authStore (in-memory)
+ * - Injects the x-tenant-id header
+ * - Retries once on 401 by refreshing the token
  * - Throws typed ApiError on non-2xx responses
  *
  * This function is called by TanStack Query queryFn / mutationFn.
  * Never call fetch() directly in hooks or components.
  */
 
-import { fetchAuthSession } from 'aws-amplify/auth';
+import { useAuthStore } from '../stores/authStore';
+import * as authApi from '../../../lib/auth/auth-api';
 
 import type { ApiError } from '../types';
 
@@ -25,31 +27,61 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
 export async function apiClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { body, tenantId, headers: customHeaders, ...restOptions } = options;
 
-  // Get the current Cognito session (Amplify manages token refresh automatically)
-  let authHeader: Record<string, string> = {};
-  try {
-    const session = await fetchAuthSession();
-    const token = session.tokens?.accessToken?.toString();
-    if (token) {
-      authHeader = { Authorization: `Bearer ${token}` };
-    }
-  } catch {
-    // Not authenticated — middleware should have caught this, but be defensive
-  }
+  const result = await attemptFetch<T>(endpoint, {
+    body,
+    tenantId,
+    customHeaders: customHeaders as Record<string, string> | undefined,
+    restOptions,
+  });
+
+  return result;
+}
+
+interface FetchParams {
+  body?: unknown;
+  tenantId?: string | undefined;
+  customHeaders?: Record<string, string> | undefined;
+  restOptions: Omit<RequestInit, 'body' | 'headers'>;
+}
+
+async function attemptFetch<T>(
+  endpoint: string,
+  params: FetchParams,
+  isRetry = false,
+): Promise<T> {
+  const { body, tenantId, customHeaders, restOptions } = params;
+  const store = useAuthStore.getState();
+  const token = store.accessToken;
+  const resolvedTenantId = tenantId ?? store.activeTenantId;
+
+  const authHeader: Record<string, string> = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...restOptions,
     headers: {
       'Content-Type': 'application/json',
       ...authHeader,
-      ...(tenantId ? { 'x-tenant-id': tenantId } : {}),
+      ...(resolvedTenantId ? { 'x-tenant-id': resolvedTenantId } : {}),
       ...customHeaders,
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
+  // 401 — try refreshing the token once
+  if (response.status === 401 && !isRetry) {
+    try {
+      const refreshResult = await authApi.refresh();
+      store.setFromToken(refreshResult.accessToken);
+      return attemptFetch<T>(endpoint, params, true);
+    } catch {
+      // Refresh also failed — clear auth state
+      store.clearUser();
+    }
+  }
+
   if (!response.ok) {
-    // Parse the NestJS error response shape
     const errorData = (await response.json().catch(() => ({
       statusCode: response.status,
       message: response.statusText,

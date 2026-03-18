@@ -2,17 +2,20 @@
  * Next.js Middleware — runs on every request before page rendering
  *
  * Two responsibilities:
- * 1. Refresh the Cognito JWT if it is close to expiry (keeps users logged in)
+ * 1. Detect active sessions via the `has_session` indicator cookie
  * 2. Protect all routes under (platform)/ — redirect to /login if no session
  *
  * Route groups:
  *   (auth)/    → login, forgot-password, reset-password — NO session check
  *   (public)/  → careers page, public job listings — NO session check
- *   (platform)/ → all app routes — REQUIRES valid session
+ *   (platform)/ → all app routes — REQUIRES valid session indicator
  *
- * The middleware matcher below restricts execution to only relevant paths,
- * skipping Next.js internals, static files, and API routes that handle
- * their own auth.
+ * Note: The `has_session` cookie is a non-HttpOnly indicator set by auth-service
+ * alongside the actual HttpOnly refresh token. The middleware cannot read the
+ * refresh token itself, but can detect its presence via this indicator.
+ *
+ * The actual token validation happens client-side when AuthProvider calls
+ * POST /auth/refresh to restore the session.
  */
 
 import { type NextRequest, NextResponse } from 'next/server';
@@ -30,13 +33,14 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  // TODO: Replace with Amplify server-side session check
-  // import { fetchAuthSession } from 'aws-amplify/auth/server'
-  // const session = await fetchAuthSession({ ... })
-  // if (!session.tokens) redirect to login
+  // Check for session indicator cookie on protected routes
+  const hasSession = request.cookies.get('has_session');
+  if (!hasSession) {
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('returnTo', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
 
-  // Placeholder: allow all requests through during development
-  // This will be replaced with real Amplify session validation
   return NextResponse.next();
 }
 

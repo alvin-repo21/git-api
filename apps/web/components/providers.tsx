@@ -5,7 +5,7 @@
  * context requires the client runtime.
  *
  * Provider order matters:
- * 1. Amplify (auth) — outermost, everything else may need auth state
+ * 1. AuthProvider (outermost) — restores session on mount, proactive refresh
  * 2. QueryClient (TanStack Query) — data fetching for Client Components
  *
  * Usage: imported in app/layout.tsx and wraps {children}
@@ -15,6 +15,8 @@
 
 import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import { AuthProvider } from '../lib/auth/AuthProvider';
 
 // Create a stable QueryClient instance outside the component so it isn't
 // recreated on every render. staleTime and gcTime are set per the spec.
@@ -52,8 +54,9 @@ export function Providers({ children }: ProvidersProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* TODO: Wrap with Amplify context when auth is configured */}
-      {children}
+      <AuthProvider>
+        {children}
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

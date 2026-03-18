@@ -32,7 +32,7 @@ export function useJobs({
   pageSize = 25,
   enabled = true,
 }: UseJobsOptions = {}) {
-  const tenantId = useAuthStore((state) => state.tenantId);
+  const tenantId = useAuthStore((state) => state.activeTenantId);
 
   return useQuery({
     queryKey: ['jobs', tenantId, filters, page, pageSize],

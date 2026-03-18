@@ -22,6 +22,7 @@
 @source "../../../../apps/web/app/**/*.{ts,tsx}";
 @source "../../../../apps/web/components/**/*.{ts,tsx}";
 @source "../../../../apps/web/features/**/*.{ts,tsx}";
+@source "../../../../apps/web/lib/**/*.{ts,tsx}";
 
 /*
  * shadcn/ui → PayEzy token bridge

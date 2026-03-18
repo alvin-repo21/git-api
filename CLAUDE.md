@@ -3,6 +3,10 @@
 This file gives any Claude instance (or new developer) the full context needed to work
 on this codebase correctly. Read this before touching any code.
 
+## Git Commits
+
+- Never add "Co-Authored-By" lines or any AI attribution to commit messages.
+
 ---
 
 ## What This Project Is
@@ -12,7 +16,7 @@ Recruit, Onboard, Rota, HR, and Payroll. This repository is the **frontend** for
 modules, with **Recruit** being the first module built.
 
 PayEzy is **multi-tenant** — each company (tenant) has its own isolated data. The
-`tenantId` is embedded in the Cognito JWT and must flow through every API call.
+`activeTenantId` is embedded in the API-issued RS256 JWT and must flow through every API call.
 
 ---
 
@@ -83,18 +87,24 @@ payezy/
 
 ### Authentication
 
-- **AWS Amplify + Cognito** — Cognito manages users, passwords, and MFA.
-  Amplify is the client SDK.
-- **Flow**: User logs in → Cognito issues RS256-signed JWT → Amplify stores it →
-  `middleware.ts` reads it on every request → redirects to `/login` if missing/expired.
-- The JWT payload contains: `tenantId`, `userId`, `role`, `email`.
-- `authStore` (Zustand) holds the decoded claims in memory after login.
-- **Never** store the raw JWT in localStorage — Amplify handles secure storage.
+- **Direct API auth** — the auth-service (`localhost:3002` in dev) issues RS256 JWT.
+  The frontend does NOT use AWS Amplify or Cognito client SDK.
+- `aws-amplify` and `@aws-amplify/ui-react` should be **removed** — they don't work
+  with API-issued tokens.
+- **Access token**: stored **in-memory only** (Zustand `authStore`). Never localStorage,
+  never a JS-accessible cookie.
+- **Refresh token**: HTTP-only cookie managed by auth-service. Sent automatically with
+  fetch requests to auth endpoints.
+- **`@payezy/contracts`** (from payezy-api repo) provides shared types: `JwtPayload`,
+  CASL ability builder, Zod schemas, role constants. Consumed via `pnpm link` locally,
+  AWS CodeArtifact in CI.
 
 ### State Management (two separate concerns)
 
 - **Zustand** — UI state only. Three stores:
-  - `authStore` — tenantId, userId, role decoded from Cognito JWT
+  - `authStore` — decoded JWT claims: `userId`, `activeTenantId`, `activeBranchId`,
+    `activeRole`, `tenants[]`, `branches[]`, `moduleRoles`, `isCompanyAdmin`,
+    plus in-memory `accessToken`
   - `uiStore` — active module, toast queue
   - `recruitUIStore` — jobs view mode (list/card), pipeline view, active filters
 - **TanStack Query v5** — server state. All API calls go through `useQuery` / `useMutation`.
@@ -154,8 +164,16 @@ pnpm --filter @payezy/ui build
 ## Environment Variables
 
 Copy `.env.example` to `.env.local` and fill in your credentials.
-See `.env.example` for the full list and descriptions.
 Never commit `.env.local`.
+
+Key variables:
+- `NEXT_PUBLIC_API_BASE_URL` — recruit-service URL (default: `http://localhost:3001`)
+- `NEXT_PUBLIC_AUTH_API_URL` — auth-service URL (default: `http://localhost:3002`)
+- `NEXT_PUBLIC_AWS_REGION` — AWS region for future services
+
+**Removed** (no longer needed — auth is API-issued, not Cognito):
+- ~~`NEXT_PUBLIC_COGNITO_USER_POOL_ID`~~
+- ~~`NEXT_PUBLIC_COGNITO_CLIENT_ID`~~
 
 ---
 
@@ -203,15 +221,22 @@ API and is the #1 rated state library in State of React 2025.
 ## Auth Flow (step by step)
 
 1. User visits any `(platform)/` route
-2. `middleware.ts` runs — checks for valid Amplify session cookie
-3. No valid session → redirect to `/login`
-4. User submits credentials → Amplify calls Cognito
-5. Cognito returns JWT (access token + id token)
-6. Amplify stores tokens securely (httpOnly cookie in SSR context)
-7. `authStore` in Zustand is populated with decoded JWT claims
-8. CASL ability is built from the `role` claim
-9. Server Components read the session server-side for initial renders
-10. Client-side API calls go through `features/recruit/api/client.ts`, which injects the JWT
+2. `middleware.ts` checks for `has_session` cookie → no cookie → redirect to `/login`
+3. User submits credentials → `POST /auth/login` to auth-service (port 3002)
+4. API returns one of three shapes:
+   - **Direct JWT**: `{ accessToken, expiresIn }` → single tenant, no MFA
+   - **MFA challenge**: `{ mfaRequired, challengeToken }` → user enters TOTP code →
+     `POST /auth/mfa/verify`
+   - **Tenant picker**: `{ tenantPicker, selectionToken, tenants[] }` → user selects
+     tenant → `POST /auth/select-tenant`
+5. On success: JWT decoded client-side (base64, no crypto), `authStore` populated
+6. CASL ability built from `activeRole` + `DEFAULT_PERMISSIONS` (from `@payezy/contracts/auth`)
+7. Redirect to `/recruit/dashboard`
+8. On page refresh: `AuthProvider` calls `POST /auth/refresh` → restores session from
+   HTTP-only cookie
+9. Proactive refresh timer fires ~2 min before the 15-min TTL expires
+10. Client-side API calls go through `features/recruit/api/client.ts`, which reads the
+    access token from `authStore` and injects it as `Authorization: Bearer` header
 
 ---
 
@@ -229,11 +254,48 @@ same pattern.
 
 ---
 
+## Contract Sharing with payezy-api
+
+`@payezy/contracts` is published from the **payezy-api** repo and consumed here.
+
+**Contains:**
+- Zod schemas (login, register, recruit entities)
+- `JwtPayload` interface (the RS256 JWT shape)
+- CASL types (`Action`, `Subject`, `AppAbility`) + `buildAbilityForModule` function
+- Role constants (`RECRUIT_ROLES`, etc.) + `DEFAULT_PERMISSIONS`
+- Event contracts (`BaseEvent`, module-specific events)
+
+**Local dev:** `pnpm link` from `payezy-api/packages/contracts`
+**CI:** installed from AWS CodeArtifact (`@payezy` scope)
+
+The UI's `features/recruit/types/index.ts` should import shared types from
+`@payezy/contracts` where available. Entity types (`JobPosting`, `Candidate`, etc.)
+will migrate to contracts as API endpoints are built.
+
+---
+
+## Token Storage Strategy
+
+| Token | Storage | Why |
+|---|---|---|
+| Access token | Zustand store (in-memory) | Never in localStorage or JS-accessible cookie — XSS safe |
+| Refresh token | HTTP-only cookie (set by API) | Sent automatically with fetch; JS cannot read it |
+
+- **Page refresh**: `AuthProvider` calls `/auth/refresh` → gets new access token
+- **401 interceptor**: API client refreshes and retries on auth failure
+- **Proactive refresh**: timer fires ~2 min before the 15-min TTL
+
+---
+
 ## What Doesn't Exist Yet
 
 - Feature component implementations — placeholders only (dashboard, jobs, candidates, etc.)
-- No Cognito pool set up — needs AWS configuration
-- No NestJS backend connection — API base URL points to localhost
+- Login UI implementation (LoginPage, MFA form, tenant picker) — stubs only
+- `AuthProvider` for session restoration on page refresh
+- Auth API client (`lib/auth/auth-api.ts`) for calling auth-service endpoints
+- Middleware session validation (currently stubbed — allows all requests)
+- ForgotPassword / ResetPassword flows (need API endpoints)
+- Backend connection — API base URLs point to localhost
 
 ## What Has Been Built
 
@@ -250,5 +312,5 @@ same pattern.
 
 ---
 
-_Last updated: March 2026 — App shell + scaffold commit_
+_Last updated: March 2026 — Contract sharing + auth architecture update_
 _Confidential — Internal development use only_

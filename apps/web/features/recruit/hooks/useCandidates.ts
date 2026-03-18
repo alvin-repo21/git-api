@@ -28,7 +28,7 @@ export function useCandidates({
   pageSize = 25,
   enabled = true,
 }: UseCandidatesOptions = {}) {
-  const tenantId = useAuthStore((state) => state.tenantId);
+  const tenantId = useAuthStore((state) => state.activeTenantId);
 
   return useQuery({
     queryKey: ['candidates', tenantId, jobId, filters, page, pageSize],

@@ -11,11 +11,10 @@
   },
   "dependencies": {
     "@payezy/ui": "workspace:*",
+    "@payezy/contracts": "file:../../../payezy-api/packages/contracts",
     "next": "^15.1.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "@aws-amplify/ui-react": "^6.7.0",
-    "aws-amplify": "^6.12.0",
     "@tanstack/react-query": "^5.64.1",
     "@tanstack/react-table": "^8.21.0",
     "zustand": "^5.0.3",
