@@ -7,6 +7,19 @@ on this codebase correctly. Read this before touching any code.
 
 - Never add "Co-Authored-By" lines or any AI attribution to commit messages.
 
+### Commit Convention
+
+```
+feat(recruit): implement login page with MFA and tenant picker
+fix(ui): correct button hover state on dark mode
+chore(deps): upgrade next to 15.2.0
+refactor(auth): move token decoder to shared lib
+```
+
+Valid types: `feat` · `fix` · `refactor` · `chore` · `docs` · `test` · `style` · `perf` · `ci` · `build`
+
+Valid scopes: `recruit` · `onboard` · `rota` · `hr` · `payroll` · `auth` · `ui` · `shell` · `middleware` · `deps` · `config` · `ci`
+
 ---
 
 ## What This Project Is
