@@ -1,0 +1,41 @@
+'use client';
+
+/**
+ * useLogout — handles the full logout flow:
+ * 1. Calls POST /auth/logout on the API (revokes refresh token)
+ * 2. Clears authStore (in-memory access token + all claims)
+ * 3. Redirects to /login
+ */
+
+import { useRouter } from 'next/navigation';
+import { useCallback } from 'react';
+
+import { useAuthStore } from '../stores/authStore';
+import * as authApi from '../../../lib/auth/auth-api';
+
+export function useLogout() {
+  const router = useRouter();
+
+  const logout = useCallback(async () => {
+    const token = useAuthStore.getState().accessToken;
+
+    // Best-effort API call — even if it fails, clear local state
+    if (token) {
+      try {
+        await authApi.logout(token);
+      } catch {
+        // Ignore — server session may already be expired
+      }
+    }
+
+    useAuthStore.getState().clearUser();
+
+    // Delete has_session cookie client-side so middleware blocks protected routes
+    // even on client-side navigations before the API Set-Cookie header propagates.
+    document.cookie = 'has_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;';
+
+    router.push('/login');
+  }, [router]);
+
+  return logout;
+}

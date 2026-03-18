@@ -1,79 +1,44 @@
 /**
- * CASL Ability — permission rules for PayEzy Recruit
+ * CASL Ability — permission rules for PayEzy modules.
  *
- * These rules run identically in:
- *   - Next.js Server Components (before HTML is sent)
- *   - Client Components (to show/hide UI elements)
- *   - NestJS guards (before API responses are sent)
- *
- * Call defineAbilityFor(role) with the user's role from the JWT.
+ * Uses the shared ability builder from @payezy/contracts so the same
+ * permission resolution logic runs on both frontend and backend.
  *
  * Usage:
- *   const ability = defineAbilityFor('RECRUITER')
- *   ability.can('create', 'JobPosting')   // true
- *   ability.can('delete', 'JobPosting')   // false — only ADMIN/OWNER
+ *   const ability = buildAbility(authStore)
+ *   ability.can('create', 'JobPosting')   // true for admin
+ *   ability.can('delete', 'JobPosting')   // false for viewer
  */
 
-import { AbilityBuilder, createMongoAbility, type MongoAbility } from '@casl/ability';
+import {
+  buildAbilityForModule,
+  DEFAULT_PERMISSIONS,
+} from '@payezy/contracts';
+import type { AppAbility } from '@payezy/contracts';
 
-import type { UserRole } from '../types';
+export type { AppAbility };
 
-type Action = 'create' | 'read' | 'update' | 'delete' | 'manage';
-type Subject =
-  | 'JobPosting'
-  | 'Candidate'
-  | 'Interview'
-  | 'Report'
-  | 'TeamMember'
-  | 'Settings'
-  | 'all';
-
-export type AppAbility = MongoAbility<[Action, Subject]>;
-
-export function defineAbilityFor(role: UserRole): AppAbility {
-  const { can, cannot, build } = new AbilityBuilder<AppAbility>(createMongoAbility);
-
-  switch (role) {
-    case 'OWNER':
-    case 'ADMIN':
-      // Full access to everything
-      can('manage', 'all');
-      break;
-
-    case 'HIRING_MANAGER':
-      can('read', 'JobPosting');
-      can('update', 'JobPosting'); // Can edit, but not delete
-      can('create', 'JobPosting');
-      can('read', 'Candidate');
-      can('update', 'Candidate'); // Move through pipeline, add notes
-      can('create', 'Interview');
-      can('update', 'Interview');
-      can('read', 'Report');
-      cannot('delete', 'JobPosting');
-      cannot('manage', 'TeamMember');
-      cannot('manage', 'Settings');
-      break;
-
-    case 'RECRUITER':
-      can('read', 'JobPosting');
-      can('read', 'Candidate');
-      can('update', 'Candidate'); // Move through pipeline, add notes
-      can('create', 'Interview');
-      can('update', 'Interview');
-      can('read', 'Report');
-      cannot('create', 'JobPosting');
-      cannot('delete', 'JobPosting');
-      cannot('manage', 'TeamMember');
-      cannot('manage', 'Settings');
-      break;
-
-    case 'VIEWER':
-      can('read', 'JobPosting');
-      can('read', 'Candidate');
-      can('read', 'Report');
-      // Read only — cannot create, update, or delete anything
-      break;
+/**
+ * Build a CASL ability from the current auth state.
+ *
+ * Uses DEFAULT_PERMISSIONS from contracts. In the future, tenant-customised
+ * permissions can be fetched from the API and passed here instead.
+ */
+export function buildAbility(authState: {
+  activeRole: { module: string; role: string } | null;
+  isCompanyAdmin: boolean;
+}): AppAbility {
+  if (!authState.activeRole) {
+    // Not logged in — return empty ability (no permissions)
+    return buildAbilityForModule('none', { role: 'none', isCompanyAdmin: false }, {});
   }
 
-  return build();
+  return buildAbilityForModule(
+    authState.activeRole.module,
+    {
+      role: authState.activeRole.role,
+      isCompanyAdmin: authState.isCompanyAdmin,
+    },
+    DEFAULT_PERMISSIONS,
+  );
 }

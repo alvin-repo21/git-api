@@ -20,10 +20,12 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search, Bell, Menu, X } from 'lucide-react';
+import { Search, Bell, Menu, X, LogOut } from 'lucide-react';
+
+import { useLogout } from '../../features/recruit/hooks/useLogout';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -63,6 +65,20 @@ function isActive(pathname: string, href: string): boolean {
 export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const logout = useLogout();
+
+  // Close user menu on outside click
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   return (
     <nav className="nav-glass sticky top-0 z-50 border-b border-black/[0.06]">
@@ -154,14 +170,33 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger ring-2 ring-white" />
           </button>
 
-          {/* Avatar — TODO: read initials from authStore */}
-          <button
-            type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary text-sm font-bold text-white transition-transform hover:scale-105"
-            aria-label="User menu"
-          >
-            AT
-          </button>
+          {/* Avatar + user menu dropdown */}
+          <div ref={userMenuRef} className="relative">
+            <button
+              type="button"
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary text-sm font-bold text-white transition-transform hover:scale-105"
+              aria-label="User menu"
+              onClick={() => setUserMenuOpen((prev) => !prev)}
+            >
+              AT
+            </button>
+
+            {userMenuOpen && (
+              <div className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-border bg-surface shadow-card-hover py-1 z-50">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    void logout();
+                  }}
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-danger hover:bg-subtle transition-colors"
+                >
+                  <LogOut size={16} strokeWidth={1.8} />
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Mobile hamburger (hidden at lg and above) */}
           <button
