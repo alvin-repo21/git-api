@@ -15,6 +15,19 @@ export { cn } from './lib/utils';
 export { Button, buttonVariants } from './primitives/Button';
 export type { ButtonProps } from './primitives/Button';
 
+export { Input } from './primitives/input';
+
+export {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from './primitives/select';
+
 // ── Composed (multi-primitive PayEzy components) ─────────────────────────────
 export { StatusBadge } from './composed/StatusBadge';
 

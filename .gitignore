@@ -38,3 +38,12 @@ pnpm-debug.log*
 
 # Vercel deployment
 .vercel
+
+# Claude Code local settings
+.claude/
+
+# npm lock file (this project uses pnpm)
+package-lock.json
+
+# Temporary working directories
+tmpdocx/

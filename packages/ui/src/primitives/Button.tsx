@@ -32,12 +32,17 @@ const buttonVariants = cva(
         danger: 'bg-danger text-white hover:opacity-90',
         // Inline text link style
         link: 'text-primary underline-offset-4 hover:underline p-0 h-auto',
+        // Black text link style
+        black: 'text-white bg-black underline-offset-4 hover:opacity-90 shadow-sm',
+        // White text link style
+        white: 'text-black bg-white underline-offset-4 hover:opacity-90 shadow-sm',
       },
       size: {
         sm: 'h-8 px-3 rounded-button text-xs',
         md: 'h-10 px-4 rounded-button',
         lg: 'h-12 px-6 rounded-button text-sm',
         icon: 'h-10 w-10 rounded-button',
+        job: 'h-[35.5px] py-2 px-4 rounded-lg font-semibold',
       },
     },
     defaultVariants: {
