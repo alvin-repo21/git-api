@@ -18,5 +18,25 @@ export type { ButtonProps } from './primitives/Button';
 // ── Composed (multi-primitive PayEzy components) ─────────────────────────────
 export { StatusBadge } from './composed/StatusBadge';
 
+// ── Card ─────────────────────────────────────────────────────────────────────
+export {
+  Card,
+  CardHeader,
+  CardFooter,
+  CardTitle,
+  CardAction,
+  CardDescription,
+  CardContent,
+} from './primitives/card';
+
 // ── Charts ───────────────────────────────────────────────────────────────────
 export { DonutChart } from './charts/DonutChart';
+export {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
+  ChartStyle,
+} from './primitives/chart';
+export type { ChartConfig } from './primitives/chart';
