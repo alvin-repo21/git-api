@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  /** Standalone output — required for Docker deployment. */
+  output: 'standalone',
   /**
    * transpilePackages — compile @payezy/ui from TypeScript source.
    *

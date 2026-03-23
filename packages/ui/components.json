@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "aliases": {
+    "components": "src",
+    "utils": "src/lib/utils",
+    "ui": "src/primitives",
+    "hooks": "src/hooks",
+    "lib": "src/lib"
+  },
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/index.css",
+    "baseColor": "slate"
+  }
+}
