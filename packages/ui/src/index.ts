@@ -31,6 +31,17 @@ export {
 // ── Composed (multi-primitive PayEzy components) ─────────────────────────────
 export { StatusBadge } from './composed/StatusBadge';
 
+// ── Card ─────────────────────────────────────────────────────────────────────
+export {
+  Card,
+  CardHeader,
+  CardFooter,
+  CardTitle,
+  CardAction,
+  CardDescription,
+  CardContent,
+} from './primitives/card';
+
 // ── Charts ───────────────────────────────────────────────────────────────────
 export { DonutChart } from './charts/DonutChart';
 export {
@@ -39,6 +50,6 @@ export {
   ChartTooltipContent,
   ChartLegend,
   ChartLegendContent,
-  useChart,
+  ChartStyle,
 } from './primitives/chart';
 export type { ChartConfig } from './primitives/chart';

@@ -1,0 +1,74 @@
+name: Deploy to Azure Dev
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  ACR_NAME: ${{ secrets.ACR_NAME }}
+  RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment: development
+
+    steps:
+      - name: Checkout payezy-ui
+        uses: actions/checkout@v4
+
+      - name: Checkout payezy-api contracts
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/payezy-api
+          path: payezy-api
+          sparse-checkout: packages/contracts
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Copy contracts into build context
+        run: |
+          mkdir -p packages/contracts
+          cp -r payezy-api/packages/contracts/* packages/contracts/
+          rm -rf payezy-api
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login to ACR
+        run: az acr login --name $ACR_NAME
+
+      - name: Build and push web app
+        run: |
+          docker build -f apps/web/Dockerfile \
+            -t $ACR_NAME.azurecr.io/payezy-web:dev-${{ github.sha }} \
+            -t $ACR_NAME.azurecr.io/payezy-web:dev-latest \
+            .
+          docker push $ACR_NAME.azurecr.io/payezy-web --all-tags
+
+      - name: Deploy web to Container Apps
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          resourceGroup: ${{ env.RESOURCE_GROUP }}
+          containerAppName: payezy-web
+          imageToDeploy: ${{ env.ACR_NAME }}.azurecr.io/payezy-web:dev-${{ github.sha }}
+
+      - name: Smoke test
+        run: |
+          WEB_URL=$(az containerapp show -n payezy-web -g $RESOURCE_GROUP --query "properties.configuration.ingress.fqdn" -o tsv)
+
+          echo "Waiting for app to start..."
+          sleep 15
+
+          echo "Testing web app..."
+          curl -sf "https://$WEB_URL" -o /dev/null || (echo "Web app health check failed" && exit 1)
+
+          echo "Web app is up."
