@@ -1,0 +1,46 @@
+import { RECRUIT_PERMISSIONS } from '../permissions'
+
+import { PermissionConfig } from './ability.types'
+import { RECRUIT_ROLES } from './roles.constants'
+
+/**
+ * Out-of-the-box permission assignments seeded when a new tenant is provisioned.
+ * Tenants can customise these via the admin UI — these are the safe defaults.
+ *
+ * Structure: { [module]: { [role]: permissionKey[] } }
+ * Invalidate Redis key 'permissions:{tenantId}' immediately after any admin change.
+ */
+export const DEFAULT_PERMISSIONS: PermissionConfig = {
+  recruit: {
+    [RECRUIT_ROLES.ADMIN]: Object.values(RECRUIT_PERMISSIONS),
+
+    [RECRUIT_ROLES.RECRUITER]: [
+      RECRUIT_PERMISSIONS.JOB_POSTING_READ,
+      RECRUIT_PERMISSIONS.JOB_POSTING_CREATE,
+      RECRUIT_PERMISSIONS.JOB_POSTING_UPDATE,
+      RECRUIT_PERMISSIONS.CANDIDATE_READ,
+      RECRUIT_PERMISSIONS.CANDIDATE_CREATE,
+      RECRUIT_PERMISSIONS.CANDIDATE_UPDATE,
+      RECRUIT_PERMISSIONS.APPLICATION_READ,
+      RECRUIT_PERMISSIONS.APPLICATION_UPDATE,
+      RECRUIT_PERMISSIONS.INTERVIEW_READ,
+      RECRUIT_PERMISSIONS.INTERVIEW_CREATE,
+      RECRUIT_PERMISSIONS.INTERVIEW_UPDATE,
+      RECRUIT_PERMISSIONS.OFFER_READ,
+      RECRUIT_PERMISSIONS.OFFER_CREATE,
+    ],
+
+    [RECRUIT_ROLES.HIRING_MANAGER]: [
+      RECRUIT_PERMISSIONS.JOB_POSTING_READ,
+      RECRUIT_PERMISSIONS.APPLICATION_READ,
+      RECRUIT_PERMISSIONS.INTERVIEW_READ,
+      RECRUIT_PERMISSIONS.OFFER_READ,
+    ],
+
+    [RECRUIT_ROLES.VIEWER]: [
+      RECRUIT_PERMISSIONS.JOB_POSTING_READ,
+      RECRUIT_PERMISSIONS.CANDIDATE_READ,
+      RECRUIT_PERMISSIONS.APPLICATION_READ,
+    ],
+  },
+}

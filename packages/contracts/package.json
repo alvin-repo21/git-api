@@ -1,0 +1,45 @@
+{
+  "name": "@payezy/contracts",
+  "version": "0.0.1",
+  "private": false,
+  "description": "Zod schemas and typed event contracts for PayEzy. Zero runtime logic — schemas and types only.",
+  "publishConfig": {
+    "registry": "https://payezy-ACCOUNT_ID.d.codeartifact.eu-west-2.amazonaws.com/npm/payezy/"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./events": {
+      "types": "./dist/events/index.d.ts",
+      "default": "./dist/events/index.js"
+    },
+    "./schemas/recruit": {
+      "types": "./dist/schemas/recruit.d.ts",
+      "default": "./dist/schemas/recruit.js"
+    },
+    "./permissions": {
+      "types": "./dist/permissions/index.d.ts",
+      "default": "./dist/permissions/index.js"
+    },
+    "./auth": {
+      "types": "./dist/auth/index.d.ts",
+      "default": "./dist/auth/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src --ext .ts --max-warnings=0"
+  },
+  "dependencies": {
+    "@casl/ability": "^6.7.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
