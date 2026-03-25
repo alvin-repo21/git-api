@@ -59,10 +59,6 @@ export function LoginPage() {
   const handleSuccess = React.useCallback(
     (accessToken: string) => {
       setFromToken(accessToken);
-      // WORKAROUND: Set has_session cookie client-side for cross-origin deployment.
-      // When frontend and backend share a domain (e.g. *.payezy.co.uk), remove this
-      // and rely on the server-set cookie from auth-service instead.
-      document.cookie = 'has_session=1; path=/; max-age=2592000; secure; samesite=lax';
       router.push('/recruit/dashboard');
     },
     [setFromToken, router],
