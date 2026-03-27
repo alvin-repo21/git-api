@@ -1,0 +1,168 @@
+'use client';
+
+import { format } from 'date-fns';
+import { useJob } from '@/features/recruit/hooks/useJob';
+import { Avatar, AvatarFallback, Badge, Card, CardContent, CardHeader } from '@payezy/ui';
+import type { JobPosting } from '@/features/recruit/types';
+
+const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
+  FULL_TIME: 'Full-time',
+  PART_TIME: 'Part-time',
+  CONTRACT: 'Contract',
+  TEMPORARY: 'Temporary',
+};
+
+// Teal section label style used throughout
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mb-3 text-[11px] font-black uppercase tracking-widest text-[#9ca3af]">
+      {children}
+    </p>
+  );
+}
+
+// Right panel: simple label + value row
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between py-0">
+      <span className="text-[12px] text-[#9ca3af]">{label}</span>
+      <span className="text-[12px] font-semibold text-[#111827]">{value}</span>
+    </div>
+  );
+}
+
+function JobOverviewContent({ job }: { job: JobPosting }) {
+  return (
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+      {/* ── Left — description + requirements ──────────────────────── */}
+      <div className="lg:col-span-2 space-y-8">
+        {/* Description */}
+        <div>
+          <SectionLabel>Description</SectionLabel>
+          {job.description ? (
+            <p className="whitespace-pre-line text-sm leading-relaxed text-[#374151]">
+              {job.description}
+            </p>
+          ) : (
+            <p className="text-sm text-[#9ca3af]">No description provided.</p>
+          )}
+        </div>
+
+        {/* Requirements */}
+        {(job.requirements ?? []).length > 0 && (
+          <div>
+            <SectionLabel>Requirements</SectionLabel>
+            <ul className="space-y-2">
+              {(job.requirements ?? []).map((req, i) => (
+                <li key={i} className="flex items-start gap-2 text-sm text-[#374151]">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#7fa59e]" />
+                  {req}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      {/* ── Right — job details + hiring team + published on ─────────── */}
+      <div className="space-y-7">
+        {/* JOB DETAILS */}
+        <Card className="rounded-xl border-[#f1f5f9] bg-[#f8f9fb] shadow-none gap-0 p-2">
+          <CardHeader className="px-4 pb-0 pt-4">
+            <p className="text-[11px] font-black uppercase tracking-widest text-[#9ca3af]">
+              Job Details
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-1.5 px-4 pb-4 pt-3">
+            <DetailRow label="Type" value={JOB_TYPE_LABELS[job.type] ?? job.type} />
+            <DetailRow label="Level" value="—" />
+            <DetailRow label="Model" value="—" />
+            <DetailRow label="Headcount" value={String(job.vacancies)} />
+            {job.closingDate && (
+              <DetailRow label="Closing" value={format(new Date(job.closingDate), 'd MMM yyyy')} />
+            )}
+          </CardContent>
+        </Card>
+
+        {/* HIRING TEAM */}
+        <Card className="rounded-xl border-[#f1f5f9] shadow-none gap-0 p-2">
+          <CardHeader className="px-4 pb-0 pt-4">
+            <p className="text-[11px] font-black uppercase tracking-widest text-[#9ca3af]">
+              Hiring Team
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-3 px-4 pb-4 pt-3">
+            <div className="flex items-center gap-3">
+              <Avatar className="h-9 w-9">
+                <AvatarFallback className="bg-[#14b8a6] text-[11px] font-bold text-white">
+                  JP
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="text-[13px] font-bold text-[#111827]">James Patel</p>
+                <p className="text-[11px] text-[#9ca3af]">Recruiter</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Avatar className="h-9 w-9">
+                <AvatarFallback className="bg-[#f97316] text-[11px] font-bold text-white">
+                  AT
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="text-[13px] font-bold text-[#111827]">Alex Thompson</p>
+                <p className="text-[11px] text-[#9ca3af]">Hiring Manager</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* PUBLISHED ON */}
+        <Card className="rounded-xl border-[#f1f5f9] shadow-none gap-0 p-2">
+          <CardHeader className="px-4 pb-0 pt-4">
+            <p className="text-[11px] font-black uppercase tracking-widest text-[#9ca3af]">
+              Published On
+            </p>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2 px-4 pb-4 pt-3">
+            {['indeed', 'linkedin', 'reed'].map((board) => (
+              <Badge
+                key={board}
+                className="rounded-full bg-[#eff6ff] px-3 py-1 text-[12px] font-medium text-[#6366f1] hover:bg-[#eff6ff]"
+              >
+                {board}
+              </Badge>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export function JobOverview({ jobId }: { jobId: string }) {
+  const { data: job, isLoading, isError } = useJob(jobId);
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-3">
+          <div className="h-3 w-24 animate-pulse rounded bg-[#f1f5f9]" />
+          <div className="h-3 w-full animate-pulse rounded bg-[#f1f5f9]" />
+          <div className="h-3 w-4/5 animate-pulse rounded bg-[#f1f5f9]" />
+          <div className="h-3 w-3/5 animate-pulse rounded bg-[#f1f5f9]" />
+        </div>
+        <div className="space-y-3">
+          <div className="h-3 w-20 animate-pulse rounded bg-[#f1f5f9]" />
+          <div className="h-36 animate-pulse rounded-xl bg-[#f1f5f9]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isError || !job) {
+    return <p className="text-sm text-[#ef4444]">Failed to load job details.</p>;
+  }
+
+  return <JobOverviewContent job={job} />;
+}

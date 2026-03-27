@@ -11,6 +11,103 @@
 import { apiClient } from './client';
 import type { JobPosting, JobFilters, PaginatedResponse } from '../types';
 
+// ── Raw API shapes (as returned by recruit-service) ───────────────────────────
+// The API uses camelCase but different field names from the frontend JobPosting type.
+
+interface ApiJobPosting {
+  id: string;
+  branchId: string;
+  createdById: string;
+  title: string;
+  description: string;
+  jobType: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'TEMPORARY' | 'INTERNSHIP';
+  location: string;
+  salaryMin: string; // numeric string e.g. "70000.0000"
+  salaryMax: string;
+  currency: string;
+  status: string; // 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED'
+  vacancies: number;
+  closingDate?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface ApiJobListItem extends ApiJobPosting {
+  totalApplicants: number;
+  departmentName: string | null;
+}
+
+interface ApiPaginatedResponse<T> {
+  data: T[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
+// ── Status normalisation ──────────────────────────────────────────────────────
+// API statuses: DRAFT | PUBLISHED | CLOSED | ARCHIVED
+// Frontend statuses: DRAFT | ACTIVE | PAUSED | CLOSED
+
+function normaliseStatus(apiStatus: string): JobPosting['status'] {
+  switch (apiStatus) {
+    case 'PUBLISHED': return 'ACTIVE';
+    case 'ARCHIVED':  return 'PAUSED';
+    case 'DRAFT':     return 'DRAFT';
+    case 'CLOSED':    return 'CLOSED';
+    default:          return 'DRAFT';
+  }
+}
+
+// ── Response mappers ──────────────────────────────────────────────────────────
+
+function mapJob(raw: ApiJobPosting, applicationCount = 0, department = ''): JobPosting {
+  return {
+    id: raw.id,
+    tenantId: '',
+    title: raw.title,
+    department,
+    location: raw.location,
+    type: raw.jobType as JobPosting['type'],
+    status: normaliseStatus(raw.status),
+    description: raw.description,
+    salaryMin: parseFloat(raw.salaryMin),
+    salaryMax: parseFloat(raw.salaryMax),
+    salaryCurrency: raw.currency as JobPosting['salaryCurrency'],
+    applicationCount,
+    vacancies: raw.vacancies,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    ...(raw.closingDate ? { closingDate: raw.closingDate } : {}),
+    hiringManagerId: raw.createdById,
+  };
+}
+
+function mapListItem(raw: ApiJobListItem): JobPosting {
+  return mapJob(raw, raw.totalApplicants, raw.departmentName ?? '');
+}
+
+function mapPaginated(raw: ApiPaginatedResponse<ApiJobListItem>): PaginatedResponse<JobPosting> {
+  return {
+    data: raw.data.map(mapListItem),
+    total: raw.meta.total,
+    page: raw.meta.page,
+    pageSize: raw.meta.limit,
+    totalPages: raw.meta.totalPages,
+  };
+}
+
+// ── API envelope (ResponseInterceptor wraps every response) ──────────────────
+
+interface ApiEnvelope<T> {
+  success: boolean;
+  data: T;
+}
+
+// ── Public API functions ──────────────────────────────────────────────────────
+
 export async function fetchJobs(
   tenantId: string,
   filters: Partial<JobFilters> = {},
@@ -19,30 +116,31 @@ export async function fetchJobs(
 ): Promise<PaginatedResponse<JobPosting>> {
   const params = new URLSearchParams({
     page: String(page),
-    pageSize: String(pageSize),
+    limit: String(pageSize),
     ...(filters.search ? { search: filters.search } : {}),
-    ...(filters.status && filters.status !== 'ALL' ? { status: filters.status } : {}),
-    ...(filters.department && filters.department !== 'ALL'
-      ? { department: filters.department }
-      : {}),
+    ...(filters.status && filters.status !== 'ALL' ? { status: filters.status === 'ACTIVE' ? 'PUBLISHED' : filters.status } : {}),
     ...(filters.sortBy ? { sortBy: filters.sortBy } : {}),
     ...(filters.sortOrder ? { sortOrder: filters.sortOrder } : {}),
   });
 
-  return apiClient<PaginatedResponse<JobPosting>>(`/recruit/jobs?${params.toString()}`, {
-    tenantId,
-  });
+  const envelope = await apiClient<ApiEnvelope<ApiPaginatedResponse<ApiJobListItem>>>(
+    `/recruit/jobs?${params.toString()}`,
+    { tenantId },
+  );
+  return mapPaginated(envelope.data);
 }
 
 export async function fetchJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  return apiClient<JobPosting>(`/recruit/jobs/${jobId}`, { tenantId });
+  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(`/recruit/jobs/${jobId}`, { tenantId });
+  return mapJob(envelope.data);
 }
 
 export async function createJob(
   tenantId: string,
   data: Omit<JobPosting, 'id' | 'tenantId' | 'applicationCount' | 'createdAt' | 'updatedAt'>,
 ): Promise<JobPosting> {
-  return apiClient<JobPosting>('/recruit/jobs', { method: 'POST', body: data, tenantId });
+  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>('/recruit/jobs', { method: 'POST', body: data, tenantId });
+  return mapJob(envelope.data);
 }
 
 export async function updateJob(
@@ -50,11 +148,12 @@ export async function updateJob(
   jobId: string,
   data: Partial<JobPosting>,
 ): Promise<JobPosting> {
-  return apiClient<JobPosting>(`/recruit/jobs/${jobId}`, {
+  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(`/recruit/jobs/${jobId}`, {
     method: 'PATCH',
     body: data,
     tenantId,
   });
+  return mapJob(envelope.data);
 }
 
 export async function deleteJob(tenantId: string, jobId: string): Promise<void> {
