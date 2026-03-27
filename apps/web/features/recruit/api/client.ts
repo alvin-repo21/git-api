@@ -17,7 +17,7 @@ import * as authApi from '../../../lib/auth/auth-api';
 
 import type { ApiError } from '../types';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001/api/v1';
 
 interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
@@ -44,19 +44,13 @@ interface FetchParams {
   restOptions: Omit<RequestInit, 'body' | 'headers'>;
 }
 
-async function attemptFetch<T>(
-  endpoint: string,
-  params: FetchParams,
-  isRetry = false,
-): Promise<T> {
+async function attemptFetch<T>(endpoint: string, params: FetchParams, isRetry = false): Promise<T> {
   const { body, tenantId, customHeaders, restOptions } = params;
   const store = useAuthStore.getState();
   const token = store.accessToken;
   const resolvedTenantId = tenantId ?? store.activeTenantId;
 
-  const authHeader: Record<string, string> = token
-    ? { Authorization: `Bearer ${token}` }
-    : {};
+  const authHeader: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...restOptions,

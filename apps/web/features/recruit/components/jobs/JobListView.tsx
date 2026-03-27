@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, MoreHorizontal, Users, FileEdit, MapPin, ArrowUpDown } from 'lucide-react';
+import { Eye, MoreHorizontal, Users, FileEdit, MapPin } from 'lucide-react';
+import { getInitials } from '../../lib/format';
 import type { JobPosting } from '../../types';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -25,15 +27,6 @@ function deptGradient(name: string): [string, string] {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
   return palettes[h % palettes.length] ?? ['#6366f1', '#8b5cf6'];
-}
-
-function initials(title: string): string {
-  return title
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0] ?? '')
-    .join('')
-    .toUpperCase();
 }
 
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
@@ -163,17 +156,26 @@ function JobTableRow({
             className="w-11 h-11 rounded-modal flex items-center justify-center text-white text-[12px] font-black shrink-0"
             style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
           >
-            {initials(job.title)}
+            {getInitials(job.title)}
           </div>
           <div>
-            <div className="text-[14px] font-bold text-gray-900 leading-snug">{job.title}</div>
+            <Link
+              href={href}
+              onClick={(e) => e.stopPropagation()}
+              className="text-[14px] font-bold text-gray-900 leading-snug hover:text-blue-600 transition-colors"
+            >
+              {job.title}
+            </Link>
             <div className="text-[12px] text-gray-400 font-medium">{job.department}</div>
           </div>
         </div>
       </td>
 
       {/* Location */}
-      <td className="px-5 py-3.5 hidden md:table-cell" style={{ borderBottom: '1px solid #F3F4F6' }}>
+      <td
+        className="px-5 py-3.5 hidden md:table-cell"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
         <div className="flex items-center gap-1.5 text-[13px] text-gray-500">
           <MapPin size={11} className="text-gray-300 shrink-0" />
           {job.location}
@@ -181,7 +183,10 @@ function JobTableRow({
       </td>
 
       {/* Type */}
-      <td className="px-5 py-3.5 hidden lg:table-cell" style={{ borderBottom: '1px solid #F3F4F6' }}>
+      <td
+        className="px-5 py-3.5 hidden lg:table-cell"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
         <span className="text-[12px] text-gray-500 font-medium">{formatType(job.type)}</span>
       </td>
 
@@ -198,7 +203,10 @@ function JobTableRow({
       </td>
 
       {/* Applicants */}
-      <td className="px-5 py-3.5 hidden lg:table-cell" style={{ borderBottom: '1px solid #F3F4F6' }}>
+      <td
+        className="px-5 py-3.5 hidden lg:table-cell"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
         <div className="flex items-center gap-1 text-[13px] text-gray-500">
           <Users size={11} className="text-gray-300" />
           {job.applicationCount}
@@ -206,12 +214,18 @@ function JobTableRow({
       </td>
 
       {/* Salary */}
-      <td className="px-5 py-3.5 hidden xl:table-cell" style={{ borderBottom: '1px solid #F3F4F6' }}>
+      <td
+        className="px-5 py-3.5 hidden xl:table-cell"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
         <span className="text-[12px] font-semibold text-gray-600">{salary}</span>
       </td>
 
       {/* Posted */}
-      <td className="px-5 py-3.5 hidden xl:table-cell" style={{ borderBottom: '1px solid #F3F4F6' }}>
+      <td
+        className="px-5 py-3.5 hidden xl:table-cell"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
         <span className="text-[12px] text-gray-400">{relativeTime(job.createdAt)}</span>
       </td>
 
@@ -237,19 +251,6 @@ function JobTableRow({
     </tr>
   );
 }
-
-// ── Table ─────────────────────────────────────────────────────────────────────
-
-const COLUMNS = [
-  { label: 'Role', className: '' },
-  { label: 'Location', className: 'hidden md:table-cell' },
-  { label: 'Type', className: 'hidden lg:table-cell' },
-  { label: 'Status', className: '' },
-  { label: 'Applicants', className: 'hidden lg:table-cell' },
-  { label: 'Salary', className: 'hidden xl:table-cell' },
-  { label: 'Posted', className: 'hidden xl:table-cell' },
-  { label: '', className: '' },
-];
 
 interface JobListViewProps {
   jobs: JobPosting[];

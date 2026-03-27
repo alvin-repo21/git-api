@@ -12,6 +12,9 @@
 export { cn } from './lib/utils';
 
 // ── Primitives (base UI building blocks) ─────────────────────────────────────
+export { Avatar, AvatarImage, AvatarFallback } from './primitives/avatar';
+export { Badge, badgeVariants } from './primitives/badge';
+export { Separator } from './primitives/separator';
 export { Button, buttonVariants } from './primitives/Button';
 export type { ButtonProps } from './primitives/Button';
 

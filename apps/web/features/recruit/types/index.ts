@@ -36,11 +36,12 @@ export interface JobPosting {
   type: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'TEMPORARY';
   status: JobStatus;
   description: string;
-  requirements: string[];
+  requirements?: string[];
   salaryMin?: number;
   salaryMax?: number;
   salaryCurrency: 'GBP' | 'EUR' | 'USD';
   applicationCount: number;
+  vacancies?: number;
   createdAt: string; // ISO 8601
   updatedAt: string;
   closingDate?: string;
@@ -65,6 +66,29 @@ export interface Candidate {
   appliedAt: string; // ISO 8601
   updatedAt: string;
   assignedTo?: string; // userId
+}
+
+export type ApplicationStage =
+  | 'new'
+  | 'screening'
+  | 'assessment'
+  | 'panel_interview'
+  | 'stakeholder_review'
+  | 'reference_check'
+  | 'offer'
+  | 'hired'
+  | 'rejected'
+  | 'withdrawn';
+
+export interface Application {
+  id: string;
+  candidateId: string;
+  jobId: string;
+  stage: ApplicationStage;
+  appliedAt: string;
+  updatedAt: string;
+  notes?: string;
+  rejectionReason?: string;
 }
 
 export interface PipelineStage {

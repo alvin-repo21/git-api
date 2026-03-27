@@ -1,0 +1,189 @@
+'use client';
+
+import { useState } from 'react';
+import { Avatar, AvatarFallback, Badge, Button, Separator, StatusBadge } from '@payezy/ui';
+import {
+  ArrowLeft,
+  Clock,
+  Eye,
+  Globe,
+  MoreHorizontal,
+  Pause,
+  Pencil,
+  Play,
+  Share2,
+  Users,
+} from 'lucide-react';
+import Link from 'next/link';
+import { differenceInDays } from 'date-fns';
+
+import { useJob } from '@/features/recruit/hooks/useJob';
+import { getInitials } from '@/features/recruit/lib/format';
+import type { JobPosting, JobStatus } from '@/features/recruit/types';
+
+interface JobDetailHeaderProps {
+  jobId: string;
+}
+
+const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
+  FULL_TIME: 'Full-time',
+  PART_TIME: 'Part-time',
+  CONTRACT: 'Contract',
+  TEMPORARY: 'Temporary',
+};
+
+const CURRENCY_SYMBOLS: Record<JobPosting['salaryCurrency'], string> = {
+  GBP: '£',
+  EUR: '€',
+  USD: '$',
+};
+
+function formatSalary(job: JobPosting): string | null {
+  if (!job.salaryMin && !job.salaryMax) return null;
+  const sym = CURRENCY_SYMBOLS[job.salaryCurrency];
+  const fmt = (n: number) =>
+    n >= 1000 ? `${sym}${Math.round(n / 1000)}K` : `${sym}${n.toLocaleString()}`;
+  if (job.salaryMin && job.salaryMax) return `${fmt(job.salaryMin)} – ${fmt(job.salaryMax)}`;
+  if (job.salaryMin) return `From ${fmt(job.salaryMin)}`;
+  return `Up to ${fmt(job.salaryMax!)}`;
+}
+
+function JobDetailHeaderContent({ job }: { job: JobPosting }) {
+  const [status, setStatus] = useState<JobStatus>(job.status);
+
+  const salary = formatSalary(job);
+  const daysOpen = job.createdAt ? differenceInDays(new Date(), new Date(job.createdAt)) : 0;
+
+  const nextStatus: JobStatus | null =
+    status === 'ACTIVE' ? 'PAUSED' : status === 'PAUSED' ? 'ACTIVE' : null;
+
+  const metaItems = [
+    job.department || null,
+    job.location,
+    job.type ? JOB_TYPE_LABELS[job.type] : null,
+    salary,
+  ].filter(Boolean) as string[];
+
+  return (
+    <div className="bg-white px-6 py-5 shadow-card rounded-[20px]">
+      {/* Back nav */}
+      <div className="mb-4">
+        <Link
+          href="/recruit/jobs"
+          className="inline-flex items-center gap-1.5 text-sm text-[#9ca3af] hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          All Jobs
+        </Link>
+      </div>
+
+      {/* Main row */}
+      <div className="flex items-start justify-between gap-4">
+        {/* Left — avatar + info */}
+        <div className="flex items-start gap-4">
+          <Avatar className="h-14 w-14 rounded-2xl bg-[#6b8cff] shadow-md">
+            <AvatarFallback className="rounded-2xl bg-[#6b8cff] text-lg font-bold text-white">
+              {getInitials(job.title)}
+            </AvatarFallback>
+          </Avatar>
+
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-extrabold text-foreground">{job.title}</h1>
+              <StatusBadge status={status} />
+            </div>
+
+            <div className="flex flex-wrap items-center text-sm text-[#6b7280]">
+              {metaItems.map((item, i) => (
+                <span key={item} className="flex items-center">
+                  {i > 0 && <span className="mx-2 text-[#d1d5db] select-none">·</span>}
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right — actions */}
+        <div className="flex shrink-0 items-stretch gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/recruit/jobs/${job.id}/edit`}>
+              <Pencil className="h-3.5 w-3.5" />
+              Edit
+            </Link>
+          </Button>
+
+          {nextStatus && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setStatus(nextStatus)}
+              className={
+                nextStatus === 'PAUSED'
+                  ? 'border-[#f59e0b] text-[#d97706] hover:bg-amber-50'
+                  : 'bg-[#4f46e5] text-white border-[#4f46e5] hover:bg-[#4338ca]'
+              }
+            >
+              {nextStatus === 'PAUSED' ? (
+                <>
+                  <Pause className="h-3.5 w-3.5" />
+                  Pause
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5" />
+                  Resume
+                </>
+              )}
+            </Button>
+          )}
+
+          <Button variant="outline" size="sm" aria-label="Share" className="w-8 px-0">
+            <Share2 className="h-4 w-4" />
+          </Button>
+
+          <Button variant="outline" size="sm" aria-label="More options" className="w-8 px-0">
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      <Separator className="mt-5 bg-[rgb(243,244,246)]" />
+
+      {/* Stats row */}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
+          <Users className="h-4 w-4" />
+          <strong className="text-base font-extrabold text-[#111827]">
+            {job.applicationCount}
+          </strong>
+          Applicants
+        </span>
+
+        <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
+          <Clock className="h-4 w-4" />
+          <strong className="text-base font-extrabold text-[#111827]">{daysOpen}</strong>
+          Days Open
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function JobDetailHeader({ jobId }: JobDetailHeaderProps) {
+  const { data: job, isLoading, isError } = useJob(jobId);
+
+  if (isLoading) {
+    return <div className="h-[160px] animate-pulse rounded-[20px] bg-white shadow-card" />;
+  }
+
+  if (isError || !job) {
+    return (
+      <div className="flex h-[160px] items-center justify-center rounded-[20px] bg-white shadow-card">
+        <span className="text-sm text-[#ef4444]">Failed to load job details.</span>
+      </div>
+    );
+  }
+
+  return <JobDetailHeaderContent job={job} />;
+}

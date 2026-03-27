@@ -32,6 +32,8 @@ const buttonVariants = cva(
         danger: 'bg-danger text-white hover:opacity-90',
         // Inline text link style
         link: 'text-primary underline-offset-4 hover:underline p-0 h-auto',
+        // Outline — gray border, white bg, neutral text
+        outline: 'bg-white text-[#374151] border border-[#e5e7eb] hover:bg-[#f9fafb]',
         // Black text link style
         black: 'text-white bg-black underline-offset-4 hover:opacity-90 shadow-sm',
         // White text link style
