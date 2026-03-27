@@ -1,5 +1,23 @@
-export default function ApplicantPipelineBar({ stages, counts, activeStage, onSelect }) {
-  const total = Object.values(counts).reduce((a: number, b: unknown) => a + (b as number), 0);
+interface Stage {
+  id: string;
+  name: string;
+  color?: string;
+}
+
+interface ApplicantPipelineBarProps {
+  stages: Stage[];
+  counts: Record<string, number>;
+  activeStage: string;
+  onSelect: (stage: string) => void;
+}
+
+export default function ApplicantPipelineBar({
+  stages,
+  counts,
+  activeStage,
+  onSelect,
+}: ApplicantPipelineBarProps) {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const allStages = [{ id: 'all', name: 'All', color: '#1D4ED8' }, ...stages];
 
   return (
