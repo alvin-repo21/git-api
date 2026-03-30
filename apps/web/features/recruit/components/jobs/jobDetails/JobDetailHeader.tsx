@@ -1,7 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Avatar, AvatarFallback, Badge, Button, Separator, StatusBadge } from '@payezy/ui';
+import {
+  Avatar,
+  AvatarFallback,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Separator,
+  StatusBadge,
+} from '@payezy/ui';
 import {
   ArrowLeft,
   Clock,
@@ -142,9 +153,20 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
             <Share2 className="h-4 w-4" />
           </Button>
 
-          <Button variant="outline" size="sm" aria-label="More options" className="w-8 px-0">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" aria-label="More options" className="w-8 px-0">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem>Duplicate</DropdownMenuItem>
+              <DropdownMenuItem>Close Job</DropdownMenuItem>
+              <DropdownMenuItem>Archive</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive">Delete Job</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -159,7 +181,17 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
           </strong>
           Applicants
         </span>
+        <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
+          <Eye className="h-4 w-4" />
+          <strong className="text-base font-extrabold text-[#111827]">{job.viewCount ?? 0}</strong>
+          Views
+        </span>
 
+        <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
+          <Globe className="h-4 w-4" />
+          <strong className="text-base font-extrabold text-[#111827]">{job.boardCount ?? 0}</strong>
+          Boards
+        </span>
         <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
           <Clock className="h-4 w-4" />
           <strong className="text-base font-extrabold text-[#111827]">{daysOpen}</strong>

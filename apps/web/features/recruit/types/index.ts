@@ -41,6 +41,8 @@ export interface JobPosting {
   salaryMax?: number;
   salaryCurrency: 'GBP' | 'EUR' | 'USD';
   applicationCount: number;
+  viewCount?: number;
+  boardCount?: number;
   vacancies?: number;
   createdAt: string; // ISO 8601
   updatedAt: string;

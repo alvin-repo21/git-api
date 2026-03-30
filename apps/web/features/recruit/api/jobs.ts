@@ -53,11 +53,16 @@ interface ApiPaginatedResponse<T> {
 
 function normaliseStatus(apiStatus: string): JobPosting['status'] {
   switch (apiStatus) {
-    case 'PUBLISHED': return 'ACTIVE';
-    case 'ARCHIVED':  return 'PAUSED';
-    case 'DRAFT':     return 'DRAFT';
-    case 'CLOSED':    return 'CLOSED';
-    default:          return 'DRAFT';
+    case 'PUBLISHED':
+      return 'ACTIVE';
+    case 'ARCHIVED':
+      return 'PAUSED';
+    case 'DRAFT':
+      return 'DRAFT';
+    case 'CLOSED':
+      return 'CLOSED';
+    default:
+      return 'DRAFT';
   }
 }
 
@@ -118,7 +123,9 @@ export async function fetchJobs(
     page: String(page),
     limit: String(pageSize),
     ...(filters.search ? { search: filters.search } : {}),
-    ...(filters.status && filters.status !== 'ALL' ? { status: filters.status === 'ACTIVE' ? 'PUBLISHED' : filters.status } : {}),
+    ...(filters.status && filters.status !== 'ALL'
+      ? { status: filters.status === 'ACTIVE' ? 'PUBLISHED' : filters.status }
+      : {}),
     ...(filters.sortBy ? { sortBy: filters.sortBy } : {}),
     ...(filters.sortOrder ? { sortOrder: filters.sortOrder } : {}),
   });
@@ -131,7 +138,9 @@ export async function fetchJobs(
 }
 
 export async function fetchJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(`/recruit/jobs/${jobId}`, { tenantId });
+  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(`/recruit/jobs/${jobId}`, {
+    tenantId,
+  });
   return mapJob(envelope.data);
 }
 
@@ -139,7 +148,11 @@ export async function createJob(
   tenantId: string,
   data: Omit<JobPosting, 'id' | 'tenantId' | 'applicationCount' | 'createdAt' | 'updatedAt'>,
 ): Promise<JobPosting> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>('/recruit/jobs', { method: 'POST', body: data, tenantId });
+  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>('/recruit/jobs', {
+    method: 'POST',
+    body: data,
+    tenantId,
+  });
   return mapJob(envelope.data);
 }
 
@@ -158,4 +171,34 @@ export async function updateJob(
 
 export async function deleteJob(tenantId: string, jobId: string): Promise<void> {
   return apiClient<void>(`/recruit/jobs/${jobId}`, { method: 'DELETE', tenantId });
+}
+
+// ── Applicants / Pipeline ─────────────────────────────────────────────────────
+
+export interface StageCounts {
+  APPLIED: number;
+  SCREENING: number;
+  ASSESSMENT: number;
+  PANEL_INTERVIEW: number;
+  STAKEHOLDER_REVIEW: number;
+  REFERENCE_CHECK: number;
+  OFFER: number;
+  HIRED: number;
+  REJECTED: number;
+}
+
+export interface JobApplicantsResult {
+  total: number;
+  stageCounts: StageCounts;
+}
+
+export async function fetchJobApplicants(
+  tenantId: string,
+  jobId: string,
+): Promise<JobApplicantsResult> {
+  const envelope = await apiClient<ApiEnvelope<JobApplicantsResult>>(
+    `/recruit/jobs/${jobId}/applicants`,
+    { tenantId },
+  );
+  return envelope.data;
 }
