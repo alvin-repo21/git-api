@@ -169,16 +169,19 @@ function JobCard({ job, onAction }: { job: JobPosting; onAction: (a: JobAction, 
         </div>
         <div className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-[12px] text-gray-400 font-medium"
           style={{ borderRight: '1px solid #F9FAFB' }}>
-          <Eye size={11} /> {job.applicationCount}
+          <Eye size={11} /> {job.viewCount ?? 0}
         </div>
       </div>
-        <div className="px-4 pb-3 flex flex-wrap gap-1">
+        {(job.boardsCount ?? 0) > 0 && (
+          <div className="px-4 pb-3 flex flex-wrap gap-1">
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
-              style={{ background: '#F3F4F6', color: '#6B7280' }}>indeed
-linkedin</span>
-        </div>
+              style={{ background: '#F3F4F6', color: '#6B7280' }}>
+              {job.boardsCount} board{job.boardsCount! > 1 ? 's' : ''}
+            </span>
+          </div>
+        )}
       <div className="px-4 pb-3 text-[11px] text-gray-400">
-       {job.status === 'DRAFT' ? 'Created' : 'Posted'} {relativeTime(job.createdAt)}
+       {job.status === 'DRAFT' ? 'Created' : 'Posted'} {relativeTime(job.publishedAt ?? job.createdAt)}
       </div>
     </div>
   );

@@ -1,44 +1,32 @@
-/**
- * useJobs — fetches paginated job listings with filters
- *
- * This hook encapsulates the TanStack Query setup for jobs.
- * Components call this hook — they never call fetchJobs() directly.
- *
- * The query key includes all filters so the cache is keyed correctly:
- * ['jobs', tenantId, filters, page] → each unique combination is cached separately.
- *
- * Usage:
- *   const { data, isLoading, error } = useJobs({ status: 'ACTIVE' })
- */
-
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
 
 import { useAuthStore } from '../stores/authStore';
 import { fetchJobs } from '../api/jobs';
-import type { JobFilters } from '../types';
+import type { FetchJobsParams } from '../api/jobs';
 
-interface UseJobsOptions {
-  filters?: Partial<JobFilters>;
-  page?: number;
-  pageSize?: number;
-  enabled?: boolean;
+interface UseJobsOptions extends FetchJobsParams {
+  enabled?: boolean | undefined;
 }
 
 export function useJobs({
-  filters = {},
+  search,
+  status,
+  departmentId,
+  location,
+  sort,
   page = 1,
-  pageSize = 25,
+  limit = 25,
   enabled = true,
 }: UseJobsOptions = {}) {
   const tenantId = useAuthStore((state) => state.activeTenantId);
 
   return useQuery({
-    queryKey: ['jobs', tenantId, filters, page, pageSize],
+    queryKey: ['jobs', tenantId, { search, status, departmentId, location, sort }, page, limit],
     queryFn: () => {
       if (!tenantId) throw new Error('No tenantId — user not authenticated');
-      return fetchJobs(tenantId, filters, page, pageSize);
+      return fetchJobs(tenantId, { search, status, departmentId, location, sort, page, limit });
     },
     enabled: enabled && !!tenantId,
   });
