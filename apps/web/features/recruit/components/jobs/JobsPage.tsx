@@ -1,135 +1,148 @@
 'use client';
 
-import { useQueryState, parseAsString } from 'nuqs';
+import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQueryState, parseAsString, parseAsInteger } from 'nuqs';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@payezy/ui';
+
 import JobsHeader from './JobsHeader';
 import JobStatsCards from './JobStatsCards';
 import JobFilterBar from './JobFilterBar';
 import JobListView, { type JobAction } from './JobListView';
 import JobCardView from './JobCardView';
 import { useRecruitUIStore } from '../../stores/recruitUIStore';
+import { useJobs } from '../../hooks/useJobs';
+import { useJobStats } from '../../hooks/useJobStats';
+import { useJobActions } from '../../hooks/useJobActions';
 import type { JobPosting } from '../../types';
 
-// ─── Placeholder data ────────────────────────────────────────────────────────
-
-const PLACEHOLDER_STATS: Record<string, number> = {
-  active: 12,
-  draft: 4,
-  applicants: 87,
-  avgDays: 18,
-};
-
-const PLACEHOLDER_DEPARTMENTS = [
-  { id: 'Engineering', name: 'Engineering' },
-  { id: 'Design',      name: 'Design'      },
-  { id: 'Operations',  name: 'Operations'  },
-  { id: 'Sales',       name: 'Sales'       },
-];
-
-const PLACEHOLDER_LOCATIONS = [
-  { id: 'London',     city: 'London'     },
-  { id: 'Manchester', city: 'Manchester' },
-  { id: 'Remote',     city: 'Remote'     },
-];
-
-const PLACEHOLDER_JOBS: JobPosting[] = [
-  {
-    id: '00000000-0000-0000-0000-000000000020',
-    tenantId: '00000000-0000-0000-0000-000000000002',
-    title: 'Senior Software Engineer',
-    description: 'We are looking for an experienced backend engineer to join our team.',
-    type: 'FULL_TIME',
-    location: 'London, UK',
-    salaryMin: 70000,
-    salaryMax: 90000,
-    salaryCurrency: 'GBP',
-    status: 'ACTIVE',
-    vacancies: 1,
-    closingDate: '2026-04-24T09:02:54.075Z',
-    hiringManagerId: '00000000-0000-0000-0000-000000000003',
-    createdAt: '2026-03-25T09:02:54.090Z',
-    updatedAt: '2026-03-25T09:02:54.090Z',
-    applicationCount: 2,
-    department: '',
-  },
-  {
-    id: '00000000-0000-0000-0000-000000000021',
-    tenantId: '00000000-0000-0000-0000-000000000002',
-    title: 'Product Manager',
-    description: 'Lead product discovery and delivery for our core platform features.',
-    type: 'FULL_TIME',
-    location: 'London, UK',
-    salaryMin: 80000,
-    salaryMax: 100000,
-    salaryCurrency: 'GBP',
-    status: 'ACTIVE',
-    vacancies: 1,
-    closingDate: '2026-04-15T09:02:54.075Z',
-    hiringManagerId: '00000000-0000-0000-0000-000000000003',
-    createdAt: '2026-03-25T09:02:54.090Z',
-    updatedAt: '2026-03-25T09:02:54.090Z',
-    applicationCount: 0,
-    department: '',
-  },
-  {
-    id: '00000000-0000-0000-0000-000000000022',
-    tenantId: '00000000-0000-0000-0000-000000000002',
-    title: 'UX Designer',
-    description: 'Design intuitive experiences for our HR and payroll platform.',
-    type: 'FULL_TIME',
-    location: 'London, UK (Hybrid)',
-    salaryMin: 55000,
-    salaryMax: 70000,
-    salaryCurrency: 'GBP',
-    status: 'DRAFT',
-    vacancies: 1,
-    hiringManagerId: '00000000-0000-0000-0000-000000000003',
-    createdAt: '2026-03-25T09:02:54.090Z',
-    updatedAt: '2026-03-25T09:02:54.090Z',
-    applicationCount: 0,
-    department: '',
-  },
-];
-
-// ─── Component ───────────────────────────────────────────────────────────────
-
 export default function JobsPage() {
-  const [search]     = useQueryState('search', parseAsString.withDefault(''));
-  const [status]     = useQueryState('status', parseAsString.withDefault('ALL'));
-  const [department] = useQueryState('dept',   parseAsString.withDefault(''));
-  const [location]   = useQueryState('loc',    parseAsString.withDefault(''));
+  const router = useRouter();
 
-  const filtered = PLACEHOLDER_JOBS.filter(job => {
-    if (status !== 'ALL' && job.status !== status) return false;
-    if (search && !job.title.toLowerCase().includes(search.toLowerCase())) return false;
-    if (department && job.department !== department) return false;
-    if (location && job.location !== location) return false;
-    return true;
-  });
+  const [search] = useQueryState('search', parseAsString.withDefault(''));
+  const [status] = useQueryState('status', parseAsString.withDefault('ALL'));
+  const [department] = useQueryState('dept', parseAsString.withDefault(''));
+  const [location] = useQueryState('loc', parseAsString.withDefault(''));
+  const [sort] = useQueryState('sort', parseAsString.withDefault('newest'));
+  const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1));
 
   const { jobsViewMode } = useRecruitUIStore();
 
-  function handleAction(action: JobAction, job: JobPosting) {
-    console.log('action:', action, 'jobId:', job.id);
+  const { data: stats } = useJobStats();
+  const { data: jobsData, isLoading } = useJobs({
+    search: search || undefined,
+    status: status !== 'ALL' ? status : undefined,
+    departmentId: department || undefined,
+    location: location || undefined,
+    sort,
+    page,
+    limit: 25,
+  });
+  const { pause, resume, duplicate, close, remove } = useJobActions();
+
+  const jobs = jobsData?.data ?? [];
+
+  const departments = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const j of jobs) {
+      if (j.departmentId && j.department) map.set(j.departmentId, j.department);
+    }
+    return Array.from(map, ([id, name]) => ({ id, name }));
+  }, [jobs]);
+
+  const locations = useMemo(() => {
+    const set = new Set(jobs.map((j) => j.location).filter(Boolean));
+    return Array.from(set, (city) => ({ id: city, city }));
+  }, [jobs]);
+
+  function handleAction(action: JobAction, job: JobPosting): void {
+    switch (action) {
+      case 'edit':
+        router.push(`/recruit/jobs/${job.id}`);
+        break;
+      case 'duplicate':
+        duplicate.mutate(job.id);
+        break;
+      case 'pause':
+        pause.mutate(job.id);
+        break;
+      case 'resume':
+        resume.mutate(job.id);
+        break;
+      case 'close':
+        close.mutate(job.id);
+        break;
+      case 'delete':
+        remove.mutate(job.id);
+        break;
+    }
   }
+
+  const totalPages = jobsData?.totalPages ?? 0;
 
   return (
     <>
-      <JobsHeader totalPositions={5} activeCount={2} />
-      <JobStatsCards stats={PLACEHOLDER_STATS} />
+      <JobsHeader
+        totalPositions={jobsData?.total ?? 0}
+        activeCount={stats?.activeJobs ?? 0}
+      />
+
+      <JobStatsCards
+        stats={{
+          active: stats?.activeJobs ?? null,
+          draft: stats?.draftJobs ?? null,
+          applicants: stats?.totalApplicants ?? null,
+          avgDays: stats?.avgDaysOpen ?? null,
+        }}
+      />
+
       <div
         className="rounded-modal overflow-hidden"
         style={{ background: 'white', border: '1px solid #F1F5F9' }}
       >
         <div className="px-6 py-4" style={{ borderBottom: '1px solid #F3F4F6' }}>
-          <JobFilterBar
-            departments={PLACEHOLDER_DEPARTMENTS}
-            locations={PLACEHOLDER_LOCATIONS}
-          />
+          <JobFilterBar departments={departments} locations={locations} />
         </div>
-        {jobsViewMode === 'card'
-          ? <JobCardView jobs={filtered} onAction={handleAction} />
-          : <JobListView jobs={filtered} onAction={handleAction} />
-        }
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-16">
+            <span className="text-sm text-gray-400">Loading jobs...</span>
+          </div>
+        ) : jobsViewMode === 'card' ? (
+          <JobCardView jobs={jobs} onAction={handleAction} />
+        ) : (
+          <JobListView jobs={jobs} onAction={handleAction} />
+        )}
+
+        {totalPages > 1 && (
+          <div
+            className="flex items-center justify-between px-6 py-3"
+            style={{ borderTop: '1px solid #F3F4F6' }}
+          >
+            <span className="text-[13px] text-gray-400">
+              Page {page} of {totalPages}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                <ChevronLeft size={14} /> Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                Next <ChevronRight size={14} />
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
