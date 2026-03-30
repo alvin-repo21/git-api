@@ -30,6 +30,23 @@ const nextConfig: NextConfig = {
    * Security headers applied to every response.
    * These complement the Helmet headers set on the NestJS side.
    */
+  async rewrites() {
+    // Proxy API calls to dev backend — avoids CORS when running locally
+    if (process.env.NODE_ENV === 'development') {
+      return [
+        {
+          source: '/api/v1/auth/:path*',
+          destination: 'https://dev-auth-api.payezypro.co.uk/api/v1/auth/:path*',
+        },
+        {
+          source: '/api/v1/:path*',
+          destination: 'https://dev-recruit-api.payezypro.co.uk/api/v1/:path*',
+        },
+      ];
+    }
+    return [];
+  },
+
   async headers() {
     return [
       {
