@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 
 import AppShell from '@/components/shell/AppShell';
+import ToastContainer from '@/components/shell/ToastContainer';
 import type { NavItem } from '@/components/shell/Navbar';
 
 // ─── Recruit navigation config ───────────────────────────────────────────────
@@ -91,6 +92,7 @@ export default function RecruitLayout({ children }: RecruitLayoutProps) {
   return (
     <AppShell navItems={RECRUIT_NAV_ITEMS} moduleName="Recruit" logoHref="/recruit/dashboard">
       {children}
+      <ToastContainer />
     </AppShell>
   );
 }

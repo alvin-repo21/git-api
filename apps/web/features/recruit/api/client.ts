@@ -55,7 +55,7 @@ async function attemptFetch<T>(endpoint: string, params: FetchParams, isRetry = 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...restOptions,
     headers: {
-      'Content-Type': 'application/json',
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...authHeader,
       ...(resolvedTenantId ? { 'x-tenant-id': resolvedTenantId } : {}),
       ...customHeaders,
