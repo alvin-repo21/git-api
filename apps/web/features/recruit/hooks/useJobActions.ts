@@ -13,6 +13,7 @@ export function useJobActions() {
 
   function invalidateJobQueries(): void {
     queryClient.invalidateQueries({ queryKey: ['jobs'] });
+    queryClient.invalidateQueries({ queryKey: ['job'] });
     queryClient.invalidateQueries({ queryKey: ['jobStats'] });
   }
 
@@ -23,7 +24,7 @@ export function useJobActions() {
     },
     onSuccess: () => {
       invalidateJobQueries();
-      addToast({ type: 'success', title: 'Job paused' });
+      addToast({ type: 'success', title: 'Job paused successfully' });
     },
     onError: () => addToast({ type: 'error', title: 'Failed to pause job' }),
   });
@@ -35,7 +36,7 @@ export function useJobActions() {
     },
     onSuccess: () => {
       invalidateJobQueries();
-      addToast({ type: 'success', title: 'Job resumed' });
+      addToast({ type: 'success', title: 'Job resumed successfully' });
     },
     onError: () => addToast({ type: 'error', title: 'Failed to resume job' }),
   });
