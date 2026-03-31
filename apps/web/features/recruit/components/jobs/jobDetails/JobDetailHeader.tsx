@@ -46,6 +46,20 @@ const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
   TEMPORARY: 'Temporary',
 };
 
+const WORK_MODEL_CONFIG: Record<string, { label: string; bg: string; color: string }> = {
+  HYBRID:  { label: 'Hybrid',  bg: 'rgb(239, 246, 255)', color: 'rgb(29, 78, 216)' },
+  REMOTE:  { label: 'Remote',  bg: 'rgb(240, 253, 244)', color: 'rgb(21, 128, 61)' },
+  ON_SITE: { label: 'Onsite',  bg: 'rgb(255, 251, 235)', color: 'rgb(180, 83, 9)' },
+};
+
+const EXPERIENCE_LEVEL_LABELS: Record<string, string> = {
+  JUNIOR: 'Junior',
+  MID: 'Mid-level',
+  SENIOR: 'Senior',
+  LEAD: 'Lead',
+  EXECUTIVE: 'Executive',
+};
+
 const CURRENCY_SYMBOLS: Record<JobPosting['salaryCurrency'], string> = {
   GBP: '£',
   EUR: '€',
@@ -79,12 +93,16 @@ function JobDetailHeaderContent({
   const nextStatus: JobStatus | null =
     job.status === 'ACTIVE' ? 'PAUSED' : job.status === 'PAUSED' ? 'ACTIVE' : null;
 
-  const metaItems = [
-    job.department || null,
-    job.location,
-    job.type ? JOB_TYPE_LABELS[job.type] : null,
-    salary,
-  ].filter(Boolean) as string[];
+  type MetaItem = { type: 'text'; value: string } | { type: 'badge'; value: string; color: string; bg: string };
+
+  const metaItems: MetaItem[] = [
+    job.department ? { type: 'text', value: job.department } : null,
+    job.location ? { type: 'text', value: job.location } : null,
+    job.workModel ? { type: 'badge' as const, value: WORK_MODEL_CONFIG[job.workModel]?.label ?? job.workModel, color: WORK_MODEL_CONFIG[job.workModel]?.color ?? '#6b7280', bg: WORK_MODEL_CONFIG[job.workModel]?.bg ?? '#f3f4f6' } : null,
+    job.type ? { type: 'text', value: JOB_TYPE_LABELS[job.type] } : null,
+    job.experienceLevel ? { type: 'text', value: EXPERIENCE_LEVEL_LABELS[job.experienceLevel] ?? job.experienceLevel } : null,
+    salary ? { type: 'text', value: salary } : null,
+  ].filter(Boolean) as MetaItem[];
 
   return (
     <div className="bg-white px-6 py-5 shadow-card rounded-[20px]">
@@ -117,9 +135,15 @@ function JobDetailHeaderContent({
 
             <div className="flex flex-wrap items-center text-sm text-[#6b7280]">
               {metaItems.map((item, i) => (
-                <span key={item} className="flex items-center">
+                <span key={`${item.type}-${item.value}`} className="flex items-center">
                   {i > 0 && <span className="mx-2 text-[#d1d5db] select-none">·</span>}
-                  <span>{item}</span>
+                  {item.type === 'badge' ? (
+                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold" style={{ backgroundColor: item.bg, color: item.color }}>
+                      {item.value}
+                    </span>
+                  ) : (
+                    <span>{item.value}</span>
+                  )}
                 </span>
               ))}
             </div>
