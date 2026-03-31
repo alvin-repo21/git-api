@@ -45,6 +45,24 @@ export {
   CardContent,
 } from './primitives/card';
 
+// ── Dropdown Menu ─────────────────────────────────────────────────────────────
+export {
+  DropdownMenu,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from './primitives/dropdown-menu';
+
 // ── Charts ───────────────────────────────────────────────────────────────────
 export { DonutChart } from './charts/DonutChart';
 export {

@@ -75,8 +75,8 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
           </CardHeader>
           <CardContent className="space-y-1.5 px-4 pb-4 pt-3">
             <DetailRow label="Type" value={JOB_TYPE_LABELS[job.type] ?? job.type} />
-            <DetailRow label="Level" value="—" />
-            <DetailRow label="Model" value="—" />
+            {job.experienceLevel && <DetailRow label="Level" value={job.experienceLevel.charAt(0) + job.experienceLevel.slice(1).toLowerCase()} />}
+            {job.workModel && <DetailRow label="Model" value={job.workModel === 'ON_SITE' ? 'On-site' : job.workModel.charAt(0) + job.workModel.slice(1).toLowerCase()} />}
             <DetailRow label="Headcount" value={String(job.vacancies)} />
             {job.closingDate && (
               <DetailRow label="Closing" value={format(new Date(job.closingDate), 'd MMM yyyy')} />
@@ -125,14 +125,18 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
             </p>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2 px-4 pb-4 pt-3">
-            {['indeed', 'linkedin', 'reed'].map((board) => (
-              <Badge
-                key={board}
-                className="rounded-full bg-[#eff6ff] px-3 py-1 text-[12px] font-medium text-[#6366f1] hover:bg-[#eff6ff]"
-              >
-                {board}
-              </Badge>
-            ))}
+            {(job.publishedOn ?? []).length > 0 ? (
+              (job.publishedOn ?? []).map((board) => (
+                <Badge
+                  key={board}
+                  className="rounded-full bg-[#eff6ff] px-3 py-1 text-[12px] font-medium text-[#6366f1] hover:bg-[#eff6ff]"
+                >
+                  {board}
+                </Badge>
+              ))
+            ) : (
+              <p className="text-[12px] text-[#9ca3af]">Not published yet</p>
+            )}
           </CardContent>
         </Card>
       </div>
