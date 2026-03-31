@@ -3,58 +3,31 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useAuthStore } from '../stores/authStore';
-import { fetchApplications } from '../api/applications';
+import { fetchJobApplicants } from '../api/jobs';
 
 // Display config for each pipeline stage (order matters for funnel)
 export const PIPELINE_STAGE_CONFIG: {
   key: string;
   label: string;
-  color: string;
+  hex: string;
   border: string;
   bg: string;
 }[] = [
-  {
-    key: 'applied',
-    label: 'Applied',
-    color: 'bg-[#7c6ff7]',
-    border: 'border-2 border-[rgba(99,102,241,0.125)]',
-    bg: 'bg-[#f5f3ff]',
-  },
-  {
-    key: 'screening',
-    label: 'Screening',
-    color: 'bg-[#8b5cf6]',
-    border: 'border-2 border-[#ede9fe]',
-    bg: 'bg-[#f5f3ff]',
-  },
-  {
-    key: 'interview',
-    label: 'Interview',
-    color: 'bg-[#f59e0b]',
-    border: 'border-2 border-[#fef3c7]',
-    bg: 'bg-[#fffbeb]',
-  },
-  {
-    key: 'offer',
-    label: 'Offer',
-    color: 'bg-[#22c55e]',
-    border: 'border-2 border-[#dcfce7]',
-    bg: 'bg-[#f0fdf4]',
-  },
-  {
-    key: 'hired',
-    label: 'Hired',
-    color: 'bg-[#16a34a]',
-    border: 'border-2 border-[#bbf7d0]',
-    bg: 'bg-[#f0fdf4]',
-  },
+  { key: 'APPLIED',            label: 'Applied',           hex: '#7c6ff7', border: 'border-2 border-[rgba(99,102,241,0.15)]', bg: 'bg-[#f5f3ff]' },
+  { key: 'SCREENING',          label: 'Screening',          hex: '#8b5cf6', border: 'border-2 border-[#ede9fe]',                bg: 'bg-[#f5f3ff]' },
+  { key: 'ASSESSMENT',         label: 'Assessment',         hex: '#a78bfa', border: 'border-2 border-[#ede9fe]',                bg: 'bg-[#faf5ff]' },
+  { key: 'PANEL_INTERVIEW',    label: 'Panel Interview',    hex: '#f59e0b', border: 'border-2 border-[#fef3c7]',                bg: 'bg-[#fffbeb]' },
+  { key: 'STAKEHOLDER_REVIEW', label: 'Stakeholder Review', hex: '#f97316', border: 'border-2 border-[#ffedd5]',                bg: 'bg-[#fff7ed]' },
+  { key: 'REFERENCE_CHECK',    label: 'Reference Check',    hex: '#06b6d4', border: 'border-2 border-[#cffafe]',                bg: 'bg-[#ecfeff]' },
+  { key: 'OFFER',              label: 'Offer',              hex: '#22c55e', border: 'border-2 border-[#dcfce7]',                bg: 'bg-[#f0fdf4]' },
+  { key: 'HIRED',              label: 'Hired',              hex: '#16a34a', border: 'border-2 border-[#bbf7d0]',                bg: 'bg-[#f0fdf4]' },
 ];
 
 export interface PipelineStageCount {
   key: string;
   label: string;
   count: number;
-  color: string;
+  hex: string;
   border: string;
   bg: string;
 }
@@ -66,29 +39,26 @@ export function useJobPipeline(jobId: string) {
     queryKey: ['job-pipeline', tenantId, jobId],
     queryFn: async () => {
       if (!tenantId) throw new Error('No tenantId — user not authenticated');
-      const result = await fetchApplications(tenantId, jobId);
+      const result = await fetchJobApplicants(tenantId, jobId);
+      const sc = result.stageCounts;
 
-      // Count per stage (stage field is lowercase from API, e.g. 'screening', 'new')
-      const countMap: Record<string, number> = {};
-      for (const app of result.data) {
-        const key = app.stage.toLowerCase();
-        countMap[key] = (countMap[key] ?? 0) + 1;
-      }
+      const countMap: Record<string, number> = {
+        APPLIED:            sc.APPLIED,
+        SCREENING:          sc.SCREENING,
+        ASSESSMENT:         sc.ASSESSMENT,
+        PANEL_INTERVIEW:    sc.PANEL_INTERVIEW,
+        STAKEHOLDER_REVIEW: sc.STAKEHOLDER_REVIEW,
+        REFERENCE_CHECK:    sc.REFERENCE_CHECK,
+        OFFER:              sc.OFFER,
+        HIRED:              sc.HIRED,
+      };
 
       const stages: PipelineStageCount[] = PIPELINE_STAGE_CONFIG.map((cfg) => ({
         ...cfg,
         count: countMap[cfg.key] ?? 0,
       }));
 
-      // 'new' applications map to 'applied'
-      const newCount = countMap['new'] ?? 0;
-      const appliedStage = stages.find((s) => s.key === 'applied');
-      if (appliedStage) appliedStage.count += newCount;
-
-      const rejectedCount = countMap['rejected'] ?? 0;
-      const withdrawnCount = countMap['withdrawn'] ?? 0;
-
-      return { stages, rejectedCount, withdrawnCount, total: result.total };
+      return { stages, rejectedCount: sc.REJECTED, withdrawnCount: 0, total: result.total };
     },
     enabled: !!tenantId && !!jobId,
     staleTime: 30_000,

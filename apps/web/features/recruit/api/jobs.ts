@@ -261,3 +261,39 @@ export async function closeJob(tenantId: string, jobId: string): Promise<JobPost
   );
   return mapJob(envelope.data);
 }
+
+// ── Applicants / Pipeline ─────────────────────────────────────────────────────
+
+export interface StageCounts {
+  APPLIED: number;
+  SCREENING: number;
+  ASSESSMENT: number;
+  PANEL_INTERVIEW: number;
+  STAKEHOLDER_REVIEW: number;
+  REFERENCE_CHECK: number;
+  OFFER: number;
+  HIRED: number;
+  REJECTED: number;
+}
+
+export interface JobApplicantsResult {
+  total: number;
+  stageCounts: StageCounts;
+}
+
+interface ApiJobApplicantsResponse {
+  data: unknown[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+  stageCounts: StageCounts;
+}
+
+export async function fetchJobApplicants(
+  tenantId: string,
+  jobId: string,
+): Promise<JobApplicantsResult> {
+  const envelope = await apiClient<ApiEnvelope<ApiJobApplicantsResponse>>(
+    `/recruit/jobs/${jobId}/applicants`,
+    { tenantId },
+  );
+  return { total: envelope.data.meta.total, stageCounts: envelope.data.stageCounts };
+}

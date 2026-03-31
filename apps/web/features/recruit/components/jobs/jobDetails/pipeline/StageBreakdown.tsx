@@ -12,7 +12,7 @@ export function StageBreakdown({ stages, rejectedCount }: Props) {
       key: 'rejected',
       label: 'Rejected',
       count: rejectedCount,
-      color: 'bg-[#ef4444]',
+      hex: '#ef4444',
       border: '',
       bg: '',
     },
@@ -30,8 +30,8 @@ export function StageBreakdown({ stages, rejectedCount }: Props) {
             <span className="w-36 shrink-0 text-sm text-[#374151]">{stage.label}</span>
             <div className="relative flex-1 h-2 rounded-full bg-[#f1f5f9]">
               <div
-                className={`h-2 rounded-full ${stage.color}`}
-                style={{ width: `${(stage.count / max) * 100}%` }}
+                className="h-2 rounded-full"
+                style={{ width: `${(stage.count / max) * 100}%`, backgroundColor: stage.hex }}
               />
             </div>
             <span className="w-4 shrink-0 text-right text-sm font-medium text-[#374151]">

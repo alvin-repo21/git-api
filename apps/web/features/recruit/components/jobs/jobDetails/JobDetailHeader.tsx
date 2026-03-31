@@ -1,6 +1,17 @@
 'use client';
 
-import { Avatar, AvatarFallback, Badge, Button, Separator, StatusBadge } from '@payezy/ui';
+import {
+  Avatar,
+  AvatarFallback,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Separator,
+  StatusBadge,
+} from '@payezy/ui';
 import {
   ArrowLeft,
   Clock,
@@ -19,8 +30,10 @@ import { differenceInDays } from 'date-fns';
 
 import { useJob } from '@/features/recruit/hooks/useJob';
 import { useJobActions } from '@/features/recruit/hooks/useJobActions';
+import { useJobApplicantsCount } from '@/features/recruit/hooks/useJobApplicantsCount';
 import { getInitials } from '@/features/recruit/lib/format';
 import type { JobPosting, JobStatus } from '@/features/recruit/types';
+import { useState } from 'react';
 
 interface JobDetailHeaderProps {
   jobId: string;
@@ -31,6 +44,20 @@ const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
   PART_TIME: 'Part-time',
   CONTRACT: 'Contract',
   TEMPORARY: 'Temporary',
+};
+
+const WORK_MODEL_CONFIG: Record<string, { label: string; bg: string; color: string }> = {
+  HYBRID:  { label: 'Hybrid',  bg: 'rgb(239, 246, 255)', color: 'rgb(29, 78, 216)' },
+  REMOTE:  { label: 'Remote',  bg: 'rgb(240, 253, 244)', color: 'rgb(21, 128, 61)' },
+  ON_SITE: { label: 'Onsite',  bg: 'rgb(255, 251, 235)', color: 'rgb(180, 83, 9)' },
+};
+
+const EXPERIENCE_LEVEL_LABELS: Record<string, string> = {
+  JUNIOR: 'Junior',
+  MID: 'Mid-level',
+  SENIOR: 'Senior',
+  LEAD: 'Lead',
+  EXECUTIVE: 'Executive',
 };
 
 const CURRENCY_SYMBOLS: Record<JobPosting['salaryCurrency'], string> = {
@@ -49,7 +76,14 @@ function formatSalary(job: JobPosting): string | null {
   return `Up to ${fmt(job.salaryMax!)}`;
 }
 
-function JobDetailHeaderContent({ job }: { job: JobPosting }) {
+function JobDetailHeaderContent({
+  job,
+  applicantCount,
+}: {
+  job: JobPosting;
+  applicantCount: number;
+}) {
+  const [status, setStatus] = useState<JobStatus>(job.status);
   const { pause, resume } = useJobActions();
   const isPending = pause.isPending || resume.isPending;
 
@@ -59,12 +93,16 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
   const nextStatus: JobStatus | null =
     job.status === 'ACTIVE' ? 'PAUSED' : job.status === 'PAUSED' ? 'ACTIVE' : null;
 
-  const metaItems = [
-    job.department || null,
-    job.location,
-    job.type ? JOB_TYPE_LABELS[job.type] : null,
-    salary,
-  ].filter(Boolean) as string[];
+  type MetaItem = { type: 'text'; value: string } | { type: 'badge'; value: string; color: string; bg: string };
+
+  const metaItems: MetaItem[] = [
+    job.department ? { type: 'text', value: job.department } : null,
+    job.location ? { type: 'text', value: job.location } : null,
+    job.workModel ? { type: 'badge' as const, value: WORK_MODEL_CONFIG[job.workModel]?.label ?? job.workModel, color: WORK_MODEL_CONFIG[job.workModel]?.color ?? '#6b7280', bg: WORK_MODEL_CONFIG[job.workModel]?.bg ?? '#f3f4f6' } : null,
+    job.type ? { type: 'text', value: JOB_TYPE_LABELS[job.type] } : null,
+    job.experienceLevel ? { type: 'text', value: EXPERIENCE_LEVEL_LABELS[job.experienceLevel] ?? job.experienceLevel } : null,
+    salary ? { type: 'text', value: salary } : null,
+  ].filter(Boolean) as MetaItem[];
 
   return (
     <div className="bg-white px-6 py-5 shadow-card rounded-[20px]">
@@ -97,9 +135,15 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
 
             <div className="flex flex-wrap items-center text-sm text-[#6b7280]">
               {metaItems.map((item, i) => (
-                <span key={item} className="flex items-center">
+                <span key={`${item.type}-${item.value}`} className="flex items-center">
                   {i > 0 && <span className="mx-2 text-[#d1d5db] select-none">·</span>}
-                  <span>{item}</span>
+                  {item.type === 'badge' ? (
+                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold" style={{ backgroundColor: item.bg, color: item.color }}>
+                      {item.value}
+                    </span>
+                  ) : (
+                    <span>{item.value}</span>
+                  )}
                 </span>
               ))}
             </div>
@@ -121,9 +165,7 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
               size="sm"
               disabled={isPending}
               onClick={() =>
-                nextStatus === 'PAUSED'
-                  ? pause.mutate(job.id)
-                  : resume.mutate(job.id)
+                nextStatus === 'PAUSED' ? pause.mutate(job.id) : resume.mutate(job.id)
               }
               className={
                 nextStatus === 'PAUSED'
@@ -151,9 +193,20 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
             <Share2 className="h-4 w-4" />
           </Button>
 
-          <Button variant="outline" size="sm" aria-label="More options" className="w-8 px-0">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" aria-label="More options" className="w-8 px-0">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem>Duplicate</DropdownMenuItem>
+              <DropdownMenuItem>Close Job</DropdownMenuItem>
+              <DropdownMenuItem>Archive</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive">Delete Job</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -163,12 +216,22 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
           <Users className="h-4 w-4" />
-          <strong className="text-base font-extrabold text-[#111827]">
-            {job.applicationCount}
-          </strong>
+          <strong className="text-base font-extrabold text-[#111827]">{applicantCount}</strong>
           Applicants
         </span>
+        <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
+          <Eye className="h-4 w-4" />
+          <strong className="text-base font-extrabold text-[#111827]">{job.viewCount ?? 0}</strong>
+          Views
+        </span>
 
+        <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
+          <Globe className="h-4 w-4" />
+          <strong className="text-base font-extrabold text-[#111827]">
+            {job.boardsCount ?? 0}
+          </strong>
+          Boards
+        </span>
         <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
           <Clock className="h-4 w-4" />
           <strong className="text-base font-extrabold text-[#111827]">{daysOpen}</strong>
@@ -181,7 +244,7 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
 
 export function JobDetailHeader({ jobId }: JobDetailHeaderProps) {
   const { data: job, isLoading, isError } = useJob(jobId);
-
+  const { data: applicantCount = 0 } = useJobApplicantsCount(jobId);
   if (isLoading) {
     return <div className="h-[160px] animate-pulse rounded-[20px] bg-white shadow-card" />;
   }
@@ -194,5 +257,5 @@ export function JobDetailHeader({ jobId }: JobDetailHeaderProps) {
     );
   }
 
-  return <JobDetailHeaderContent job={job} />;
+  return <JobDetailHeaderContent job={job} applicantCount={applicantCount} />;
 }
