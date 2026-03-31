@@ -159,3 +159,37 @@ export async function updateJob(
 export async function deleteJob(tenantId: string, jobId: string): Promise<void> {
   return apiClient<void>(`/recruit/jobs/${jobId}`, { method: 'DELETE', tenantId });
 }
+
+// ── Applicants ────────────────────────────────────────────────────────────────
+
+export interface ApiApplicantItem {
+  applicationId: string;
+  candidateId: string;
+  firstName: string;
+  lastName: string;
+  currentTitle: string | null;
+  email: string;
+  stage: string;
+  source: string;
+  appliedAt: string;
+}
+
+export interface ApiApplicantsResponse {
+  data: ApiApplicantItem[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+  stageCounts: Record<string, number>;
+}
+
+export async function fetchJobApplicants(
+  jobId: string,
+  params: { page?: number; limit?: number; search?: string } = {},
+): Promise<ApiEnvelope<ApiApplicantsResponse>> {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 100),
+    ...(params.search ? { search: params.search } : {}),
+  });
+  return apiClient<ApiEnvelope<ApiApplicantsResponse>>(
+    `/recruit/jobs/${jobId}/applicants?${query.toString()}`,
+  );
+}

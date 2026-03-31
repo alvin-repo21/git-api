@@ -1,139 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useParams } from 'next/navigation';
 import ApplicantListPanel from './ApplicantListPanel';
 import ApplicantPipelineBar from './ApplicantPipelineBar';
 import ApplicantDetailPanel from './ApplicantDetailPanel';
 import ApplicantOverviewSidebar from './ApplicantOverviewSidebar';
+import { useJobApplicants } from '../../../../hooks/useJobApplicants';
+import type { ApiApplicantItem } from '../../../../api/jobs';
 
-const DUMMY_APPLICANTS = [
-  {
-    id: 'app-1',
-    first_name: 'Sarah',
-    last_name: 'Mitchell',
-    email: 'sarah.mitchell@example.com',
-    phone: '07700 900 123',
-    location: 'Manchester, UK',
-    current_title: 'Senior Software Engineer',
-    pipeline_stage: 'screening',
-    source: 'linkedin',
-    rating: 4,
-    right_to_work: true,
-    applied_at: '2026-03-10T09:15:00Z',
-    cover_letter_text:
-      'I am excited to apply for this role. With over 6 years of experience in full-stack development, I believe I would be a strong fit for your team.',
-  },
-  {
-    id: 'app-2',
-    first_name: 'James',
-    last_name: 'Thornton',
-    email: 'j.thornton@example.com',
-    phone: '07700 900 456',
-    location: 'London, UK',
-    current_title: 'Product Manager',
-    pipeline_stage: 'applied',
-    source: 'indeed',
-    rating: 3,
-    right_to_work: true,
-    applied_at: '2026-03-12T14:30:00Z',
-    cover_letter_text: null,
-  },
-  {
-    id: 'app-3',
-    first_name: 'Priya',
-    last_name: 'Sharma',
-    email: 'priya.sharma@example.com',
-    phone: '07700 900 789',
-    location: 'Birmingham, UK',
-    current_title: 'UX Designer',
-    pipeline_stage: 'panel_interview',
-    source: 'referral',
-    rating: 5,
-    right_to_work: true,
-    applied_at: '2026-03-08T11:00:00Z',
-    cover_letter_text:
-      'Having worked on SaaS products for the past 4 years, I am confident my design experience aligns closely with your requirements.',
-  },
-  {
-    id: 'app-4',
-    first_name: 'Daniel',
-    last_name: 'Okafor',
-    email: 'd.okafor@example.com',
-    phone: null,
-    location: 'Leeds, UK',
-    current_title: 'DevOps Engineer',
-    pipeline_stage: 'offer',
-    source: 'direct',
-    rating: 4,
-    right_to_work: true,
-    applied_at: '2026-03-05T08:45:00Z',
-    cover_letter_text: null,
-  },
-  {
-    id: 'app-5',
-    first_name: 'Emma',
-    last_name: 'Clarke',
-    email: 'emma.clarke@example.com',
-    phone: '07700 900 321',
-    location: 'Bristol, UK',
-    current_title: 'Data Analyst',
-    pipeline_stage: 'applied',
-    source: 'cv_library',
-    rating: 2,
-    right_to_work: false,
-    applied_at: '2026-03-14T16:20:00Z',
-    cover_letter_text: null,
-  },
-  {
-    id: 'app-6',
-    first_name: 'Liam',
-    last_name: 'Peterson',
-    email: 'liam.p@example.com',
-    phone: '07700 900 654',
-    location: 'Edinburgh, UK',
-    current_title: 'Backend Engineer',
-    pipeline_stage: 'rejected',
-    source: 'reed',
-    rating: 2,
-    right_to_work: true,
-    applied_at: '2026-03-03T10:00:00Z',
-    cover_letter_text: null,
-  },
-  {
-    id: 'app-7',
-    first_name: 'Tyler',
-    last_name: 'Morris',
-    email: 'tyler.morris@example.com',
-    phone: '07700 900 654',
-    location: 'Edinburgh, UK',
-    current_title: 'Backend Engineer',
-    pipeline_stage: 'Assessment',
-    source: 'reed',
-    rating: 2,
-    right_to_work: true,
-    applied_at: '2026-03-03T10:00:00Z',
-    cover_letter_text: null,
-  },
-  {
-    id: 'app-8',
-    first_name: 'Chloe',
-    last_name: 'Jackson',
-    email: 'chloe.jackson@example.com',
-    phone: '07700 900 654',
-    location: 'Edinburgh, UK',
-    current_title: 'Backend Engineer',
-    pipeline_stage: 'screening',
-    source: 'reed',
-    rating: 2,
-    right_to_work: true,
-    applied_at: '2026-03-03T10:00:00Z',
-    cover_letter_text: null,
-  },
-];
-
-const DEFAULT_STAGES = [
+const STAGES = [
   { id: 'applied', name: 'Applied', color: '#6366F1' },
   { id: 'screening', name: 'Screening', color: '#F59E0B' },
+  { id: 'assessment', name: 'Assessment', color: '#8B5CF6' },
   { id: 'panel_interview', name: 'Panel Interview', color: '#3B82F6' },
   { id: 'stakeholder_review', name: 'Stakeholder Review', color: '#8B5CF6' },
   { id: 'reference_check', name: 'Reference Check', color: '#EC4899' },
@@ -142,31 +21,81 @@ const DEFAULT_STAGES = [
   { id: 'rejected', name: 'Rejected', color: '#EF4444' },
 ];
 
-const FALLBACK_STAGE = 'applied';
+// Map API applicant to the shape expected by child components
+function mapApplicant(a: ApiApplicantItem) {
+  return {
+    id: a.applicationId,
+    first_name: a.firstName,
+    last_name: a.lastName,
+    email: a.email,
+    current_title: a.currentTitle,
+    pipeline_stage: a.stage.toLowerCase(),
+    source: a.source.toLowerCase(),
+    applied_at: a.appliedAt,
+    // Fields not returned by list API — default values
+    phone: null,
+    location: null,
+    rating: 0,
+    right_to_work: null,
+    cover_letter_text: null,
+  };
+}
 
-export default function Page() {
-  const [applicants, setApplicants] = useState<any[]>(DUMMY_APPLICANTS);
+// Normalise API stage counts (APPLIED → applied) for the pipeline bar
+function normaliseStageCounts(raw: Record<string, number>): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const [key, count] of Object.entries(raw)) {
+    result[key.toLowerCase()] = count;
+  }
+  return result;
+}
+
+export default function JobApplicants() {
+  const params = useParams();
+  const jobId = (params['jobId'] ?? '') as string;
+
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => setDebouncedSearch(value), 300);
+  }
+
+  const { data: envelope, isLoading, isError } = useJobApplicants(jobId, debouncedSearch);
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  const [stages] = useState(DEFAULT_STAGES);
   const [activeStage, setActiveStage] = useState('all');
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [tagsByApplicant, setTagsByApplicant] = useState<Record<string, string[]>>({});
-  const [commentsByApplicant, setCommentsByApplicant] = useState<Record<string, any[]>>({});
+  const [commentsByApplicant] = useState<Record<string, any[]>>({});
 
-  // Derived
-  const stageCounts: Record<string, number> = {};
-  for (const a of applicants) {
-    const key = a.pipeline_stage || FALLBACK_STAGE;
-    stageCounts[key] = (stageCounts[key] || 0) + 1;
-  }
+  const apiApplicants = envelope?.data.data ?? [];
+  const apiStageCounts = envelope?.data.stageCounts ?? {};
+
+  // Map API items to local shape; merge any local stage overrides (optimistic moves)
+  const [localOverrides, setLocalOverrides] = useState<Record<string, string>>({});
+
+  const applicants = apiApplicants.map((a) => {
+    const mapped = mapApplicant(a);
+    const override = localOverrides[mapped.id];
+    if (override) {
+      mapped.pipeline_stage = override;
+    }
+    return mapped;
+  });
+
+  // Stage counts: use API counts as base, patch with local overrides
+  const stageCounts = normaliseStageCounts(apiStageCounts);
 
   const filtered =
     activeStage === 'all'
       ? applicants
-      : applicants.filter((a) => (a.pipeline_stage || FALLBACK_STAGE) === activeStage);
+      : applicants.filter((a) => a.pipeline_stage === activeStage);
 
-  // Auto-select first visible applicant whenever the filtered list changes
+  // Auto-select first visible applicant when the list changes
   useEffect(() => {
     if (filtered.length === 0) {
       setSelectedId(null);
@@ -174,15 +103,16 @@ export default function Page() {
     }
     const stillVisible = filtered.some((a) => a.id === selectedId);
     if (!stillVisible) setSelectedId(filtered[0]?.id ?? null);
-  }, [filtered]);
+  }, [filtered.length, activeStage]);
 
   const applicantDetail = applicants.find((a) => a.id === selectedId) ?? null;
 
-  // Handlers
   function handleMoveStage(ids: string[], stage: string) {
-    setApplicants((prev) =>
-      prev.map((a) => (ids.includes(a.id) ? { ...a, pipeline_stage: stage } : a)),
-    );
+    setLocalOverrides((prev) => {
+      const next = { ...prev };
+      for (const id of ids) next[id] = stage;
+      return next;
+    });
     setCheckedIds([]);
   }
 
@@ -190,10 +120,26 @@ export default function Page() {
     setTagsByApplicant((prev) => ({ ...prev, [id]: newTags }));
   }
 
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center" style={{ height: 'calc(100vh - 300px)' }}>
+        <span className="text-sm text-slate-400">Loading applicants…</span>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex items-center justify-center" style={{ height: 'calc(100vh - 300px)' }}>
+        <span className="text-sm text-red-400">Failed to load applicants. Please refresh.</span>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 300px)', minHeight: 520 }}>
       <ApplicantPipelineBar
-        stages={stages}
+        stages={STAGES}
         counts={stageCounts}
         activeStage={activeStage}
         onSelect={(stage: string) => {
@@ -216,8 +162,10 @@ export default function Page() {
                 prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
               )
             }
-            stages={stages}
+            stages={STAGES}
             onMoveStage={handleMoveStage}
+            search={search}
+            onSearchChange={handleSearchChange}
           />
         </div>
 
@@ -230,14 +178,16 @@ export default function Page() {
               onTagsChange={(newTags: string[]) =>
                 selectedId && handleTagsChange(selectedId, newTags)
               }
-              stages={stages}
+              stages={STAGES}
               onMoveStage={handleMoveStage}
             />
           ) : (
             <div className="flex items-center justify-center h-full text-slate-400 text-sm">
               {checkedIds.length > 0
                 ? `${checkedIds.length} applicant${checkedIds.length > 1 ? 's' : ''} selected`
-                : 'Select an applicant to view details'}
+                : applicants.length === 0
+                  ? 'No applicants yet'
+                  : 'Select an applicant to view details'}
             </div>
           )}
         </div>

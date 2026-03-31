@@ -13,6 +13,8 @@ interface Props {
   onCheck: (id: string) => void;
   stages: { id: string; name: string; color: string }[];
   onMoveStage: (ids: string[], stage: string) => void;
+  search: string;
+  onSearchChange: (value: string) => void;
 }
 
 export default function ApplicantListPanel({
@@ -24,14 +26,12 @@ export default function ApplicantListPanel({
   onCheck,
   stages,
   onMoveStage,
+  search,
+  onSearchChange,
 }: Props) {
-  const [search, setSearch] = useState('');
   const [stageOpen, setStageOpen] = useState(false);
 
-  const filtered = applicants.filter((a) => {
-    const name = `${a.first_name || ''} ${a.last_name || ''}`.toLowerCase();
-    return !search || name.includes(search.toLowerCase());
-  });
+  const filtered = applicants;
 
   return (
     <div className="flex flex-col h-full" style={{ borderRight: '1.5px solid #F1F5F9' }}>
@@ -41,7 +41,7 @@ export default function ApplicantListPanel({
           <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search candidates..."
             className="w-full pl-7 pr-3 text-[12px] font-medium rounded-[8px] outline-none"
             style={{
