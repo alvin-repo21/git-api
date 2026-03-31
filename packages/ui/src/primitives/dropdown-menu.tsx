@@ -170,7 +170,7 @@ function DropdownMenuCheckboxItem({
         'relative flex cursor-default select-none items-center gap-2 rounded-lg py-2 pr-3 pl-8 text-sm outline-none transition-colors focus:bg-[#f9fafb] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}
-      checked={checked}
+      {...(checked !== undefined ? { checked } : {})}
       {...props}
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">

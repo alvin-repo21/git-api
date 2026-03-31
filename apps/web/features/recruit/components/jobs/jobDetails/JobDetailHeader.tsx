@@ -29,6 +29,7 @@ import Link from 'next/link';
 import { differenceInDays } from 'date-fns';
 
 import { useJob } from '@/features/recruit/hooks/useJob';
+import { useJobApplicantsCount } from '@/features/recruit/hooks/useJobApplicantsCount';
 import { getInitials } from '@/features/recruit/lib/format';
 import type { JobPosting, JobStatus } from '@/features/recruit/types';
 
@@ -59,7 +60,7 @@ function formatSalary(job: JobPosting): string | null {
   return `Up to ${fmt(job.salaryMax!)}`;
 }
 
-function JobDetailHeaderContent({ job }: { job: JobPosting }) {
+function JobDetailHeaderContent({ job, applicantCount }: { job: JobPosting; applicantCount: number }) {
   const [status, setStatus] = useState<JobStatus>(job.status);
 
   const salary = formatSalary(job);
@@ -177,7 +178,7 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
         <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
           <Users className="h-4 w-4" />
           <strong className="text-base font-extrabold text-[#111827]">
-            {job.applicationCount}
+            {applicantCount}
           </strong>
           Applicants
         </span>
@@ -204,7 +205,7 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
 
 export function JobDetailHeader({ jobId }: JobDetailHeaderProps) {
   const { data: job, isLoading, isError } = useJob(jobId);
-
+  const { data: applicantCount = 0 } = useJobApplicantsCount(jobId);
   if (isLoading) {
     return <div className="h-[160px] animate-pulse rounded-[20px] bg-white shadow-card" />;
   }
@@ -217,5 +218,5 @@ export function JobDetailHeader({ jobId }: JobDetailHeaderProps) {
     );
   }
 
-  return <JobDetailHeaderContent job={job} />;
+  return <JobDetailHeaderContent job={job} applicantCount={applicantCount} />;
 }

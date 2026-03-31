@@ -25,7 +25,8 @@ export function HiringFunnel({ stages, rejectedCount }: Props) {
               className={`flex flex-col items-center gap-2 rounded-modal border ${stage.border} ${stage.bg} px-3 py-3 min-w-22`}
             >
               <div
-                className={`flex h-10 w-10 items-center justify-center rounded-full bg-[${stage.hex}] text-sm font-bold text-white`}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white"
+                style={{ backgroundColor: stage.hex }}
               >
                 {stage.count}
               </div>
