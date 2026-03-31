@@ -190,7 +190,7 @@ function JobDetailHeaderContent({ job, applicantCount }: { job: JobPosting; appl
 
         <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
           <Globe className="h-4 w-4" />
-          <strong className="text-base font-extrabold text-[#111827]">{job.boardCount ?? 0}</strong>
+          <strong className="text-base font-extrabold text-[#111827]">{job.boardsCount ?? 0}</strong>
           Boards
         </span>
         <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(249,250,251)] px-3 py-1.5 text-sm text-[#6b7280]">
