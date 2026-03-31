@@ -12,11 +12,9 @@ export default async function JobDetailGroupLayout({ children, params }: Props) 
   return (
     <div className="space-y-4">
       <JobDetailHeader jobId={jobId} />
-      <div className="bg-white rounded-[20px] shadow-sm">
+      <div className="bg-white rounded-modal shadow-sm">
         <JobDetailTabsNav jobId={jobId} />
-        <div className="px-8 py-6">
-          {children}
-        </div>
+        <div className="">{children}</div>
       </div>
     </div>
   );

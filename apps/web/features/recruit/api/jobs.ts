@@ -264,6 +264,18 @@ export async function closeJob(tenantId: string, jobId: string): Promise<JobPost
 
 // ── Applicants / Pipeline ─────────────────────────────────────────────────────
 
+export interface ApiApplicantItem {
+  applicationId: string;
+  candidateId: string;
+  firstName: string;
+  lastName: string;
+  currentTitle: string | null;
+  email: string;
+  stage: string;
+  source: string;
+  appliedAt: string;
+}
+
 export interface StageCounts {
   APPLIED: number;
   SCREENING: number;
@@ -276,24 +288,29 @@ export interface StageCounts {
   REJECTED: number;
 }
 
-export interface JobApplicantsResult {
-  total: number;
+export interface ApiApplicantsResponse {
+  data: ApiApplicantItem[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
   stageCounts: StageCounts;
 }
 
-interface ApiJobApplicantsResponse {
-  data: unknown[];
-  meta: { total: number; page: number; limit: number; totalPages: number };
+export interface JobApplicantsResult {
+  total: number;
   stageCounts: StageCounts;
 }
 
 export async function fetchJobApplicants(
   tenantId: string,
   jobId: string,
-): Promise<JobApplicantsResult> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobApplicantsResponse>>(
-    `/recruit/jobs/${jobId}/applicants`,
+  params: { page?: number; limit?: number; search?: string } = {},
+): Promise<ApiEnvelope<ApiApplicantsResponse>> {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 100),
+    ...(params.search ? { search: params.search } : {}),
+  });
+  return apiClient<ApiEnvelope<ApiApplicantsResponse>>(
+    `/recruit/jobs/${jobId}/applicants?${query.toString()}`,
     { tenantId },
   );
-  return { total: envelope.data.meta.total, stageCounts: envelope.data.stageCounts };
 }

@@ -40,7 +40,7 @@ export function useJobPipeline(jobId: string) {
     queryFn: async () => {
       if (!tenantId) throw new Error('No tenantId — user not authenticated');
       const result = await fetchJobApplicants(tenantId, jobId);
-      const sc = result.stageCounts;
+      const sc = result.data.stageCounts;
 
       const countMap: Record<string, number> = {
         APPLIED:            sc.APPLIED,
@@ -58,7 +58,7 @@ export function useJobPipeline(jobId: string) {
         count: countMap[cfg.key] ?? 0,
       }));
 
-      return { stages, rejectedCount: sc.REJECTED, withdrawnCount: 0, total: result.total };
+      return { stages, rejectedCount: sc.REJECTED, withdrawnCount: 0, total: result.data.meta.total };
     },
     enabled: !!tenantId && !!jobId,
     staleTime: 30_000,
