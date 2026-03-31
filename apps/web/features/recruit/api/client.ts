@@ -17,7 +17,7 @@ import * as authApi from '../../../lib/auth/auth-api';
 
 import type { ApiError } from '../types';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001/api/v1';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1';
 
 interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
@@ -55,7 +55,7 @@ async function attemptFetch<T>(endpoint: string, params: FetchParams, isRetry = 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...restOptions,
     headers: {
-      'Content-Type': 'application/json',
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...authHeader,
       ...(resolvedTenantId ? { 'x-tenant-id': resolvedTenantId } : {}),
       ...customHeaders,

@@ -46,6 +46,13 @@ export interface JobPosting {
   updatedAt: string;
   closingDate?: string;
   hiringManagerId: string;
+  viewCount?: number | undefined;
+  boardsCount?: number | undefined;
+  publishedOn?: string[] | undefined;
+  publishedAt?: string | undefined;
+  workModel?: string | undefined;
+  experienceLevel?: string | undefined;
+  departmentId?: string | undefined;
 }
 
 export interface Candidate {
@@ -122,6 +129,15 @@ export interface TeamMember {
   role: string;
   avatarUrl?: string;
   department?: string;
+}
+
+// ── Job Stats (KPI cards) ────────────────────────────────────────────────────
+
+export interface JobStats {
+  activeJobs: number;
+  draftJobs: number;
+  totalApplicants: number;
+  avgDaysOpen: number;
 }
 
 // ── API Response Wrappers ─────────────────────────────────────────────────────

@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { Avatar, AvatarFallback, Badge, Button, Separator, StatusBadge } from '@payezy/ui';
 import {
   ArrowLeft,
   Clock,
   Eye,
   Globe,
+  Loader2,
   MoreHorizontal,
   Pause,
   Pencil,
@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { differenceInDays } from 'date-fns';
 
 import { useJob } from '@/features/recruit/hooks/useJob';
+import { useJobActions } from '@/features/recruit/hooks/useJobActions';
 import { getInitials } from '@/features/recruit/lib/format';
 import type { JobPosting, JobStatus } from '@/features/recruit/types';
 
@@ -49,13 +50,14 @@ function formatSalary(job: JobPosting): string | null {
 }
 
 function JobDetailHeaderContent({ job }: { job: JobPosting }) {
-  const [status, setStatus] = useState<JobStatus>(job.status);
+  const { pause, resume } = useJobActions();
+  const isPending = pause.isPending || resume.isPending;
 
   const salary = formatSalary(job);
   const daysOpen = job.createdAt ? differenceInDays(new Date(), new Date(job.createdAt)) : 0;
 
   const nextStatus: JobStatus | null =
-    status === 'ACTIVE' ? 'PAUSED' : status === 'PAUSED' ? 'ACTIVE' : null;
+    job.status === 'ACTIVE' ? 'PAUSED' : job.status === 'PAUSED' ? 'ACTIVE' : null;
 
   const metaItems = [
     job.department || null,
@@ -90,7 +92,7 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-extrabold text-foreground">{job.title}</h1>
-              <StatusBadge status={status} />
+              <StatusBadge status={job.status} />
             </div>
 
             <div className="flex flex-wrap items-center text-sm text-[#6b7280]">
@@ -117,14 +119,21 @@ function JobDetailHeaderContent({ job }: { job: JobPosting }) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setStatus(nextStatus)}
+              disabled={isPending}
+              onClick={() =>
+                nextStatus === 'PAUSED'
+                  ? pause.mutate(job.id)
+                  : resume.mutate(job.id)
+              }
               className={
                 nextStatus === 'PAUSED'
                   ? 'border-[#f59e0b] text-[#d97706] hover:bg-amber-50'
                   : 'bg-[#4f46e5] text-white border-[#4f46e5] hover:bg-[#4338ca]'
               }
             >
-              {nextStatus === 'PAUSED' ? (
+              {isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : nextStatus === 'PAUSED' ? (
                 <>
                   <Pause className="h-3.5 w-3.5" />
                   Pause

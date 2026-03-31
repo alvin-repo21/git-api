@@ -59,6 +59,12 @@ export function LoginPage() {
   const handleSuccess = React.useCallback(
     (accessToken: string) => {
       setFromToken(accessToken);
+      // In dev proxy mode the auth-service's has_session cookie is scoped to
+      // .payezypro.co.uk and won't be present on localhost. Set it manually
+      // so the Next.js middleware allows navigation to protected routes.
+      if (process.env.NODE_ENV === 'development') {
+        document.cookie = 'has_session=1; path=/';
+      }
       router.push('/recruit/dashboard');
     },
     [setFromToken, router],
