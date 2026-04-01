@@ -319,6 +319,36 @@ export interface JobApplicantsResult {
   stageCounts: StageCounts;
 }
 
+export interface ApiActivityItem {
+  id: string;
+  jobPostingId: string;
+  activityType: string;
+  description: string;
+  actorId: string;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface ApiActivityResponse {
+  data: ApiActivityItem[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export async function fetchJobActivity(
+  tenantId: string,
+  jobId: string,
+  params: { page?: number; limit?: number } = {},
+): Promise<ApiActivityResponse> {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 50),
+  });
+  return apiClient<ApiActivityResponse>(
+    `/recruit/jobs/${jobId}/activity?${query.toString()}`,
+    { tenantId },
+  );
+}
+
 export async function fetchJobApplicants(
   tenantId: string,
   jobId: string,
