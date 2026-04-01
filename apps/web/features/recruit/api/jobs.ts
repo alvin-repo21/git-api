@@ -19,7 +19,7 @@ import type {
 } from '@payezy/contracts';
 
 import { apiClient } from './client';
-import type { JobPosting, PaginatedResponse } from '../types';
+import type { JobPosting, PaginatedResponse, StageCounts } from '../types';
 
 // ── Raw API shapes (as returned by recruit-service) ───────────────────────────
 // The API uses camelCase but different field names from the frontend JobPosting type.
@@ -296,26 +296,9 @@ export interface ApiApplicantItem {
   appliedAt: string;
 }
 
-export interface StageCounts {
-  APPLIED: number;
-  SCREENING: number;
-  ASSESSMENT: number;
-  PANEL_INTERVIEW: number;
-  STAKEHOLDER_REVIEW: number;
-  REFERENCE_CHECK: number;
-  OFFER: number;
-  HIRED: number;
-  REJECTED: number;
-}
-
 export interface ApiApplicantsResponse {
   data: ApiApplicantItem[];
   meta: { total: number; page: number; limit: number; totalPages: number };
-  stageCounts: StageCounts;
-}
-
-export interface JobApplicantsResult {
-  total: number;
   stageCounts: StageCounts;
 }
 
