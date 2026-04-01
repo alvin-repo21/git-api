@@ -10,9 +10,14 @@ import { type JobAction } from './JobListView';
 
 function deptGradient(name: string): [string, string] {
   const palettes: [string, string][] = [
-    ['#6366f1', '#8b5cf6'], ['#cc9b1d', '#6366f1'], ['#10b981', '#059669'],
-    ['#fbbf24', '#a78bfa'], ['#2ebd89', '#06b6d4'], ['#8b5cf6', '#7c3aed'],
-    ['#06b6d4', '#0891b2'], ['#f97316', '#ea580c'],
+    ['#6366f1', '#8b5cf6'],
+    ['#cc9b1d', '#6366f1'],
+    ['#10b981', '#059669'],
+    ['#fbbf24', '#a78bfa'],
+    ['#2ebd89', '#06b6d4'],
+    ['#8b5cf6', '#7c3aed'],
+    ['#06b6d4', '#0891b2'],
+    ['#f97316', '#ea580c'],
   ];
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
@@ -20,19 +25,32 @@ function deptGradient(name: string): [string, string] {
 }
 
 function initials(title: string): string {
-  return title.split(' ').slice(0, 2).map(w => w[0] ?? '').join('').toUpperCase();
+  return title
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0] ?? '')
+    .join('')
+    .toUpperCase();
 }
 
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
   if (!min && !max) return '';
   const sym = currency === 'GBP' ? '£' : currency === 'EUR' ? '€' : '$';
-  const fmt = (n: number) => n >= 1000 ? `${sym}${(n / 1000).toFixed(0)}k` : `${sym}${n}`;
+  const fmt = (n: number) => (n >= 1000 ? `${sym}${(n / 1000).toFixed(0)}k` : `${sym}${n}`);
   if (min && max) return `${fmt(min)} – ${fmt(max)}`;
   return min ? `From ${fmt(min)}` : `Up to ${fmt(max!)}`;
 }
 
+const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
+  FULL_TIME: 'Full-time',
+  PART_TIME: 'Part-time',
+  CONTRACT: 'Contract',
+  TEMPORARY: 'Temporary',
+  INTERNSHIP: 'Internship',
+};
+
 function formatType(type: JobPosting['type']): string {
-  return { FULL_TIME: 'Full-time', PART_TIME: 'Part-time', CONTRACT: 'Contract', TEMPORARY: 'Temporary' }[type];
+  return JOB_TYPE_LABELS[type] ?? type;
 }
 
 function relativeTime(iso: string): string {
@@ -47,13 +65,19 @@ function relativeTime(iso: string): string {
 const STATUS_STYLE: Record<string, { bg: string; color: string; label: string; accent: string }> = {
   ACTIVE: { bg: '#DCFCE7', color: '#15803D', label: 'Active', accent: '#22C55E' },
   PAUSED: { bg: '#FEF9C3', color: '#A16207', label: 'Paused', accent: '#EAB308' },
-  DRAFT:  { bg: '#F3F4F6', color: '#6B7280', label: 'Draft',  accent: '#9CA3AF' },
+  DRAFT: { bg: '#F3F4F6', color: '#6B7280', label: 'Draft', accent: '#9CA3AF' },
   CLOSED: { bg: '#FEE2E2', color: '#B91C1C', label: 'Closed', accent: '#EF4444' },
 };
 
 // ── More menu ─────────────────────────────────────────────────────────────────
 
-function MoreMenu({ job, onAction }: { job: JobPosting; onAction: (a: JobAction, j: JobPosting) => void }) {
+function MoreMenu({
+  job,
+  onAction,
+}: {
+  job: JobPosting;
+  onAction: (a: JobAction, j: JobPosting) => void;
+}) {
   const [open, setOpen] = useState(false);
 
   const items: { label: string; action: JobAction; danger?: boolean }[] = [
@@ -68,7 +92,10 @@ function MoreMenu({ job, onAction }: { job: JobPosting; onAction: (a: JobAction,
   return (
     <div className="relative">
       <button
-        onClick={e => { e.stopPropagation(); setOpen(v => !v); }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((v) => !v);
+        }}
         className="w-7 h-7 flex items-center justify-center rounded-lg transition-colors hover:bg-gray-100"
       >
         <MoreHorizontal size={14} className="text-gray-400" />
@@ -76,12 +103,18 @@ function MoreMenu({ job, onAction }: { job: JobPosting; onAction: (a: JobAction,
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-8 z-20 w-40 rounded-xl shadow-lg py-1"
-            style={{ background: 'white', border: '1px solid #F1F5F9' }}>
-            {items.map(item => (
+          <div
+            className="absolute right-0 top-8 z-20 w-40 rounded-xl shadow-lg py-1"
+            style={{ background: 'white', border: '1px solid #F1F5F9' }}
+          >
+            {items.map((item) => (
               <button
                 key={item.action}
-                onClick={e => { e.stopPropagation(); setOpen(false); onAction(item.action, job); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                  onAction(item.action, job);
+                }}
                 className="w-full text-left px-4 py-2 text-[12px] font-medium transition-colors hover:bg-gray-50"
                 style={{ color: item.danger ? '#DC2626' : '#374151' }}
               >
@@ -97,7 +130,13 @@ function MoreMenu({ job, onAction }: { job: JobPosting; onAction: (a: JobAction,
 
 // ── Card ──────────────────────────────────────────────────────────────────────
 
-function JobCard({ job, onAction }: { job: JobPosting; onAction: (a: JobAction, j: JobPosting) => void }) {
+function JobCard({
+  job,
+  onAction,
+}: {
+  job: JobPosting;
+  onAction: (a: JobAction, j: JobPosting) => void;
+}) {
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
 
@@ -135,7 +174,9 @@ function JobCard({ job, onAction }: { job: JobPosting; onAction: (a: JobAction, 
               className="text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1"
               style={{ background: st.bg, color: st.color }}
             >
-              {job.status === 'ACTIVE' && <span className="w-1.5 h-1.5 rounded-full bg-green-500" />}
+              {job.status === 'ACTIVE' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+              )}
               {job.status === 'DRAFT' && <FileEdit size={9} />}
               {st.label}
             </span>
@@ -151,37 +192,42 @@ function JobCard({ job, onAction }: { job: JobPosting; onAction: (a: JobAction, 
 
         {/* Location + type */}
         <div className="flex items-center gap-3 text-[12px] text-gray-400 mt-2">
-          <span className="flex items-center gap-1"><MapPin size={11} />{job.location}</span>
+          <span className="flex items-center gap-1">
+            <MapPin size={11} />
+            {job.location}
+          </span>
           <span>{formatType(job.type)}</span>
         </div>
 
         {/* Salary */}
-        {salary && (
-          <div className="text-[12px] font-semibold text-gray-600 mt-2">{salary}</div>
-        )}
+        {salary && <div className="text-[12px] font-semibold text-gray-600 mt-2">{salary}</div>}
       </div>
 
       {/* Footer stats */}
       <div className="flex items-center" style={{ borderTop: '1px solid #F9FAFB' }}>
-        <div className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-[12px] text-gray-400 font-medium"
-          style={{ borderRight: '1px solid #F9FAFB' }}>
+        <div
+          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-[12px] text-gray-400 font-medium"
+          style={{ borderRight: '1px solid #F9FAFB' }}
+        >
           <Users size={11} /> {job.applicationCount}
         </div>
-        <div className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-[12px] text-gray-400 font-medium"
-          style={{ borderRight: '1px solid #F9FAFB' }}>
-          <Eye size={11} /> {job.viewCount ?? 0}
+        <div
+          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-[12px] text-gray-400 font-medium"
+          style={{ borderRight: '1px solid #F9FAFB' }}
+        >
+          <Eye size={11} /> {job.applicationCount}
         </div>
       </div>
-        {(job.boardsCount ?? 0) > 0 && (
-          <div className="px-4 pb-3 flex flex-wrap gap-1">
-            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
-              style={{ background: '#F3F4F6', color: '#6B7280' }}>
-              {job.boardsCount} board{job.boardsCount! > 1 ? 's' : ''}
-            </span>
-          </div>
-        )}
+      <div className="px-4 pb-3 flex flex-wrap gap-1">
+        <span
+          className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+          style={{ background: '#F3F4F6', color: '#6B7280' }}
+        >
+          indeed linkedin
+        </span>
+      </div>
       <div className="px-4 pb-3 text-[11px] text-gray-400">
-       {job.status === 'DRAFT' ? 'Created' : 'Posted'} {relativeTime(job.publishedAt ?? job.createdAt)}
+        {job.status === 'DRAFT' ? 'Created' : 'Posted'} {relativeTime(job.createdAt)}
       </div>
     </div>
   );
@@ -207,7 +253,7 @@ export default function JobCardView({ jobs, onAction }: JobCardViewProps) {
 
   return (
     <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
-      {jobs.map(job => (
+      {jobs.map((job) => (
         <JobCard key={job.id} job={job} onAction={onAction} />
       ))}
     </div>

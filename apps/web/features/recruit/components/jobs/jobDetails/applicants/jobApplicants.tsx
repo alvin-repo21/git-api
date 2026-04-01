@@ -72,8 +72,8 @@ export default function JobApplicants() {
   const [tagsByApplicant, setTagsByApplicant] = useState<Record<string, string[]>>({});
   const [commentsByApplicant] = useState<Record<string, any[]>>({});
 
-  const apiApplicants = envelope?.data.data ?? [];
-  const apiStageCounts = envelope?.data.stageCounts ?? {};
+  const apiApplicants = envelope?.data ?? [];
+  const apiStageCounts = envelope?.stageCounts ?? {};
 
   // Map API items to local shape; merge any local stage overrides (optimistic moves)
   const [localOverrides, setLocalOverrides] = useState<Record<string, string>>({});
@@ -91,9 +91,7 @@ export default function JobApplicants() {
   const stageCounts = normaliseStageCounts(apiStageCounts);
 
   const filtered =
-    activeStage === 'all'
-      ? applicants
-      : applicants.filter((a) => a.pipeline_stage === activeStage);
+    activeStage === 'all' ? applicants : applicants.filter((a) => a.pipeline_stage === activeStage);
 
   // Auto-select first visible applicant when the list changes
   useEffect(() => {

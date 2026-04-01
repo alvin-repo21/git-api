@@ -31,6 +31,11 @@ export {
   SelectValue,
 } from './primitives/select';
 
+export { Label } from './primitives/label';
+export { Progress } from './primitives/progress';
+export { Switch } from './primitives/switch';
+export { Textarea } from './primitives/textarea';
+
 // ── Composed (multi-primitive PayEzy components) ─────────────────────────────
 export { StatusBadge } from './composed/StatusBadge';
 

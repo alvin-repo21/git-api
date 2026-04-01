@@ -1,11 +1,13 @@
 /**
  * PayEzy Recruit — TypeScript Types
  *
- * These interfaces define the shape of all data used in the Recruit module.
- * They should mirror the Zod schemas in @payezy/contracts (backend).
+ * Shared types from @payezy/contracts are re-exported here so feature code
+ * imports from a single location rather than mixing contracts and local imports.
  *
  * Rule: Never use `any`. Use `unknown` and narrow. Use these types everywhere.
  */
+
+export type { WorkModel, ExperienceLevel, JobType } from '@payezy/contracts';
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
@@ -18,41 +20,69 @@ export type CandidateStatus =
   | 'REJECTED'
   | 'WITHDRAWN';
 
+/**
+ * UI-layer job status.
+ * 'ACTIVE' is the UI name for 'PUBLISHED' (the backend value).
+ * mapJob() translates between them on read; toApiBody() on write.
+ */
 export type JobStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED';
 
 export type InterviewType = 'PHONE_SCREEN' | 'VIDEO' | 'ONSITE' | 'TECHNICAL' | 'PANEL';
 
-// Role types are now imported from @payezy/contracts
-// e.g. import { RecruitRole } from '@payezy/contracts'
-
 // ── Core Entities ─────────────────────────────────────────────────────────────
+
+import type { WorkModel, ExperienceLevel, JobType } from '@payezy/contracts';
 
 export interface JobPosting {
   id: string;
   tenantId: string;
   title: string;
+  // Display name — populated from departmentName in API response
   department: string;
+  departmentId?: string | null;
   location: string;
-  type: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'TEMPORARY';
+  type: JobType;
+  workModel?: WorkModel | null;
+  experienceLevel?: ExperienceLevel | null;
   status: JobStatus;
   description: string;
-  requirements?: string[];
+  requirements?: string | null;
+  benefits?: string | null;
+  headcount?: number;
+  isConfidential?: boolean;
   salaryMin?: number;
   salaryMax?: number;
   salaryCurrency: 'GBP' | 'EUR' | 'USD';
+  requireCoverLetter?: boolean;
+  rightToWorkCheck?: boolean;
+  gdprConsent?: boolean;
+  equalOpportunityStatement?: string | null;
+  publishToCareersPage?: boolean;
+  internalNotes?: string | null;
+  jobBoards?: string[];
   applicationCount: number;
   vacancies?: number;
+  viewCount?: number;
+  boardsCount?: number;
+  publishedOn?: string[];
+  publishedAt?: string | null;
+  hiringManagerId?: string | null;
   createdAt: string; // ISO 8601
   updatedAt: string;
-  closingDate?: string;
-  hiringManagerId: string;
-  viewCount?: number | undefined;
-  boardsCount?: number | undefined;
-  publishedOn?: string[] | undefined;
-  publishedAt?: string | undefined;
-  workModel?: string | undefined;
-  experienceLevel?: string | undefined;
-  departmentId?: string | undefined;
+  closingDate?: string | null;
+}
+
+export interface Application {
+  id: string;
+  candidateId: string;
+  jobPostingId: string;
+  branchId: string;
+  status: string;
+  stage: string;
+  coverLetterS3Key?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Candidate {
@@ -73,29 +103,6 @@ export interface Candidate {
   appliedAt: string; // ISO 8601
   updatedAt: string;
   assignedTo?: string; // userId
-}
-
-export type ApplicationStage =
-  | 'new'
-  | 'screening'
-  | 'assessment'
-  | 'panel_interview'
-  | 'stakeholder_review'
-  | 'reference_check'
-  | 'offer'
-  | 'hired'
-  | 'rejected'
-  | 'withdrawn';
-
-export interface Application {
-  id: string;
-  candidateId: string;
-  jobId: string;
-  stage: ApplicationStage;
-  appliedAt: string;
-  updatedAt: string;
-  notes?: string;
-  rejectionReason?: string;
 }
 
 export interface PipelineStage {
@@ -129,15 +136,6 @@ export interface TeamMember {
   role: string;
   avatarUrl?: string;
   department?: string;
-}
-
-// ── Job Stats (KPI cards) ────────────────────────────────────────────────────
-
-export interface JobStats {
-  activeJobs: number;
-  draftJobs: number;
-  totalApplicants: number;
-  avgDaysOpen: number;
 }
 
 // ── API Response Wrappers ─────────────────────────────────────────────────────
@@ -191,4 +189,18 @@ export interface CandidateFilters {
   rating: number | 'ALL';
   sortBy: 'appliedAt' | 'lastName' | 'rating';
   sortOrder: 'asc' | 'desc';
+}
+
+// ── Reference Data ───────────────────────────────────────────────────────
+
+export interface RefDepartment {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
+export interface RefLocation {
+  id: string;
+  name: string;
+  isActive: boolean;
 }

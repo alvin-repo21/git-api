@@ -3,10 +3,38 @@
 import { Briefcase, FileEdit, Users, Clock } from 'lucide-react';
 
 const cards = [
-  { key: 'active',     label: 'Active Jobs',       icon: Briefcase, g1: '#3B82F6', g2: '#1D4ED8', accent: '#2563EB' },
-  { key: 'draft',      label: 'Draft Jobs',         icon: FileEdit,  g1: '#9CA3AF', g2: '#6B7280', accent: '#6B7280' },
-  { key: 'applicants', label: 'Total Applicants',   icon: Users,     g1: '#10B981', g2: '#059669', accent: '#059669' },
-  { key: 'avgDays',    label: 'Avg Days Open',      icon: Clock,     g1: '#F59E0B', g2: '#D97706', accent: '#D97706' },
+  {
+    key: 'active',
+    label: 'Active Jobs',
+    icon: Briefcase,
+    g1: '#3B82F6',
+    g2: '#1D4ED8',
+    accent: '#2563EB',
+  },
+  {
+    key: 'draft',
+    label: 'Draft Jobs',
+    icon: FileEdit,
+    g1: '#9CA3AF',
+    g2: '#6B7280',
+    accent: '#6B7280',
+  },
+  {
+    key: 'applicants',
+    label: 'Total Applicants',
+    icon: Users,
+    g1: '#10B981',
+    g2: '#059669',
+    accent: '#059669',
+  },
+  {
+    key: 'avgDays',
+    label: 'Avg Days Open',
+    icon: Clock,
+    g1: '#F59E0B',
+    g2: '#D97706',
+    accent: '#D97706',
+  },
 ];
 
 interface JobStatsCardsProps {

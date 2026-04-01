@@ -1,9 +1,7 @@
-/** PostJobPage — TODO: implement */
-export function PostJobPage({ jobId }: { jobId?: string }) {
-  return (
-    <div className="p-6">
-      <h1 className="text-xl font-bold">PostJobPage</h1>
-      {jobId && <p className="text-muted">Job: {jobId}</p>}
-    </div>
-  );
+'use client';
+
+import { JobWizard } from './wizard/JobWizard';
+
+export function PostJobPage() {
+  return <JobWizard mode="create" />;
 }

@@ -8,8 +8,18 @@
  *   const { data } = useQuery({ queryKey: ['jobs', filters], queryFn: () => fetchJobs(tenantId, filters) })
  */
 
+import type {
+  CreateJobPosting,
+  ExperienceLevel,
+  JobListItemResponse,
+  JobPostingResponse,
+  JobStatsResponse,
+  UpdateJobPosting,
+  WorkModel,
+} from '@payezy/contracts';
+
 import { apiClient } from './client';
-import type { JobPosting, JobStats, PaginatedResponse } from '../types';
+import type { JobPosting, PaginatedResponse } from '../types';
 
 // ── Raw API shapes (as returned by recruit-service) ───────────────────────────
 // The API uses camelCase but different field names from the frontend JobPosting type.
@@ -27,6 +37,9 @@ interface ApiJobPosting {
   currency: string;
   status: string;
   vacancies: number;
+  headcount: number;
+  isConfidential: boolean;
+  benefits: string | null;
   closingDate?: string;
   createdAt: string;
   updatedAt: string;
@@ -54,38 +67,58 @@ interface ApiPaginatedResponse<T> {
   };
 }
 
+interface ApiEnvelope<T> {
+  success: boolean;
+  data: T;
+}
+
 // ── Status normalisation ──────────────────────────────────────────────────────
-// API statuses: DRAFT | PUBLISHED | CLOSED | ARCHIVED
+// API statuses: DRAFT | PUBLISHED | PAUSED | CLOSED | ARCHIVED
 // Frontend statuses: DRAFT | ACTIVE | PAUSED | CLOSED
 
 function normaliseStatus(apiStatus: string): JobPosting['status'] {
   switch (apiStatus) {
-    case 'PUBLISHED': return 'ACTIVE';
-    case 'PAUSED':    return 'PAUSED';
-    case 'DRAFT':     return 'DRAFT';
-    case 'CLOSED':    return 'CLOSED';
-    default:          return 'DRAFT';
+    case 'PUBLISHED':
+      return 'ACTIVE';
+    case 'PAUSED':
+      return 'PAUSED';
+    case 'DRAFT':
+      return 'DRAFT';
+    case 'CLOSED':
+      return 'CLOSED';
+    default:
+      return 'DRAFT';
   }
 }
 
 function statusToApi(frontendStatus?: string): string | undefined {
   if (!frontendStatus || frontendStatus === 'ALL') return undefined;
   switch (frontendStatus) {
-    case 'ACTIVE': return 'PUBLISHED';
-    case 'PAUSED': return 'PAUSED';
-    case 'DRAFT':  return 'DRAFT';
-    case 'CLOSED': return 'CLOSED';
-    default:       return undefined;
+    case 'ACTIVE':
+      return 'PUBLISHED';
+    case 'PAUSED':
+      return 'PAUSED';
+    case 'DRAFT':
+      return 'DRAFT';
+    case 'CLOSED':
+      return 'CLOSED';
+    default:
+      return undefined;
   }
 }
 
 function mapSortToApi(sort?: string): string | undefined {
   switch (sort) {
-    case 'newest':  return 'newest';
-    case 'oldest':  return 'oldest';
-    case 'az':      return 'title_asc';
-    case 'za':      return 'title_desc';
-    default:        return undefined;
+    case 'newest':
+      return 'newest';
+    case 'oldest':
+      return 'oldest';
+    case 'az':
+      return 'title_asc';
+    case 'za':
+      return 'title_desc';
+    default:
+      return undefined;
   }
 }
 
@@ -112,10 +145,13 @@ function mapJob(raw: ApiJobPosting, applicationCount = 0, department = ''): JobP
     hiringManagerId: raw.createdById,
     viewCount: raw.viewCount ?? 0,
     publishedOn: raw.publishedOn ?? [],
-    publishedAt: raw.publishedAt ?? undefined,
-    departmentId: raw.departmentId ?? undefined,
-    workModel: raw.workModel ?? undefined,
-    experienceLevel: raw.experienceLevel ?? undefined,
+    publishedAt: raw.publishedAt,
+    departmentId: raw.departmentId,
+    workModel: raw.workModel as WorkModel | null,
+    experienceLevel: raw.experienceLevel as ExperienceLevel | null,
+    headcount: raw.headcount ?? 1,
+    isConfidential: raw.isConfidential ?? false,
+    ...(raw.benefits != null ? { benefits: raw.benefits } : {}),
   };
 }
 
@@ -172,12 +208,12 @@ export async function fetchJobs(
   const apiSort = mapSortToApi(params.sort);
   if (apiSort) qp.set('sort', apiSort);
 
-  const envelope = await apiClient<ApiEnvelope<ApiPaginatedResponse<ApiJobListItem>>>(
+  const raw = await apiClient<ApiPaginatedResponse<ApiJobListItem>>(
     `/recruit/jobs?${qp.toString()}`,
     { tenantId },
   );
 
-  const result = mapPaginated(envelope.data);
+  const result = mapPaginated(raw);
 
   // Client-side sort for applicant-based ordering (API doesn't support this)
   if (params.sort === 'most_applicants') {
@@ -189,39 +225,30 @@ export async function fetchJobs(
   return result;
 }
 
-export async function fetchJobStats(tenantId: string): Promise<JobStats> {
-  const envelope = await apiClient<ApiEnvelope<JobStats>>('/recruit/jobs/stats', { tenantId });
-  return envelope.data;
+export async function fetchJobStats(tenantId: string): Promise<JobStatsResponse> {
+  return apiClient<JobStatsResponse>('/recruit/jobs/stats', { tenantId });
 }
 
 export async function fetchJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(`/recruit/jobs/${jobId}`, { tenantId });
-  return mapJob(envelope.data);
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}`, { tenantId });
+  return mapJob(raw);
 }
 
 export async function createJob(
   tenantId: string,
-  data: Omit<JobPosting, 'id' | 'tenantId' | 'applicationCount' | 'createdAt' | 'updatedAt'>,
+  data: CreateJobPosting,
 ): Promise<JobPosting> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>('/recruit/jobs', {
-    method: 'POST',
-    body: data,
-    tenantId,
-  });
-  return mapJob(envelope.data);
+  const raw = await apiClient<ApiJobPosting>('/recruit/jobs', { method: 'POST', body: data, tenantId });
+  return mapJob(raw);
 }
 
 export async function updateJob(
   tenantId: string,
   jobId: string,
-  data: Partial<JobPosting>,
+  data: UpdateJobPosting,
 ): Promise<JobPosting> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(`/recruit/jobs/${jobId}`, {
-    method: 'PATCH',
-    body: data,
-    tenantId,
-  });
-  return mapJob(envelope.data);
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}`, { method: 'PATCH', body: data, tenantId });
+  return mapJob(raw);
 }
 
 export async function deleteJob(tenantId: string, jobId: string): Promise<void> {
@@ -231,35 +258,28 @@ export async function deleteJob(tenantId: string, jobId: string): Promise<void> 
 // ── Job actions (state transitions) ──────────────────────────────────────────
 
 export async function pauseJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(
-    `/recruit/jobs/${jobId}/pause`,
-    { method: 'PATCH', tenantId },
-  );
-  return mapJob(envelope.data);
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/pause`, { method: 'PATCH', tenantId });
+  return mapJob(raw);
 }
 
 export async function resumeJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(
-    `/recruit/jobs/${jobId}/resume`,
-    { method: 'PATCH', tenantId },
-  );
-  return mapJob(envelope.data);
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/resume`, { method: 'PATCH', tenantId });
+  return mapJob(raw);
+}
+
+export async function publishJob(tenantId: string, jobId: string): Promise<JobPosting> {
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/publish`, { method: 'PATCH', tenantId });
+  return mapJob(raw);
 }
 
 export async function duplicateJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(
-    `/recruit/jobs/${jobId}/duplicate`,
-    { method: 'POST', tenantId },
-  );
-  return mapJob(envelope.data);
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/duplicate`, { method: 'POST', tenantId });
+  return mapJob(raw);
 }
 
 export async function closeJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const envelope = await apiClient<ApiEnvelope<ApiJobPosting>>(
-    `/recruit/jobs/${jobId}/close`,
-    { method: 'PATCH', tenantId },
-  );
-  return mapJob(envelope.data);
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/close`, { method: 'PATCH', tenantId });
+  return mapJob(raw);
 }
 
 // ── Applicants / Pipeline ─────────────────────────────────────────────────────
@@ -303,13 +323,13 @@ export async function fetchJobApplicants(
   tenantId: string,
   jobId: string,
   params: { page?: number; limit?: number; search?: string } = {},
-): Promise<ApiEnvelope<ApiApplicantsResponse>> {
+): Promise<ApiApplicantsResponse> {
   const query = new URLSearchParams({
     page: String(params.page ?? 1),
     limit: String(params.limit ?? 100),
     ...(params.search ? { search: params.search } : {}),
   });
-  return apiClient<ApiEnvelope<ApiApplicantsResponse>>(
+  return apiClient<ApiApplicantsResponse>(
     `/recruit/jobs/${jobId}/applicants?${query.toString()}`,
     { tenantId },
   );

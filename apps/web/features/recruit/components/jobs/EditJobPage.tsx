@@ -1,9 +1,30 @@
-/** EditJobPage — TODO: implement */
-export function EditJobPage({ jobId }: { jobId?: string }) {
-  return (
-    <div className="p-6">
-      <h1 className="text-xl font-bold">EditJobPage</h1>
-      {jobId && <p className="text-muted">Job: {jobId}</p>}
-    </div>
-  );
+'use client';
+
+import { JobWizard } from './wizard/JobWizard';
+import { useJob } from '../../hooks/useJob';
+
+interface EditJobPageProps {
+  jobId: string;
+}
+
+export function EditJobPage({ jobId }: EditJobPageProps) {
+  const { data: job, isLoading } = useJob(jobId);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-sm text-gray-500">Loading job...</div>
+      </div>
+    );
+  }
+
+  if (!job) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-sm text-gray-500">Job not found.</div>
+      </div>
+    );
+  }
+
+  return <JobWizard mode="edit" initialData={job} />;
 }
