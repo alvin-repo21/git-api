@@ -5,6 +5,30 @@
 import { apiClient } from './client';
 import type { Candidate, CandidateFilters, CandidateStatus, PaginatedResponse } from '../types';
 
+interface ApiEnvelope<T> {
+  success: boolean;
+  data: T;
+}
+
+export interface ApiCandidateDetail {
+  id: string;
+  branchId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  source: string;
+  phone?: string;
+  cvS3Key?: string;
+  coverLetterKey?: string;
+  notes?: string;
+  currentTitle: string | null;
+  location: string | null;
+  linkedInUrl: string | null;
+  cvParseStatus?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export async function fetchCandidates(
   tenantId: string,
   jobId?: string,
@@ -29,6 +53,17 @@ export async function fetchCandidates(
 
 export async function fetchCandidate(tenantId: string, candidateId: string): Promise<Candidate> {
   return apiClient<Candidate>(`/recruit/candidates/${candidateId}`, { tenantId });
+}
+
+export async function fetchCandidateDetail(
+  tenantId: string,
+  candidateId: string,
+): Promise<ApiCandidateDetail> {
+  const envelope = await apiClient<ApiEnvelope<ApiCandidateDetail>>(
+    `/recruit/candidates/${candidateId}`,
+    { tenantId },
+  );
+  return envelope.data;
 }
 
 export async function updateCandidateStatus(

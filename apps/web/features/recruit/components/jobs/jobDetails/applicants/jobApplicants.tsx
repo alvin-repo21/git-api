@@ -7,6 +7,7 @@ import ApplicantPipelineBar from './ApplicantPipelineBar';
 import ApplicantDetailPanel from './ApplicantDetailPanel';
 import ApplicantOverviewSidebar from './ApplicantOverviewSidebar';
 import { useJobApplicants } from '../../../../hooks/useJobApplicants';
+import { useCandidate } from '../../../../hooks/useCandidate';
 import type { ApiApplicantItem } from '../../../../api/jobs';
 
 const STAGES = [
@@ -105,7 +106,20 @@ export default function JobApplicants() {
     if (!stillVisible) setSelectedId(filtered[0]?.id ?? null);
   }, [filtered.length, activeStage]);
 
-  const applicantDetail = applicants.find((a) => a.id === selectedId) ?? null;
+  const selectedCandidateId =
+    apiApplicants.find((a) => a.applicationId === selectedId)?.candidateId ?? null;
+  const { data: candidateDetail } = useCandidate(selectedCandidateId);
+
+  const applicantDetail = (() => {
+    const base = applicants.find((a) => a.id === selectedId) ?? null;
+    if (!base || !candidateDetail) return base;
+    return {
+      ...base,
+      phone: candidateDetail.phone ?? null,
+      location: candidateDetail.location,
+      current_title: candidateDetail.currentTitle,
+    };
+  })();
 
   function handleMoveStage(ids: string[], stage: string) {
     setLocalOverrides((prev) => {
