@@ -234,11 +234,12 @@ export async function fetchJob(tenantId: string, jobId: string): Promise<JobPost
   return mapJob(raw);
 }
 
-export async function createJob(
-  tenantId: string,
-  data: CreateJobPosting,
-): Promise<JobPosting> {
-  const raw = await apiClient<ApiJobPosting>('/recruit/jobs', { method: 'POST', body: data, tenantId });
+export async function createJob(tenantId: string, data: CreateJobPosting): Promise<JobPosting> {
+  const raw = await apiClient<ApiJobPosting>('/recruit/jobs', {
+    method: 'POST',
+    body: data,
+    tenantId,
+  });
   return mapJob(raw);
 }
 
@@ -247,7 +248,11 @@ export async function updateJob(
   jobId: string,
   data: UpdateJobPosting,
 ): Promise<JobPosting> {
-  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}`, { method: 'PATCH', body: data, tenantId });
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}`, {
+    method: 'PUT',
+    body: data,
+    tenantId,
+  });
   return mapJob(raw);
 }
 
@@ -258,27 +263,42 @@ export async function deleteJob(tenantId: string, jobId: string): Promise<void> 
 // ── Job actions (state transitions) ──────────────────────────────────────────
 
 export async function pauseJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/pause`, { method: 'PATCH', tenantId });
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/pause`, {
+    method: 'PATCH',
+    tenantId,
+  });
   return mapJob(raw);
 }
 
 export async function resumeJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/resume`, { method: 'PATCH', tenantId });
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/resume`, {
+    method: 'PATCH',
+    tenantId,
+  });
   return mapJob(raw);
 }
 
 export async function publishJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/publish`, { method: 'PATCH', tenantId });
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/publish`, {
+    method: 'PATCH',
+    tenantId,
+  });
   return mapJob(raw);
 }
 
 export async function duplicateJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/duplicate`, { method: 'POST', tenantId });
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/duplicate`, {
+    method: 'POST',
+    tenantId,
+  });
   return mapJob(raw);
 }
 
 export async function closeJob(tenantId: string, jobId: string): Promise<JobPosting> {
-  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/close`, { method: 'PATCH', tenantId });
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/close`, {
+    method: 'PATCH',
+    tenantId,
+  });
   return mapJob(raw);
 }
 
@@ -302,6 +322,35 @@ export interface ApiApplicantsResponse {
   stageCounts: StageCounts;
 }
 
+export interface ApiActivityItem {
+  id: string;
+  jobPostingId: string;
+  activityType: string;
+  description: string;
+  actorId: string;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface ApiActivityResponse {
+  data: ApiActivityItem[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export async function fetchJobActivity(
+  tenantId: string,
+  jobId: string,
+  params: { page?: number; limit?: number } = {},
+): Promise<ApiActivityResponse> {
+  const query = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 50),
+  });
+  return apiClient<ApiActivityResponse>(`/recruit/jobs/${jobId}/activity?${query.toString()}`, {
+    tenantId,
+  });
+}
+
 export async function fetchJobApplicants(
   tenantId: string,
   jobId: string,
@@ -312,8 +361,7 @@ export async function fetchJobApplicants(
     limit: String(params.limit ?? 100),
     ...(params.search ? { search: params.search } : {}),
   });
-  return apiClient<ApiApplicantsResponse>(
-    `/recruit/jobs/${jobId}/applicants?${query.toString()}`,
-    { tenantId },
-  );
+  return apiClient<ApiApplicantsResponse>(`/recruit/jobs/${jobId}/applicants?${query.toString()}`, {
+    tenantId,
+  });
 }
