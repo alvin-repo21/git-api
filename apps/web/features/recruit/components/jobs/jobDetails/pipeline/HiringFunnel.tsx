@@ -1,4 +1,4 @@
-import type { PipelineStageCount } from '@/features/recruit/hooks/useJobPipeline';
+import type { PipelineStageCount } from '@/features/recruit/types';
 
 interface Props {
   stages: PipelineStageCount[];

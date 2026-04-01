@@ -20,7 +20,7 @@ export function JobPipeline({ jobId }: Props) {
     );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
       <HiringFunnel stages={data.stages} rejectedCount={data.rejectedCount} />
       <StageBreakdown stages={data.stages} rejectedCount={data.rejectedCount} />
     </div>

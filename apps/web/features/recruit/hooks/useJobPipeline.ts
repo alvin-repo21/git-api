@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useAuthStore } from '../stores/authStore';
 import { fetchJobApplicants } from '../api/jobs';
+import type { PipelineStageCount } from '../types';
 
 // Display config for each pipeline stage (order matters for funnel)
 export const PIPELINE_STAGE_CONFIG: {
@@ -71,14 +72,6 @@ export const PIPELINE_STAGE_CONFIG: {
   },
 ];
 
-export interface PipelineStageCount {
-  key: string;
-  label: string;
-  count: number;
-  hex: string;
-  border: string;
-  bg: string;
-}
 
 export function useJobPipeline(jobId: string) {
   const tenantId = useAuthStore((state) => state.activeTenantId);

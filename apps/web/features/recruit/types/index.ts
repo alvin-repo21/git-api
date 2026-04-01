@@ -7,7 +7,8 @@
  * Rule: Never use `any`. Use `unknown` and narrow. Use these types everywhere.
  */
 
-export type { WorkModel, ExperienceLevel, JobType } from '@payezy/contracts';
+import type { WorkModel, ExperienceLevel, JobType } from '@payezy/contracts';
+export type { WorkModel, ExperienceLevel, JobType };
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
@@ -30,8 +31,6 @@ export type JobStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED';
 export type InterviewType = 'PHONE_SCREEN' | 'VIDEO' | 'ONSITE' | 'TECHNICAL' | 'PANEL';
 
 // ── Core Entities ─────────────────────────────────────────────────────────────
-
-import type { WorkModel, ExperienceLevel, JobType } from '@payezy/contracts';
 
 export interface JobPosting {
   id: string;
@@ -165,10 +164,32 @@ export interface RecruitmentKpis {
   offerAcceptanceRate: number;
 }
 
-export interface PipelineFunnelData {
-  stage: string;
+// ── Pipeline ──────────────────────────────────────────────────────────────────
+
+export interface StageCounts {
+  APPLIED: number;
+  SCREENING: number;
+  ASSESSMENT: number;
+  PANEL_INTERVIEW: number;
+  STAKEHOLDER_REVIEW: number;
+  REFERENCE_CHECK: number;
+  OFFER: number;
+  HIRED: number;
+  REJECTED: number;
+}
+
+export interface JobApplicantsResult {
+  total: number;
+  stageCounts: StageCounts;
+}
+
+export interface PipelineStageCount {
+  key: string;
+  label: string;
   count: number;
-  conversionRate: number; // Percentage from previous stage
+  hex: string;
+  border: string;
+  bg: string;
 }
 
 // ── Filter / Sort State ───────────────────────────────────────────────────────

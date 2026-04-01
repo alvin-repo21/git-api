@@ -34,7 +34,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 
 function JobOverviewContent({ job }: { job: JobPosting }) {
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 p-6">
       {/* ── Left — description + requirements ──────────────────────── */}
       <div className="lg:col-span-2 space-y-8">
         {/* Description */}
@@ -159,7 +159,7 @@ export function JobOverview({ jobId }: { jobId: string }) {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 p-6">
         <div className="lg:col-span-2 space-y-3">
           <div className="h-3 w-24 animate-pulse rounded bg-[#f1f5f9]" />
           <div className="h-3 w-full animate-pulse rounded bg-[#f1f5f9]" />
