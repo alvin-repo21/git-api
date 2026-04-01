@@ -247,7 +247,7 @@ export async function updateJob(
   jobId: string,
   data: UpdateJobPosting,
 ): Promise<JobPosting> {
-  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}`, { method: 'PATCH', body: data, tenantId });
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}`, { method: 'PUT', body: data, tenantId });
   return mapJob(raw);
 }
 
