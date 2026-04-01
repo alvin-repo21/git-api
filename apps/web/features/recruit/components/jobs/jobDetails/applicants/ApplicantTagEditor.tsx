@@ -9,7 +9,11 @@ interface Props {
   onTagsChange: (tags: string[]) => void;
 }
 
-export default function ApplicantTagEditor({ applicantId: _applicantId, tags, onTagsChange }: Props) {
+export default function ApplicantTagEditor({
+  applicantId: _applicantId,
+  tags,
+  onTagsChange,
+}: Props) {
   const [adding, setAdding] = useState(false);
   const [input, setInput] = useState('');
 

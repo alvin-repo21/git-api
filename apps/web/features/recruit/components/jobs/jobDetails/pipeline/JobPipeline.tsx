@@ -12,11 +12,12 @@ export function JobPipeline({ jobId }: Props) {
   const { data, isLoading, isError } = useJobPipeline(jobId);
 
   if (isLoading) return <div className="h-40 animate-pulse rounded-xl bg-white" />;
-  if (isError || !data) return (
-    <div className="rounded-xl bg-white p-5 text-sm text-danger">
-      Failed to load pipeline data.
-    </div>
-  );
+  if (isError || !data)
+    return (
+      <div className="rounded-xl bg-white p-5 text-sm text-danger">
+        Failed to load pipeline data.
+      </div>
+    );
 
   return (
     <div className="space-y-6">

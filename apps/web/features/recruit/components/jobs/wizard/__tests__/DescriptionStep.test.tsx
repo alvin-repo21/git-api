@@ -1,0 +1,184 @@
+/**
+ * PE-52 — Unit tests: DescriptionStep
+ *
+ * Covers:
+ *  - All three rich text sections render (Description, Requirements, Benefits)
+ *  - Description validation error shown when below 100 chars
+ *  - Description error clears when 100+ chars are provided
+ *  - "Generate with AI" button is disabled (future feature)
+ *  - Description is marked as required; Requirements and Benefits are optional
+ */
+import React, { useEffect } from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+
+import { jobWizardSchema, type JobWizardFormData } from '../../../../schemas/job-wizard.schema';
+import { DescriptionStep } from '../steps/DescriptionStep';
+
+// ── Mock RichTextEditor — renders a plain textarea with the value ──────────
+vi.mock('../RichTextEditor', () => ({
+  RichTextEditor: ({
+    value,
+    onChange,
+    placeholder,
+  }: {
+    value: string;
+    onChange: (v: string) => void;
+    placeholder?: string;
+  }) => (
+    <textarea
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      data-testid="rich-text-editor"
+    />
+  ),
+}));
+
+vi.mock('@payezy/ui', () => ({
+  Button: ({ children, disabled }: { children: React.ReactNode; disabled?: boolean }) => (
+    <button type="button" disabled={disabled}>
+      {children}
+    </button>
+  ),
+}));
+
+// ── Defaults ──────────────────────────────────────────────────────────────
+const DEFAULTS: JobWizardFormData = {
+  title: 'Senior Engineer',
+  description: 'x'.repeat(100),
+  requirements: '',
+  benefits: '',
+  employmentType: 'FULL_TIME',
+  workModel: 'REMOTE',
+  headcount: 1,
+  isConfidential: false,
+  screeningQuestions: [],
+  hiringTeam: [],
+  requireCoverLetter: false,
+  rightToWorkCheck: true,
+  remoteEligible: false,
+  gdprConsent: false,
+  publishToCareersPage: true,
+  jobBoards: [],
+};
+
+function renderStep(overrides: Partial<JobWizardFormData> = {}) {
+  function Wrapper() {
+    const form = useForm<JobWizardFormData>({
+      resolver: zodResolver(jobWizardSchema),
+      defaultValues: { ...DEFAULTS, ...overrides },
+    });
+    return <DescriptionStep form={form} />;
+  }
+  return render(<Wrapper />);
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────
+describe('Rendering', () => {
+  it('renders the "Description" heading', () => {
+    renderStep();
+    expect(screen.getByText('Description')).toBeInTheDocument();
+  });
+
+  it('renders the Job Description section label', () => {
+    renderStep();
+    // Use selector to avoid matching the helper <p> which also contains "job description"
+    expect(screen.getByText('Job Description', { selector: 'label' })).toBeInTheDocument();
+  });
+
+  it('renders the Requirements section label', () => {
+    renderStep();
+    expect(screen.getByText('Requirements')).toBeInTheDocument();
+  });
+
+  it('renders the Benefits section label', () => {
+    renderStep();
+    expect(screen.getByText('Benefits')).toBeInTheDocument();
+  });
+
+  it('renders three rich text editors (description, requirements, benefits)', () => {
+    renderStep();
+    expect(screen.getAllByTestId('rich-text-editor')).toHaveLength(3);
+  });
+
+  it('renders the description placeholder text', () => {
+    renderStep();
+    expect(screen.getByPlaceholderText(/describe the role, responsibilities/i)).toBeInTheDocument();
+  });
+
+  it('renders the requirements placeholder text', () => {
+    renderStep();
+    expect(
+      screen.getByPlaceholderText(/list the skills, experience, and qualifications/i),
+    ).toBeInTheDocument();
+  });
+
+  it('renders the benefits placeholder text', () => {
+    renderStep();
+    expect(screen.getByPlaceholderText(/list the benefits and perks/i)).toBeInTheDocument();
+  });
+});
+
+// ── Required field markers ────────────────────────────────────────────────
+describe('Required Field Markers', () => {
+  it('marks Job Description as required with a red asterisk', () => {
+    renderStep();
+    const descLabel = screen.getByText('Job Description', { selector: 'label' });
+    expect(descLabel.textContent).toContain('*');
+  });
+
+  it('does NOT mark Requirements as required', () => {
+    renderStep();
+    const reqLabel = screen.getByText('Requirements');
+    expect(reqLabel.textContent).not.toContain('*');
+  });
+
+  it('does NOT mark Benefits as required', () => {
+    renderStep();
+    const benLabel = screen.getByText('Benefits');
+    expect(benLabel.textContent).not.toContain('*');
+  });
+});
+
+// ── Validation error display ──────────────────────────────────────────────
+describe('Description Validation Error', () => {
+  it('shows error message when description is below 100 characters', async () => {
+    function Wrapper() {
+      const form = useForm<JobWizardFormData>({
+        resolver: zodResolver(jobWizardSchema),
+        defaultValues: { ...DEFAULTS, description: 'too short' },
+      });
+      // setError in useEffect to avoid calling setState during render
+      useEffect(() => {
+        form.setError('description', { message: 'Minimum 100 characters' });
+      }, [form]);
+      return <DescriptionStep form={form} />;
+    }
+    render(<Wrapper />);
+    await waitFor(() => {
+      expect(screen.getByText('Minimum 100 characters')).toBeInTheDocument();
+    });
+  });
+
+  it('does NOT show error when description is 100+ characters', () => {
+    renderStep({ description: 'x'.repeat(100) });
+    expect(screen.queryByText('Minimum 100 characters')).not.toBeInTheDocument();
+  });
+});
+
+// ── AI generation button ──────────────────────────────────────────────────
+describe('Generate with AI Button', () => {
+  it('renders the "Generate with AI" button', () => {
+    renderStep();
+    expect(screen.getByText(/Generate with AI/i)).toBeInTheDocument();
+  });
+
+  it('the "Generate with AI" button is disabled', () => {
+    renderStep();
+    const btn = screen.getByText(/Generate with AI/i).closest('button');
+    expect(btn).toBeDisabled();
+  });
+});

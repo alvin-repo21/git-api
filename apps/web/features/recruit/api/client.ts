@@ -88,5 +88,19 @@ async function attemptFetch<T>(endpoint: string, params: FetchParams, isRetry = 
   // 204 No Content — return empty object
   if (response.status === 204) return {} as T;
 
-  return response.json() as Promise<T>;
+  const json: unknown = await response.json();
+
+  // Unwrap the API envelope: { success: true, data: <payload>, meta: {...} }
+  // All recruit-service responses follow this shape via ResponseInterceptor.
+  if (
+    json !== null &&
+    typeof json === 'object' &&
+    'success' in json &&
+    'data' in json &&
+    (json as Record<string, unknown>).success === true
+  ) {
+    return (json as Record<string, unknown>).data as T;
+  }
+
+  return json as T;
 }

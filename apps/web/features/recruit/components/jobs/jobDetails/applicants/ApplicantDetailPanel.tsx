@@ -296,7 +296,9 @@ function ProfileTab({ applicant }: { applicant: any }) {
             [
               'Source',
               applicant.source
-                ? applicant.source.replace('_', ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())
+                ? applicant.source
+                    .replace('_', ' ')
+                    .replace(/\b\w/g, (c: string) => c.toUpperCase())
                 : '—',
             ],
             [

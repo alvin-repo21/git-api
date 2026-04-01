@@ -10,6 +10,7 @@ const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
   PART_TIME: 'Part-time',
   CONTRACT: 'Contract',
   TEMPORARY: 'Temporary',
+  INTERNSHIP: 'Internship',
 };
 
 // Teal section label style used throughout
@@ -49,17 +50,12 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
         </div>
 
         {/* Requirements */}
-        {(job.requirements ?? []).length > 0 && (
+        {job.requirements && (
           <div>
             <SectionLabel>Requirements</SectionLabel>
-            <ul className="space-y-2">
-              {(job.requirements ?? []).map((req, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-[#374151]">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#7fa59e]" />
-                  {req}
-                </li>
-              ))}
-            </ul>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-[#374151]">
+              {job.requirements}
+            </p>
           </div>
         )}
       </div>
@@ -75,9 +71,23 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
           </CardHeader>
           <CardContent className="space-y-1.5 px-4 pb-4 pt-3">
             <DetailRow label="Type" value={JOB_TYPE_LABELS[job.type] ?? job.type} />
-            {job.experienceLevel && <DetailRow label="Level" value={job.experienceLevel.charAt(0) + job.experienceLevel.slice(1).toLowerCase()} />}
-            {job.workModel && <DetailRow label="Model" value={job.workModel === 'ON_SITE' ? 'On-site' : job.workModel.charAt(0) + job.workModel.slice(1).toLowerCase()} />}
-            <DetailRow label="Headcount" value={String(job.vacancies)} />
+            {job.experienceLevel && (
+              <DetailRow
+                label="Level"
+                value={job.experienceLevel.charAt(0) + job.experienceLevel.slice(1).toLowerCase()}
+              />
+            )}
+            {job.workModel && (
+              <DetailRow
+                label="Model"
+                value={
+                  job.workModel === 'ON_SITE'
+                    ? 'On-site'
+                    : job.workModel.charAt(0) + job.workModel.slice(1).toLowerCase()
+                }
+              />
+            )}
+            <DetailRow label="Headcount" value={String(job.headcount ?? job.vacancies ?? 1)} />
             {job.closingDate && (
               <DetailRow label="Closing" value={format(new Date(job.closingDate), 'd MMM yyyy')} />
             )}

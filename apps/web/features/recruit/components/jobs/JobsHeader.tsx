@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { Button } from '@payezy/ui';
 import { Plus } from 'lucide-react';
 
@@ -9,6 +10,8 @@ interface JobsHeaderProps {
 }
 
 export default function JobsHeader({ totalPositions, activeCount }: JobsHeaderProps) {
+  const router = useRouter();
+
   return (
     <div className="flex items-center justify-between gap-4 mb-6">
       <div>
@@ -17,7 +20,11 @@ export default function JobsHeader({ totalPositions, activeCount }: JobsHeaderPr
           {totalPositions} positions · {activeCount} active
         </p>
       </div>
-      <Button className="rounded-full" variant="primary">
+      <Button
+        className="rounded-full"
+        variant="primary"
+        onClick={() => router.push('/recruit/jobs/new')}
+      >
         <Plus size={14} /> Post New Job
       </Button>
     </div>

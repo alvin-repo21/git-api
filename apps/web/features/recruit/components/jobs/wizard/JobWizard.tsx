@@ -1,0 +1,369 @@
+'use client';
+
+import { useState, useCallback } from 'react';
+import { useForm, type UseFormReturn } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
+import { AlertCircle, X } from 'lucide-react';
+
+import { jobWizardSchema, type JobWizardFormData } from '../../../schemas/job-wizard.schema';
+import { useCreateJob } from '../../../hooks/useCreateJob';
+import { useUpdateJob } from '../../../hooks/useUpdateJob';
+import { usePublishJob } from '../../../hooks/usePublishJob';
+import type { CreateJobPosting, UpdateJobPosting } from '@payezy/contracts';
+import type { WizardMode } from './wizard.types';
+import { WIZARD_STEPS } from './wizard.types';
+import type { ApiError } from '../../../types';
+import { JobWizardHeader } from './JobWizardHeader';
+import { JobWizardStepNav } from './JobWizardStepNav';
+import { JobWizardPreview } from './JobWizardPreview';
+import { JobDetailsStep } from './steps/JobDetailsStep';
+import { DescriptionStep } from './steps/DescriptionStep';
+import { ScreeningQuestionsStep } from './steps/ScreeningQuestionsStep';
+import { HiringTeamStep } from './steps/HiringTeamStep';
+import { ApplicationSettingsStep } from './steps/ApplicationSettingsStep';
+import { PublishingStep } from './steps/PublishingStep';
+import type { JobPosting } from '../../../types';
+
+interface JobWizardProps {
+  mode: WizardMode;
+  initialData?: JobPosting;
+}
+
+function toApiPayload(data: JobWizardFormData): CreateJobPosting {
+  return {
+    title: data.title,
+    jobType: data.employmentType,
+    workModel: data.workModel,
+    description: data.description,
+    headcount: data.headcount,
+    isConfidential: data.isConfidential,
+    requireCoverLetter: data.requireCoverLetter,
+    rightToWorkCheck: data.rightToWorkCheck,
+    gdprConsent: data.gdprConsent,
+    publishToCareersPage: data.publishToCareersPage,
+    jobBoards: data.jobBoards,
+    screeningQuestions: data.screeningQuestions,
+    hiringTeam: data.hiringTeam,
+    currency: 'GBP',
+    status: 'DRAFT',
+    ...(data.departmentId ? { departmentId: data.departmentId } : {}),
+    ...(data.officeLocation ? { officeLocation: data.officeLocation } : {}),
+    ...(data.experienceLevel ? { experienceLevel: data.experienceLevel } : {}),
+    // 'current' is a placeholder — omit so backend defaults to the creating user
+    ...(data.hiringManagerId && data.hiringManagerId !== 'current'
+      ? { hiringManagerId: data.hiringManagerId }
+      : {}),
+    ...(data.salaryMin ? { salaryMin: String(data.salaryMin) } : {}),
+    ...(data.salaryMax ? { salaryMax: String(data.salaryMax) } : {}),
+    ...(data.closingDate ? { closingDate: new Date(data.closingDate).toISOString() } : {}),
+    ...(data.requirements ? { requirements: data.requirements } : {}),
+    ...(data.benefits ? { benefits: data.benefits } : {}),
+    ...(data.equalOpportunityStatement
+      ? { equalOpportunityStatement: data.equalOpportunityStatement }
+      : {}),
+    ...(data.internalNotes ? { internalNotes: data.internalNotes } : {}),
+  };
+}
+
+/**
+ * Maps every field name (form key or API DTO key) to the wizard step index it lives on.
+ * Used to auto-navigate when the API returns a field-level validation error.
+ */
+const FIELD_TO_STEP: Record<string, number> = {
+  // Step 0 — Job Details
+  title: 0, departmentId: 0, employmentType: 0, jobType: 0,
+  workModel: 0, officeLocation: 0, experienceLevel: 0,
+  hiringManagerId: 0, headcount: 0, salaryMin: 0, salaryMax: 0,
+  closingDate: 0, isConfidential: 0,
+  // Step 1 — Description
+  description: 1, requirements: 1, benefits: 1,
+  // Step 2 — Application Settings
+  requireCoverLetter: 2, rightToWorkCheck: 2, remoteEligible: 2,
+  equalOpportunityStatement: 2, gdprConsent: 2,
+  // Step 3 — Screening Questions
+  screeningQuestions: 3,
+  // Step 4 — Hiring Team
+  hiringTeam: 4,
+  // Step 5 — Publishing
+  publishToCareersPage: 5, jobBoards: 5, internalNotes: 5,
+};
+
+/**
+ * Extracts a human-readable message from anything thrown by apiClient
+ * and tries to resolve a step index to navigate to.
+ */
+function extractPublishError(error: unknown): { message: string; stepIndex?: number } {
+  // ApiError: plain object thrown by apiClient — { statusCode, message, code }
+  if (error !== null && typeof error === 'object' && 'statusCode' in error && 'message' in error) {
+    const apiErr = error as ApiError & { message: string | string[] };
+    const raw = apiErr.message;
+    // NestJS ValidationPipe can return message as string[]
+    const lines: string[] = Array.isArray(raw) ? raw : [String(raw)];
+    const message = lines.join(' · ');
+
+    // Find the lowest-numbered step that's mentioned in the error text
+    let stepIndex: number | undefined;
+    for (const line of lines) {
+      const lower = line.toLowerCase();
+      for (const [field, idx] of Object.entries(FIELD_TO_STEP)) {
+        // Match whole-word or camelCase boundary so "title" doesn't match "subtitle"
+        const re = new RegExp(`\\b${field.toLowerCase()}\\b`);
+        if (re.test(lower)) {
+          if (stepIndex === undefined || idx < stepIndex) stepIndex = idx;
+        }
+      }
+    }
+
+    return stepIndex !== undefined ? { message, stepIndex } : { message };
+  }
+
+  if (error instanceof Error) {
+    return { message: error.message };
+  }
+
+  return { message: 'Something went wrong while publishing. Please try again.' };
+}
+
+const STEP_COMPONENTS = [
+  JobDetailsStep,
+  DescriptionStep,
+  ApplicationSettingsStep,
+  ScreeningQuestionsStep,
+  HiringTeamStep,
+  PublishingStep,
+];
+
+export function JobWizard({ mode, initialData }: JobWizardProps) {
+  const router = useRouter();
+  const [activeStep, setActiveStep] = useState(0);
+  const [savedJobId, setSavedJobId] = useState<string | null>(
+    initialData?.id ?? null,
+  );
+  const [isSaving, setIsSaving] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
+
+  const createJob = useCreateJob();
+  const updateJob = useUpdateJob();
+  const publishJob = usePublishJob();
+
+  const form = useForm<JobWizardFormData>({
+    resolver: zodResolver(jobWizardSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      title: initialData?.title ?? '',
+      description: initialData?.description ?? '',
+      requirements: '',
+      benefits: '',
+      employmentType: (initialData?.type as JobWizardFormData['employmentType']) ?? 'FULL_TIME',
+      workModel: 'HYBRID',
+      headcount: 1,
+      isConfidential: false,
+      screeningQuestions: [],
+      hiringTeam: [],
+      requireCoverLetter: false,
+      rightToWorkCheck: true,
+      remoteEligible: false,
+      gdprConsent: false,
+      publishToCareersPage: true,
+      jobBoards: [],
+    },
+  });
+
+  const handleNext = useCallback(async () => {
+    const step = WIZARD_STEPS[activeStep];
+    if (!step) return;
+    const valid = await form.trigger(step.fields as (keyof JobWizardFormData)[]);
+    if (valid) {
+      if (activeStep < WIZARD_STEPS.length - 1) setActiveStep((s) => s + 1);
+    } else {
+      const firstErrorField = step.fields.find((f) => form.getFieldState(f).invalid);
+      if (firstErrorField) {
+        document.getElementById(firstErrorField)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [activeStep, form]);
+
+  const handlePrevious = useCallback(() => {
+    if (activeStep > 0) setActiveStep((s) => s - 1);
+  }, [activeStep]);
+
+  const handleStepClick = useCallback((index: number) => {
+    setActiveStep(index);
+  }, []);
+
+  const handleSaveDraft = useCallback(async () => {
+    setIsSaving(true);
+    try {
+      const values = form.getValues();
+      const payload = toApiPayload(values);
+
+      if (savedJobId) {
+        await updateJob.mutateAsync({ jobId: savedJobId, data: payload as UpdateJobPosting });
+      } else {
+        const result = await createJob.mutateAsync(payload);
+        setSavedJobId(result.id);
+      }
+      // TODO: show success toast
+    } catch (error) {
+      console.error('Failed to save draft:', error);
+      // TODO: show error toast
+    } finally {
+      setIsSaving(false);
+    }
+  }, [form, savedJobId, createJob, updateJob]);
+
+  const handlePublish = useCallback(async () => {
+    setPublishError(null);
+
+    const values = form.getValues();
+
+    // Check job boards first — fast feedback before running full validation
+    if (values.jobBoards.length === 0) {
+      form.setError('jobBoards', { type: 'manual', message: 'Please select at least one job board' });
+      setActiveStep(WIZARD_STEPS.length - 1);
+      return;
+    }
+
+    // Full form validation — runs all Zod rules including superRefine cross-field checks
+    const valid = await form.trigger();
+    if (!valid) {
+      // form.formState.errors is a proxy that may be stale in callbacks.
+      // form.getFieldState() reads the internal store directly and is always current.
+      const firstFailingStepIndex = WIZARD_STEPS.findIndex((step) =>
+        step.fields.some((f) => form.getFieldState(f).invalid),
+      );
+      if (firstFailingStepIndex >= 0) {
+        setActiveStep(firstFailingStepIndex);
+        const failingStep = WIZARD_STEPS[firstFailingStepIndex];
+        const firstErrorField = failingStep?.fields.find((f) => form.getFieldState(f).invalid);
+        if (firstErrorField) {
+          setTimeout(() => {
+            document.getElementById(firstErrorField)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 50);
+        }
+      }
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const payload = toApiPayload(values);
+      let jobId = savedJobId;
+
+      if (jobId) {
+        await updateJob.mutateAsync({ jobId, data: payload as UpdateJobPosting });
+      } else {
+        const result = await createJob.mutateAsync(payload);
+        jobId = result.id;
+        setSavedJobId(jobId);
+      }
+
+      await publishJob.mutateAsync(jobId);
+      router.push('/recruit/jobs');
+    } catch (error) {
+      console.error('Failed to publish:', error);
+      const { message, stepIndex } = extractPublishError(error);
+      setPublishError(message);
+      if (stepIndex !== undefined) {
+        // Navigate to the step that caused the API error, then scroll the banner
+        setActiveStep(stepIndex);
+        setTimeout(() => {
+          document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 50);
+      } else {
+        setTimeout(() => {
+          document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 50);
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  }, [form, savedJobId, createJob, updateJob, publishJob, router]);
+
+  const StepComponent = STEP_COMPONENTS[activeStep];
+
+  return (
+    <div className="min-h-[calc(100vh-120px)]">
+      <JobWizardHeader
+        mode={mode}
+        onSaveDraft={handleSaveDraft}
+        onPublish={handlePublish}
+        isSaving={isSaving}
+      />
+
+      {/* Error banner */}
+      {publishError && (
+        <div
+          id="publish-error-banner"
+          className="mt-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+          <span className="flex-1">{publishError}</span>
+          <button
+            type="button"
+            onClick={() => setPublishError(null)}
+            className="text-red-400 hover:text-red-600 transition-colors"
+            aria-label="Dismiss error"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      <div className="mt-6 grid grid-cols-[220px_1fr_280px] gap-6">
+        {/* Left — Step Navigation */}
+        <JobWizardStepNav
+          steps={WIZARD_STEPS}
+          activeStep={activeStep}
+          onStepClick={handleStepClick}
+          form={form as UseFormReturn<JobWizardFormData>}
+        />
+
+        {/* Center — Form Content */}
+        <div className="bg-white rounded-[20px] shadow-sm p-8 min-h-[500px]">
+          {StepComponent && (
+            <StepComponent form={form as UseFormReturn<JobWizardFormData>} />
+          )}
+
+          {/* Navigation buttons */}
+          <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-100">
+            {activeStep > 0 ? (
+              <button
+                type="button"
+                onClick={handlePrevious}
+                className="text-sm font-semibold text-gray-500 hover:text-gray-700 transition-colors"
+              >
+                Previous
+              </button>
+            ) : (
+              <div />
+            )}
+
+            {activeStep < WIZARD_STEPS.length - 1 ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="inline-flex items-center justify-center h-10 px-6 rounded-button bg-gradient-to-r from-primary to-secondary text-white font-bold text-[13px] hover:opacity-90 transition-all"
+              >
+                Next
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handlePublish}
+                disabled={isSaving}
+                className="inline-flex items-center justify-center gap-2 h-10 px-6 rounded-button bg-gradient-to-r from-primary to-secondary text-white font-bold text-[13px] hover:opacity-90 transition-all disabled:opacity-50"
+              >
+                Publish Job
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Right — Preview */}
+        <JobWizardPreview form={form as UseFormReturn<JobWizardFormData>} />
+      </div>
+    </div>
+  );
+}
