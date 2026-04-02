@@ -18,7 +18,7 @@ export function JobDetailTabsNav({ jobId }: Props) {
   const pathname = usePathname();
 
   return (
-    <div className="w-full flex items-end border-b border-[#e5e7eb] gap-6 px-[30px] pt-[10px] pb-0 m-0">
+    <div className="w-full flex items-end border-b border-[#e5e7eb] gap-6 px-7.5 pt-2.5 pb-0 m-0">
       {TABS.map((tab) => {
         const href = tab.href(jobId);
         const isActive = tab.exact
