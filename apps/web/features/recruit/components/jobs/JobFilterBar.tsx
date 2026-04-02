@@ -27,18 +27,14 @@ const VIEW_MODES = [
   { v: 'card' as const, Icon: LayoutGrid },
 ];
 
-interface Department {
+interface RefItem {
   id: string;
   name: string;
 }
-interface Location {
-  id: string;
-  city: string;
-}
 
 interface JobFilterBarProps {
-  departments: Department[];
-  locations: Location[];
+  departments: RefItem[];
+  locations: RefItem[];
 }
 
 export default function JobFilterBar({ departments, locations }: JobFilterBarProps) {
@@ -105,8 +101,8 @@ export default function JobFilterBar({ departments, locations }: JobFilterBarPro
         <SelectContent>
           <SelectItem value="ALL">All Locations</SelectItem>
           {locations.map((l) => (
-            <SelectItem key={l.id} value={l.id}>
-              {l.city}
+            <SelectItem key={l.id} value={l.name}>
+              {l.name}
             </SelectItem>
           ))}
         </SelectContent>
@@ -120,8 +116,6 @@ export default function JobFilterBar({ departments, locations }: JobFilterBarPro
         <SelectContent>
           <SelectItem value="newest">Newest First</SelectItem>
           <SelectItem value="oldest">Oldest First</SelectItem>
-          <SelectItem value="most_applicants">Most Applicants</SelectItem>
-          <SelectItem value="fewest_applicants">Fewest Applicants</SelectItem>
           <SelectItem value="az">A–Z</SelectItem>
           <SelectItem value="za">Z–A</SelectItem>
         </SelectContent>

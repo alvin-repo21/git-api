@@ -2,7 +2,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, MoreHorizontal, Users, FileEdit, MapPin, ArrowUpDown } from 'lucide-react';
+import {
+  Eye,
+  MoreHorizontal,
+  Users,
+  FileEdit,
+  Layers,
+  Archive,
+  PauseCircle,
+} from 'lucide-react';
 import type { JobPosting } from '../../types';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -39,7 +47,7 @@ function initials(title: string): string {
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
   if (!min && !max) return '—';
   const sym = currency === 'GBP' ? '£' : currency === 'EUR' ? '€' : '$';
-  const fmt = (n: number) => (n >= 1000 ? `${sym}${(n / 1000).toFixed(0)}k` : `${sym}${n}`);
+  const fmt = (n: number) => (n >= 1000 ? `${sym}${(n / 1000).toFixed(0)}K` : `${sym}${n}`);
   if (min && max) return `${fmt(min)} – ${fmt(max)}`;
   return min ? `From ${fmt(min)}` : `Up to ${fmt(max!)}`;
 }
@@ -56,13 +64,33 @@ function formatType(type: JobPosting['type']): string {
   return JOB_TYPE_LABELS[type] ?? type;
 }
 
-function relativeTime(iso: string): string {
+const EXPERIENCE_LABELS: Record<string, string> = {
+  ENTRY: 'Entry',
+  JUNIOR: 'Junior',
+  MID_LEVEL: 'Mid-Level',
+  SENIOR: 'Senior',
+  LEAD: 'Lead',
+  EXECUTIVE: 'Executive',
+};
+
+function formatExperience(level?: string | null): string {
+  if (!level) return '';
+  return EXPERIENCE_LABELS[level] ?? level;
+}
+
+const WORK_MODEL_STYLE: Record<string, { bg: string; color: string; label: string }> = {
+  HYBRID: { bg: '#DBEAFE', color: '#1D4ED8', label: 'Hybrid' },
+  REMOTE: { bg: '#D1FAE5', color: '#047857', label: 'Remote' },
+  ON_SITE: { bg: '#FFEDD5', color: '#C2410C', label: 'Onsite' },
+};
+
+function relativeTime(iso: string, prefix: string): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  if (days < 30) return `${days}d ago`;
+  if (days === 0) return `${prefix} today`;
+  if (days === 1) return `${prefix} 1d ago`;
+  if (days < 30) return `${prefix} ${days}d ago`;
   const months = Math.floor(days / 30);
-  return months === 1 ? '1mo ago' : `${months}mo ago`;
+  return months === 1 ? `${prefix} 1mo ago` : `${prefix} ${months}mo ago`;
 }
 
 const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
@@ -70,6 +98,7 @@ const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }>
   PAUSED: { bg: '#FEF9C3', color: '#A16207', label: 'Paused' },
   DRAFT: { bg: '#F3F4F6', color: '#6B7280', label: 'Draft' },
   CLOSED: { bg: '#FEE2E2', color: '#B91C1C', label: 'Closed' },
+  ARCHIVED: { bg: '#F3F4F6', color: '#6B7280', label: 'Archived' },
 };
 
 // ── More menu ─────────────────────────────────────────────────────────────────
@@ -131,6 +160,16 @@ function MoreMenu({
   );
 }
 
+// ── Status icon helper ───────────────────────────────────────────────────────
+
+function StatusIcon({ status }: { status: string }) {
+  if (status === 'ACTIVE') return <span className="w-1.5 h-1.5 rounded-full bg-green-500" />;
+  if (status === 'DRAFT') return <FileEdit size={11} />;
+  if (status === 'PAUSED') return <PauseCircle size={11} />;
+  if (status === 'ARCHIVED') return <Archive size={11} />;
+  return null;
+}
+
 // ── Table row ─────────────────────────────────────────────────────────────────
 
 function JobTableRow({
@@ -146,6 +185,13 @@ function JobTableRow({
   const [g1, g2] = deptGradient(job.department);
   const st = STATUS_STYLE[job.status] ?? STATUS_STYLE['DRAFT']!;
   const salary = formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
+  const wm = job.workModel ? WORK_MODEL_STYLE[job.workModel] : null;
+  const expLabel = formatExperience(job.experienceLevel);
+  const typeLabel = formatType(job.type);
+  const datePrefix = job.status === 'DRAFT' ? 'Created' : 'Posted';
+  const dateStr = job.publishedAt && job.status !== 'DRAFT'
+    ? relativeTime(job.publishedAt, datePrefix)
+    : relativeTime(job.createdAt, datePrefix);
   const href = `/recruit/jobs/${job.id}`;
 
   return (
@@ -159,78 +205,100 @@ function JobTableRow({
       onMouseLeave={() => setHovered(false)}
       onClick={() => router.push(href)}
     >
-      {/* Role */}
+      {/* Role + Department + Work model + Location + Type · Experience */}
       <td className="px-5 py-3.5" style={{ borderBottom: '1px solid #F3F4F6' }}>
         <div className="flex items-center gap-3">
           <div
-            className="w-11 h-11 rounded-modal flex items-center justify-center text-white text-[12px] font-black shrink-0"
+            className="w-11 h-11 rounded-xl flex items-center justify-center text-white text-[12px] font-black shrink-0"
             style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
           >
             {initials(job.title)}
           </div>
-          <div>
-            <div className="text-[14px] font-bold text-gray-900 leading-snug">{job.title}</div>
-            <div className="text-[12px] text-gray-400 font-medium">{job.department}</div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[14px] font-bold text-gray-900 leading-snug truncate">
+                {job.title}
+              </span>
+              {wm && (
+                <span
+                  className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap"
+                  style={{ background: wm.bg, color: wm.color }}
+                >
+                  {wm.label}
+                </span>
+              )}
+              {job.location && (
+                <span className="text-[12px] text-gray-400 whitespace-nowrap">{job.location}</span>
+              )}
+            </div>
+            <div className="text-[12px] text-gray-400 font-medium mt-0.5">
+              {job.department}
+            </div>
+            <div className="text-[11px] text-gray-400 mt-0.5">
+              {typeLabel}{expLabel ? ` · ${expLabel}` : ''}
+            </div>
           </div>
         </div>
       </td>
 
-      {/* Location */}
-      <td
-        className="px-5 py-3.5 hidden md:table-cell"
-        style={{ borderBottom: '1px solid #F3F4F6' }}
-      >
-        <div className="flex items-center gap-1.5 text-[13px] text-gray-500">
-          <MapPin size={11} className="text-gray-300 shrink-0" />
-          {job.location}
-        </div>
-      </td>
-
-      {/* Type */}
-      <td
-        className="px-5 py-3.5 hidden lg:table-cell"
-        style={{ borderBottom: '1px solid #F3F4F6' }}
-      >
-        <span className="text-[12px] text-gray-500 font-medium">{formatType(job.type)}</span>
-      </td>
-
       {/* Status */}
-      <td className="px-5 py-3.5" style={{ borderBottom: '1px solid #F3F4F6' }}>
+      <td className="px-4 py-3.5" style={{ borderBottom: '1px solid #F3F4F6' }}>
         <span
           className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap"
           style={{ background: st.bg, color: st.color }}
         >
-          {job.status === 'ACTIVE' && <span className="w-1.5 h-1.5 rounded-full bg-green-500" />}
-          {job.status === 'DRAFT' && <FileEdit size={12} />}
+          <StatusIcon status={job.status} />
           {st.label}
         </span>
       </td>
 
       {/* Applicants */}
       <td
-        className="px-5 py-3.5 hidden lg:table-cell"
+        className="px-4 py-3.5 hidden md:table-cell"
         style={{ borderBottom: '1px solid #F3F4F6' }}
       >
-        <div className="flex items-center gap-1 text-[13px] text-gray-500">
-          <Users size={11} className="text-gray-300" />
+        <div className="flex items-center gap-1 text-[12px] text-gray-500">
+          <Users size={12} className="text-gray-300" />
           {job.applicationCount}
+        </div>
+      </td>
+
+      {/* Views */}
+      <td
+        className="px-4 py-3.5 hidden md:table-cell"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
+        <div className="flex items-center gap-1 text-[12px] text-gray-500">
+          <Eye size={12} className="text-gray-300" />
+          {job.viewCount ?? 0}
+        </div>
+      </td>
+
+      {/* Boards */}
+      <td
+        className="px-4 py-3.5 hidden lg:table-cell"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
+        <div className="flex items-center gap-1 text-[12px] text-gray-500">
+          <Layers size={12} className="text-gray-300" />
+          {job.boardsCount ?? 0}
         </div>
       </td>
 
       {/* Salary */}
       <td
-        className="px-5 py-3.5 hidden xl:table-cell"
+        className="px-4 py-3.5 hidden xl:table-cell"
         style={{ borderBottom: '1px solid #F3F4F6' }}
       >
         <span className="text-[12px] font-semibold text-gray-600">{salary}</span>
       </td>
 
-      {/* Posted */}
+      {/* Posted / Created */}
       <td
-        className="px-5 py-3.5 hidden xl:table-cell"
+        className="px-4 py-3.5 hidden xl:table-cell"
         style={{ borderBottom: '1px solid #F3F4F6' }}
       >
-        <span className="text-[12px] text-gray-400">{relativeTime(job.createdAt)}</span>
+        <span className="text-[12px] text-gray-400 whitespace-nowrap">{dateStr}</span>
       </td>
 
       {/* Actions */}
@@ -257,17 +325,6 @@ function JobTableRow({
 }
 
 // ── Table ─────────────────────────────────────────────────────────────────────
-
-const COLUMNS = [
-  { label: 'Role', className: '' },
-  { label: 'Location', className: 'hidden md:table-cell' },
-  { label: 'Type', className: 'hidden lg:table-cell' },
-  { label: 'Status', className: '' },
-  { label: 'Applicants', className: 'hidden lg:table-cell' },
-  { label: 'Salary', className: 'hidden xl:table-cell' },
-  { label: 'Posted', className: 'hidden xl:table-cell' },
-  { label: '', className: '' },
-];
 
 interface JobListViewProps {
   jobs: JobPosting[];

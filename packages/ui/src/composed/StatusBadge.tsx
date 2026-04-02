@@ -31,6 +31,7 @@ type Status =
   | 'ACTIVE'
   | 'PAUSED'
   | 'CLOSED'
+  | 'ARCHIVED'
   // Onboarding statuses
   | 'PENDING'
   | 'IN_PROGRESS'
@@ -69,8 +70,9 @@ const STATUS_STYLES: Record<Status, string> = {
   FAILED: 'bg-danger/10 text-danger border-danger/20',
   OVERDUE: 'bg-danger/10 text-danger border-danger/20',
 
-  // Grey — closed / ended
+  // Grey — closed / ended / archived
   CLOSED: 'bg-muted/10 text-muted border-muted/20',
+  ARCHIVED: 'bg-muted/10 text-muted border-muted/20',
 };
 
 const STATUS_LABELS: Record<Status, string> = {
@@ -93,6 +95,7 @@ const STATUS_LABELS: Record<Status, string> = {
   APPROVED: 'Approved',
   PAID: 'Paid',
   FAILED: 'Failed',
+  ARCHIVED: 'Archived',
 };
 
 interface StatusBadgeProps {

@@ -31,7 +31,7 @@ interface ApiJobPosting {
   title: string;
   description: string;
   jobType: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'TEMPORARY' | 'INTERNSHIP';
-  location: string;
+  officeLocation: string | null;
   salaryMin: string;
   salaryMax: string;
   currency: string;
@@ -86,6 +86,8 @@ function normaliseStatus(apiStatus: string): JobPosting['status'] {
       return 'DRAFT';
     case 'CLOSED':
       return 'CLOSED';
+    case 'ARCHIVED':
+      return 'ARCHIVED';
     default:
       return 'DRAFT';
   }
@@ -102,6 +104,8 @@ function statusToApi(frontendStatus?: string): string | undefined {
       return 'DRAFT';
     case 'CLOSED':
       return 'CLOSED';
+    case 'ARCHIVED':
+      return 'ARCHIVED';
     default:
       return undefined;
   }
@@ -130,7 +134,7 @@ function mapJob(raw: ApiJobPosting, applicationCount = 0, department = ''): JobP
     tenantId: '',
     title: raw.title,
     department,
-    location: raw.location,
+    location: raw.officeLocation ?? '',
     type: raw.jobType as JobPosting['type'],
     status: normaliseStatus(raw.status),
     description: raw.description,
@@ -213,16 +217,7 @@ export async function fetchJobs(
     { tenantId },
   );
 
-  const result = mapPaginated(raw);
-
-  // Client-side sort for applicant-based ordering (API doesn't support this)
-  if (params.sort === 'most_applicants') {
-    result.data.sort((a, b) => b.applicationCount - a.applicationCount);
-  } else if (params.sort === 'fewest_applicants') {
-    result.data.sort((a, b) => a.applicationCount - b.applicationCount);
-  }
-
-  return result;
+  return mapPaginated(raw);
 }
 
 export async function fetchJobStats(tenantId: string): Promise<JobStatsResponse> {
