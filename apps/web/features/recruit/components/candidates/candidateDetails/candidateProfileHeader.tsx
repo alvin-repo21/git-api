@@ -2,7 +2,7 @@
 import { MapPin, Phone, Mail, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { nameToColor, initials, SOURCE_LABELS, STAGE_COLORS } from './applicantUtils';
-import ApplicantTagEditor from './applicantTagEditor';
+import ApplicantTagEditor from './ApplicantTagEditor';
 
 interface Applicant {
   id: string;
@@ -36,7 +36,8 @@ export default function CandidateProfileHeader({ applicant, job, tags, onTagsCha
   const name = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
   const [g1 = '#6366F1', g2 = '#818CF8'] = nameToColor(name) ?? [];
   const ini = initials(applicant.first_name, applicant.last_name);
-  const stageColor = STAGE_COLORS[(applicant.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#9CA3AF';
+  const stageColor =
+    STAGE_COLORS[(applicant.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#9CA3AF';
   const stageLabel = applicant.pipeline_stage
     ? applicant.pipeline_stage.charAt(0).toUpperCase() + applicant.pipeline_stage.slice(1)
     : 'New';
@@ -114,7 +115,9 @@ export default function CandidateProfileHeader({ applicant, job, tags, onTagsCha
               )}
               {applicant.source && (
                 <div className="text-[12px] text-gray-400">
-                  via {SOURCE_LABELS[applicant.source as keyof typeof SOURCE_LABELS] ?? applicant.source}
+                  via{' '}
+                  {SOURCE_LABELS[applicant.source as keyof typeof SOURCE_LABELS] ??
+                    applicant.source}
                 </div>
               )}
               {(applicant.rating ?? 0) > 0 && (

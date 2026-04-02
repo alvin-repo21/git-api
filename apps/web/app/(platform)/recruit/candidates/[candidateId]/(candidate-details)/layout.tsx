@@ -1,5 +1,5 @@
-import { CandidateDetailHeader } from '@/features/recruit/components/candidates/candidateDetails/candidateDetailHeader';
-import { CandidateDetailTabsNav } from '@/features/recruit/components/candidates/candidateDetails/candidateDetailTabsNav';
+import { CandidateDetailHeader } from '@/features/recruit/components/candidates/candidateDetails/CandidateDetailHeader';
+import { CandidateDetailTabsNav } from '@/features/recruit/components/candidates/candidateDetails/CandidateDetailTabsNav';
 
 interface Props {
   children: React.ReactNode;
