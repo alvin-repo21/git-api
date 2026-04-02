@@ -36,7 +36,7 @@ function initials(title: string): string {
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
   if (!min && !max) return '';
   const sym = currency === 'GBP' ? '£' : currency === 'EUR' ? '€' : '$';
-  const fmt = (n: number) => (n >= 1000 ? `${sym}${(n / 1000).toFixed(0)}k` : `${sym}${n}`);
+  const fmt = (n: number) => (n >= 1000 ? `${sym}${(n / 1000).toFixed(0)}K` : `${sym}${n}`);
   if (min && max) return `${fmt(min)} – ${fmt(max)}`;
   return min ? `From ${fmt(min)}` : `Up to ${fmt(max!)}`;
 }
@@ -67,6 +67,7 @@ const STATUS_STYLE: Record<string, { bg: string; color: string; label: string; a
   PAUSED: { bg: '#FEF9C3', color: '#A16207', label: 'Paused', accent: '#EAB308' },
   DRAFT: { bg: '#F3F4F6', color: '#6B7280', label: 'Draft', accent: '#9CA3AF' },
   CLOSED: { bg: '#FEE2E2', color: '#B91C1C', label: 'Closed', accent: '#EF4444' },
+  ARCHIVED: { bg: '#F3F4F6', color: '#6B7280', label: 'Archived', accent: '#9CA3AF' },
 };
 
 // ── More menu ─────────────────────────────────────────────────────────────────

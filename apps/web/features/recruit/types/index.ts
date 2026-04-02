@@ -26,7 +26,7 @@ export type CandidateStatus =
  * 'ACTIVE' is the UI name for 'PUBLISHED' (the backend value).
  * mapJob() translates between them on read; toApiBody() on write.
  */
-export type JobStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED';
+export type JobStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED' | 'ARCHIVED';
 
 export type InterviewType = 'PHONE_SCREEN' | 'VIDEO' | 'ONSITE' | 'TECHNICAL' | 'PANEL';
 
