@@ -20,3 +20,7 @@ export async function fetchDepartments(tenantId: string): Promise<RefDataItem[]>
 export async function fetchLocations(tenantId: string): Promise<RefDataItem[]> {
   return apiClient<RefDataItem[]>('/recruit/ref/locations', { tenantId });
 }
+
+export async function fetchSources(tenantId: string): Promise<RefDataItem[]> {
+  return apiClient<RefDataItem[]>('/recruit/ref/sources', { tenantId });
+}

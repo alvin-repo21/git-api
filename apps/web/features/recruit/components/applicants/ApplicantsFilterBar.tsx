@@ -1,0 +1,330 @@
+'use client';
+
+import { useState, useRef, useEffect } from 'react';
+import { Search, Star, SlidersHorizontal, X, Check } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@payezy/ui';
+
+import type { TagResponse } from '@payezy/contracts';
+
+import type { RefDataItem } from '../../api/ref-data';
+import type { JobPosting } from '../../types';
+
+// ── Stage options ───────────────────────────────────────────────────────────
+
+const STAGE_OPTIONS = [
+  { value: 'APPLIED', label: 'Applied' },
+  { value: 'SCREENING', label: 'Screening' },
+  { value: 'ASSESSMENT', label: 'Assessment' },
+  { value: 'PANEL_INTERVIEW', label: 'Panel Interview' },
+  { value: 'STAKEHOLDER_REVIEW', label: 'Stakeholder Review' },
+  { value: 'REFERENCE_CHECK', label: 'Reference Check' },
+  { value: 'OFFER', label: 'Offer' },
+  { value: 'HIRED', label: 'Hired' },
+  { value: 'REJECTED', label: 'Rejected' },
+];
+
+// ── Source enum options (matches candidates.source in DB) ───────────────────
+
+const SOURCE_OPTIONS = [
+  { value: 'DIRECT', label: 'Direct' },
+  { value: 'LINKEDIN', label: 'LinkedIn' },
+  { value: 'INDEED', label: 'Indeed' },
+  { value: 'REFERRAL', label: 'Referral' },
+  { value: 'AGENCY', label: 'Agency' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+// ── Props ───────────────────────────────────────────────────────────────────
+
+interface ApplicantsFilterBarProps {
+  search: string;
+  onSearchChange: (value: string) => void;
+  onSearchSubmit: () => void;
+
+  stage: string;
+  onStageChange: (value: string) => void;
+
+  departmentId: string;
+  onDepartmentChange: (value: string) => void;
+  departments: RefDataItem[];
+
+  jobPostingId: string;
+  onJobChange: (value: string) => void;
+  jobs: JobPosting[];
+
+  sourceId: string;
+  onSourceChange: (value: string) => void;
+
+  // Tags multi-select
+  selectedTagIds: string[];
+  onTagToggle: (tagId: string) => void;
+  tags: TagResponse[];
+
+  starred: boolean;
+  onStarredToggle: () => void;
+
+  activeFilterCount: number;
+  onClearAll: () => void;
+}
+
+// ── Component ───────────────────────────────────────────────────────────────
+
+export default function ApplicantsFilterBar({
+  search,
+  onSearchChange,
+  onSearchSubmit,
+  stage,
+  onStageChange,
+  departmentId,
+  onDepartmentChange,
+  departments,
+  jobPostingId,
+  onJobChange,
+  jobs,
+  sourceId,
+  onSourceChange,
+  selectedTagIds,
+  onTagToggle,
+  tags,
+  starred,
+  onStarredToggle,
+  activeFilterCount,
+  onClearAll,
+}: ApplicantsFilterBarProps) {
+  return (
+    <div className="space-y-3">
+      {/* Search bar */}
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search
+            size={18}
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') onSearchSubmit();
+            }}
+            placeholder="Search all candidates using keywords — name, title, email, location, tags..."
+            className="w-full h-11 pl-11 pr-4 text-[14px] rounded-xl border border-gray-200 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+          />
+        </div>
+        <button
+          onClick={onSearchSubmit}
+          className="h-11 px-6 text-[14px] font-semibold text-white rounded-xl transition-colors"
+          style={{ background: '#6366F1' }}
+        >
+          Search
+        </button>
+      </div>
+
+      {/* Filter dropdowns row */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {/* Department */}
+        <Select value={departmentId} onValueChange={onDepartmentChange}>
+          <SelectTrigger className="h-9 min-w-[150px] text-[13px] rounded-lg border-gray-200">
+            <SelectValue placeholder="All Departments" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All Departments</SelectItem>
+            {departments.map((d) => (
+              <SelectItem key={d.id} value={d.id}>
+                {d.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Job */}
+        <Select value={jobPostingId} onValueChange={onJobChange}>
+          <SelectTrigger className="h-9 min-w-[120px] text-[13px] rounded-lg border-gray-200">
+            <SelectValue placeholder="All Jobs" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All Jobs</SelectItem>
+            {jobs.map((j) => (
+              <SelectItem key={j.id} value={j.id}>
+                {j.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Stage */}
+        <Select value={stage} onValueChange={onStageChange}>
+          <SelectTrigger className="h-9 min-w-[130px] text-[13px] rounded-lg border-gray-200">
+            <SelectValue placeholder="All Stages" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All Stages</SelectItem>
+            {STAGE_OPTIONS.map((s) => (
+              <SelectItem key={s.value} value={s.value}>
+                {s.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Tags multi-select */}
+        <TagsDropdown
+          tags={tags}
+          selectedIds={selectedTagIds}
+          onToggle={onTagToggle}
+        />
+
+        {/* Source */}
+        <Select value={sourceId} onValueChange={onSourceChange}>
+          <SelectTrigger className="h-9 min-w-[120px] text-[13px] rounded-lg border-gray-200">
+            <SelectValue placeholder="All Sources" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All Sources</SelectItem>
+            {SOURCE_OPTIONS.map((s) => (
+              <SelectItem key={s.value} value={s.value}>
+                {s.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Starred toggle */}
+        <button
+          onClick={onStarredToggle}
+          className="h-9 px-3 flex items-center gap-1.5 text-[13px] rounded-lg border transition-colors"
+          style={{
+            borderColor: starred ? '#6366F1' : '#E5E7EB',
+            background: starred ? '#EEF2FF' : 'white',
+            color: starred ? '#6366F1' : '#4B5563',
+          }}
+        >
+          <Star size={14} fill={starred ? '#6366F1' : 'none'} />
+          Starred
+        </button>
+
+        {/* More Filters */}
+        <button className="h-9 px-3 flex items-center gap-1.5 text-[13px] font-medium text-primary rounded-lg border border-primary/30 bg-white hover:bg-primary/5 transition-colors">
+          <SlidersHorizontal size={14} />
+          More Filters
+        </button>
+
+        {/* Clear all */}
+        {activeFilterCount > 0 && (
+          <button
+            onClick={onClearAll}
+            className="text-[13px] text-gray-400 hover:text-gray-600 transition-colors ml-1"
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Tags Dropdown (multi-select) ────────────────────────────────────────────
+
+function TagsDropdown({
+  tags,
+  selectedIds,
+  onToggle,
+}: {
+  tags: TagResponse[];
+  selectedIds: string[];
+  onToggle: (tagId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    if (open) document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [open]);
+
+  const hasSelection = selectedIds.length > 0;
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => setOpen(!open)}
+        className="h-9 px-3 flex items-center gap-1.5 text-[13px] rounded-lg border transition-colors"
+        style={{
+          borderColor: hasSelection ? '#6366F1' : '#E5E7EB',
+          background: hasSelection ? '#EEF2FF' : 'white',
+          color: hasSelection ? '#6366F1' : '#4B5563',
+        }}
+      >
+        Tags
+        {hasSelection && (
+          <span className="ml-0.5 w-5 h-5 flex items-center justify-center text-[11px] font-bold rounded-full bg-primary text-white">
+            {selectedIds.length}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute top-full left-0 mt-1 w-52 bg-white rounded-lg shadow-lg border border-gray-200 z-50 py-1 max-h-60 overflow-y-auto">
+          {tags.length === 0 ? (
+            <div className="px-3 py-4 text-[13px] text-gray-400 text-center">
+              No tags available
+            </div>
+          ) : (
+            tags.map((tag) => {
+              const selected = selectedIds.includes(tag.id);
+              return (
+                <button
+                  key={tag.id}
+                  onClick={() => onToggle(tag.id)}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-left hover:bg-gray-50 transition-colors"
+                >
+                  <span
+                    className="w-4 h-4 rounded border flex items-center justify-center shrink-0"
+                    style={{
+                      borderColor: selected ? '#6366F1' : '#D1D5DB',
+                      background: selected ? '#6366F1' : 'white',
+                    }}
+                  >
+                    {selected && <Check size={10} className="text-white" />}
+                  </span>
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ background: tag.color ?? '#6366F1' }}
+                  />
+                  <span className="truncate">{tag.name}</span>
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Active Filter Chips ─────────────────────────────────────────────────────
+
+interface FilterChipProps {
+  label: string;
+  onRemove: () => void;
+}
+
+export function FilterChip({ label, onRemove }: FilterChipProps) {
+  return (
+    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-primary bg-primary/10 rounded-md">
+      {label}
+      <button onClick={onRemove} className="hover:text-primary/70 transition-colors">
+        <X size={12} />
+      </button>
+    </span>
+  );
+}
