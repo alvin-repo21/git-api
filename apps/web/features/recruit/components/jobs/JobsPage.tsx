@@ -61,10 +61,7 @@ export default function JobsPage() {
 
   return (
     <>
-      <JobsHeader
-        totalPositions={total}
-        activeCount={stats?.activeJobs ?? 0}
-      />
+      <JobsHeader totalPositions={total} activeCount={stats?.activeJobs ?? 0} />
       <JobStatsCards stats={statsData} />
       <div
         className="rounded-modal overflow-hidden"
@@ -89,11 +86,7 @@ export default function JobsPage() {
 
         {/* Pagination */}
         {!isLoading && !isError && totalPages > 1 && (
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
+          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
         )}
       </div>
     </>

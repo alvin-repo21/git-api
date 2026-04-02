@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from '@payezy/ui';
 
-import type { TagResponse } from '@payezy/contracts';
+import type { TagResponse } from '../../api/applicants';
 
 import type { RefDataItem } from '../../api/ref-data';
 import type { JobPosting } from '../../types';
