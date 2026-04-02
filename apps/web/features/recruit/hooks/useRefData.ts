@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/authStore';
-import { fetchDepartments, fetchLocations } from '../api/ref-data';
+import { fetchDepartments, fetchLocations, fetchSources } from '../api/ref-data';
 
 export function useDepartments() {
   const tenantId = useAuthStore((state) => state.activeTenantId);
@@ -29,5 +29,19 @@ export function useLocations() {
     },
     enabled: !!tenantId,
     staleTime: 5 * 60 * 1000, // 5 minutes — matches server-side Redis TTL
+  });
+}
+
+export function useSources() {
+  const tenantId = useAuthStore((state) => state.activeTenantId);
+
+  return useQuery({
+    queryKey: ['sources', tenantId],
+    queryFn: () => {
+      if (!tenantId) throw new Error('No tenantId — user not authenticated');
+      return fetchSources(tenantId);
+    },
+    enabled: !!tenantId,
+    staleTime: 5 * 60 * 1000,
   });
 }

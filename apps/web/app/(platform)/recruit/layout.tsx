@@ -55,10 +55,9 @@ const RECRUIT_NAV_ITEMS: NavItem[] = [
     badge: 3,
   },
   {
-    label: 'Candidates',
-    href: '/recruit/candidates',
+    label: 'Applicants',
+    href: '/recruit/applicants',
     icon: Users,
-    badge: 30,
   },
   {
     label: 'Interviews',
