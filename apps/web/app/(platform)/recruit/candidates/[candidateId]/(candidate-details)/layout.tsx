@@ -6,7 +6,7 @@ interface Props {
   params: Promise<{ candidateId: string }>;
 }
 
-export default async function JobDetailGroupLayout({ children, params }: Props) {
+export default async function CandidateDetailGroupLayout({ children, params }: Props) {
   const { candidateId } = await params;
 
   return (
