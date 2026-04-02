@@ -13,6 +13,18 @@ const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
   INTERNSHIP: 'Internship',
 };
 
+// Renders HTML from the API (rich-text editor output) with proper formatting.
+// Preserves bold, italic, headings, lists etc. — never shows raw tags.
+function RichTextContent({ html, className = '' }: { html: string; className?: string }) {
+  return (
+    <div
+      className={`rich-text ${className}`}
+      style={{ fontSize: '14px', lineHeight: '1.75', color: '#374151' }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
 // Teal section label style used throughout
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -41,9 +53,7 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
         <div>
           <SectionLabel>Description</SectionLabel>
           {job.description ? (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-[#374151]">
-              {job.description}
-            </p>
+            <RichTextContent html={job.description} />
           ) : (
             <p className="text-sm text-[#9ca3af]">No description provided.</p>
           )}
@@ -53,9 +63,7 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
         {job.requirements && (
           <div>
             <SectionLabel>Requirements</SectionLabel>
-            <p className="whitespace-pre-line text-sm leading-relaxed text-[#374151]">
-              {job.requirements}
-            </p>
+            <RichTextContent html={job.requirements} />
           </div>
         )}
       </div>

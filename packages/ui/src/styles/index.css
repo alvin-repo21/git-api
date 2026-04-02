@@ -106,3 +106,23 @@
 button {
   cursor: pointer;
 }
+
+/*
+ * Rich-text content renderer
+ * Applied to HTML output from the rich-text editor (job descriptions, requirements, etc.)
+ * Restores semantic formatting (bold, italic, headings, lists) that Tailwind's base reset removes.
+ */
+.rich-text h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.75rem; color: #111827; }
+.rich-text h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem; color: #111827; }
+.rich-text h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; color: #111827; }
+.rich-text p  { margin-bottom: 0.75rem; }
+.rich-text p:last-child { margin-bottom: 0; }
+.rich-text strong, .rich-text b { font-weight: 700; }
+.rich-text em, .rich-text i    { font-style: italic; }
+.rich-text u  { text-decoration: underline; }
+.rich-text ul { list-style-type: disc;    padding-left: 1.5rem; margin-bottom: 0.75rem; }
+.rich-text ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.75rem; }
+.rich-text li { margin-bottom: 0.25rem; }
+.rich-text a  { color: #6366f1; text-decoration: underline; }
+.rich-text blockquote { border-left: 3px solid #e5e7eb; padding-left: 1rem; color: #6b7280; margin-bottom: 0.75rem; }
+.rich-text code { background: #f3f4f6; border-radius: 4px; padding: 0.1em 0.4em; font-size: 0.875em; font-family: monospace; }
