@@ -3,8 +3,8 @@
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-import CandidateProfileHeader from './CandidateProfileHeader';
-import CandidateActionToolbar from './CandidateActionToolbar';
+import CandidateProfileHeader from './CandidatesProfileHeader';
+import CandidateActionToolbar from './CandidatesActionToolbar';
 
 interface Props {
   candidateId: string;

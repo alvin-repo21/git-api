@@ -2,7 +2,7 @@
 import { MapPin, Phone, Mail, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { nameToColor, initials, SOURCE_LABELS, STAGE_COLORS } from './applicantUtils';
-import ApplicantTagEditor from './ApplicantTagEditor';
+import ApplicantTagEditor from './ApplicantsTagEditor';
 
 interface Applicant {
   id: string;

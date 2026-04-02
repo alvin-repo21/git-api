@@ -1,6 +1,5 @@
-import type { Metadata } from 'next';
-
 import { CandidateProfile } from '@/features/recruit/components/candidates/CandidateProfile';
+import type { Metadata } from 'next';
 
 interface Props {
   params: Promise<{ candidateId: string }>;
