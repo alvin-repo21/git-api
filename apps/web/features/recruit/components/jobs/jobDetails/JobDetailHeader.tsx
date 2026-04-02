@@ -118,7 +118,7 @@ function JobDetailHeaderContent({
   ].filter(Boolean) as MetaItem[];
 
   return (
-    <div className="bg-white px-6 py-5 shadow-card rounded-[20px]">
+    <div className="bg-white px-6 py-5 shadow-card rounded-modal">
       {/* Back nav */}
       <div className="mb-4">
         <Link
@@ -262,12 +262,12 @@ export function JobDetailHeader({ jobId }: JobDetailHeaderProps) {
   const { data: job, isLoading, isError } = useJob(jobId);
   const { data: applicantCount = 0 } = useJobApplicantsCount(jobId);
   if (isLoading) {
-    return <div className="h-[160px] animate-pulse rounded-[20px] bg-white shadow-card" />;
+    return <div className="h-40 animate-pulse rounded-modal bg-white shadow-card" />;
   }
 
   if (isError || !job) {
     return (
-      <div className="flex h-[160px] items-center justify-center rounded-[20px] bg-white shadow-card">
+      <div className="flex h-[160px] items-center justify-center rounded-modal bg-white shadow-card">
         <span className="text-sm text-[#ef4444]">Failed to load job details.</span>
       </div>
     );
