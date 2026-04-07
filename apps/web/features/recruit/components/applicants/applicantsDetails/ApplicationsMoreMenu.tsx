@@ -1,15 +1,17 @@
+'use client';
+
 import { useState } from 'react';
 import { MoreHorizontal, Star, Printer, Link, Archive, Trash2 } from 'lucide-react';
 
 const MENU_ITEMS = [
-  { icon: Star,     label: 'Star candidate',  action: 'star' },
-  { icon: Printer,  label: 'Print profile',   action: 'print' },
-  { icon: Link,     label: 'Copy link',        action: 'copy-link' },
-  { icon: Archive,  label: 'Archive',          action: 'archive' },
-  { icon: Trash2,   label: 'Delete',           action: 'delete', danger: true },
+  { icon: Star, label: 'Star candidate', action: 'star' },
+  { icon: Printer, label: 'Print profile', action: 'print' },
+  { icon: Link, label: 'Copy link', action: 'copy-link' },
+  { icon: Archive, label: 'Archive', action: 'archive' },
+  { icon: Trash2, label: 'Delete', action: 'delete', danger: true },
 ];
 
-export default function CandidateMoreMenu({ onAction }) {
+export default function ApplicationsMoreMenu({ onAction }: { onAction: (action: string) => void }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -19,8 +21,12 @@ export default function CandidateMoreMenu({ onAction }) {
         title="More options"
         className="w-10 h-10 rounded-full flex items-center justify-center transition-all"
         style={{ background: '#F9FAFB' }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = '#EFF6FF'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = '#F9FAFB'; }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.background = '#EFF6FF';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.background = '#F9FAFB';
+        }}
       >
         <MoreHorizontal size={16} className="text-gray-600" />
       </button>
@@ -35,7 +41,10 @@ export default function CandidateMoreMenu({ onAction }) {
             {MENU_ITEMS.map(({ icon: Icon, label, action, danger }) => (
               <button
                 key={action}
-                onClick={() => { setOpen(false); onAction(action); }}
+                onClick={() => {
+                  setOpen(false);
+                  onAction(action);
+                }}
                 className="w-full text-left px-4 py-2 text-[12px] font-semibold flex items-center gap-2 hover:bg-gray-50"
                 style={{ color: danger ? '#DC2626' : '#374151' }}
               >

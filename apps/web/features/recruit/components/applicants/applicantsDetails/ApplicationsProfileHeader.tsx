@@ -31,7 +31,7 @@ interface Props {
   onTagsChange: (tags: string[]) => void;
 }
 
-export default function CandidateProfileHeader({ applicant, job, tags, onTagsChange }: Props) {
+export default function ApplicationsProfileHeader({ applicant, job, tags, onTagsChange }: Props) {
   const router = useRouter();
   const name = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
   const [g1 = '#6366F1', g2 = '#818CF8'] = nameToColor(name) ?? [];
@@ -56,11 +56,6 @@ export default function CandidateProfileHeader({ applicant, job, tags, onTagsCha
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0">
               <h1 className="text-[24px] font-black text-gray-900 leading-tight">{name}</h1>
-              {applicant.current_title && (
-                <div className="text-[15px] text-gray-500 font-medium mt-0.5">
-                  {applicant.current_title}
-                </div>
-              )}
               {applicant.education && (
                 <div className="text-[13px] text-gray-400 mt-0.5">{applicant.education}</div>
               )}

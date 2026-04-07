@@ -8,14 +8,22 @@ interface Props {
 }
 
 const TABS = [
-  { label: 'Profile', href: (id: string) => `/recruit/candidates/${id}`, exact: true },
+  { label: 'Profile', href: (id: string) => `/recruit/applicants/${id}/profile`, exact: false },
+  { label: 'Timeline', href: (id: string) => `/recruit/applicants/${id}/timeline`, exact: false },
+  {
+    label: 'Communication',
+    href: (id: string) => `/recruit/applicants/${id}/communication`,
+    exact: false,
+  },
+  { label: 'Review', href: (id: string) => `/recruit/applicants/${id}/review`, exact: false },
+  { label: 'Comments', href: (id: string) => `/recruit/applicants/${id}/comments`, exact: false },
 ];
 
-export function CandidateDetailTabsNav({ candidateId }: Props) {
+export function ApplicationsDetailTabsNav({ candidateId }: Props) {
   const pathname = usePathname();
 
   return (
-    <div className="w-full flex items-end border-b border-[#e5e7eb] gap-6 px-7.5 pt-2.5 pb-0 m-0">
+    <div className="w-full flex items-end gap-6 px-5">
       {TABS.map((tab) => {
         const href = tab.href(candidateId);
         const isActive = tab.exact
@@ -31,7 +39,7 @@ export function CandidateDetailTabsNav({ candidateId }: Props) {
           <Link
             key={tab.label}
             href={href}
-            className={`${baseClass} ${isActive ? activeClass : inactiveClass}`}
+            className={`h-12.5! ${baseClass} ${isActive ? activeClass : inactiveClass}`}
           >
             {tab.label}
           </Link>

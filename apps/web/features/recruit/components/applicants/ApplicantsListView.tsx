@@ -3,7 +3,7 @@
 import { MapPin } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
-import type { ApplicantListItem } from '@payezy/contracts';
+import type { ApplicantListItem } from '../../api/applicants';
 
 import Pagination from '../jobs/Pagination';
 
@@ -100,7 +100,7 @@ export default function ApplicantsListView({
           No applicants found
         </div>
       ) : (
-        applicants.map((a) => <ApplicantRow key={a.applicationId} applicant={a} />)
+        applicants.map((a) => <ApplicantRow key={a.applicationId ?? a.id} applicant={a} />)
       )}
 
       {/* Pagination footer */}
@@ -121,11 +121,12 @@ export default function ApplicantsListView({
 function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
   const fullName = `${applicant.firstName} ${applicant.lastName}`;
   const [g1, g2] = nameToGradient(fullName);
-  const stage = STAGE_STYLE[applicant.stage] ?? { color: '#6B7280', label: applicant.stage };
+  const stageKey = applicant.stage ?? '';
+  const stage = STAGE_STYLE[stageKey] ?? { color: '#6B7280', label: stageKey };
 
   const relTime = (() => {
     try {
-      return formatDistanceToNow(new Date(applicant.appliedAt), { addSuffix: true });
+      return formatDistanceToNow(new Date(applicant.appliedAt ?? ''), { addSuffix: true });
     } catch {
       return '';
     }

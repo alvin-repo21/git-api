@@ -39,9 +39,10 @@ const cards = [
 
 interface JobStatsCardsProps {
   stats: Record<string, number | null>;
+  isLoading?: boolean;
 }
 
-export default function JobStatsCards({ stats }: JobStatsCardsProps) {
+export default function JobStatsCards({ stats, isLoading = false }: JobStatsCardsProps) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       {cards.map((c, i) => {
@@ -59,9 +60,16 @@ export default function JobStatsCards({ stats }: JobStatsCardsProps) {
           >
             <div className="flex items-start justify-between">
               <div>
-                <div className="text-[28px] font-black text-gray-900 leading-none">
-                  {value == null ? '—' : value}
-                </div>
+                {isLoading ? (
+                  <div
+                    className="h-8 w-12 rounded"
+                    style={{ animation: 'shimmer 1.5s infinite', background: 'linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%)', backgroundSize: '200% 100%' }}
+                  />
+                ) : (
+                  <div className="text-[28px] font-black text-gray-900 leading-none">
+                    {value}
+                  </div>
+                )}
                 <div className="text-[12px] font-semibold text-gray-400 mt-1">{c.label}</div>
               </div>
               <div

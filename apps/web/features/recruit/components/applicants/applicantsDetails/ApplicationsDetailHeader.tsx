@@ -3,8 +3,9 @@
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-import CandidateProfileHeader from './CandidatesProfileHeader';
-import CandidateActionToolbar from './CandidatesActionToolbar';
+import CandidateActionToolbar from './ApplicationsActionToolbar';
+
+import ApplicationsProfileHeader from './ApplicationsProfileHeader';
 
 interface Props {
   candidateId: string;
@@ -14,7 +15,7 @@ const MOCK_APPLICANT = {
   id: 'mock-1',
   first_name: 'Sarah',
   last_name: 'Johnson',
-  current_title: 'Senior Product Designer',
+  current_title: 'HR Manager',
   email: 'sarah.johnson@example.com',
   phone: '+44 7700 900123',
   location_city: 'London',
@@ -27,7 +28,7 @@ const MOCK_APPLICANT = {
 
 const MOCK_JOB = {
   id: 'mock-job-1',
-  title: 'Senior Product Designer',
+  title: 'HR Manager',
 };
 
 const MOCK_TAGS = ['Design Systems', 'Figma'];
@@ -57,7 +58,7 @@ function getBannerGradient(name = '') {
   return `linear-gradient(135deg, ${c1}dd, ${c2}99)`;
 }
 
-function CandidateDetailHeaderContent() {
+function ApplicantsDetailHeaderContent() {
   const router = useRouter();
   const fullName = `${MOCK_APPLICANT.first_name} ${MOCK_APPLICANT.last_name}`;
   const bannerGradient = getBannerGradient(fullName);
@@ -66,7 +67,7 @@ function CandidateDetailHeaderContent() {
     <>
       <div className="max-w-360 mb-2 -mt-2">
         <button
-          onClick={() => router.push('/recruit/candidates')}
+          onClick={() => router.push('/recruit/applicants')}
           className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-400 hover:text-gray-700 transition-colors"
         >
           <ArrowLeft size={14} /> Back to candidates
@@ -87,7 +88,7 @@ function CandidateDetailHeaderContent() {
       <div className="max-w-360">
         <div className="flex items-start gap-4 -mt-6 mb-4">
           <div className="flex-1 min-w-0">
-            <CandidateProfileHeader
+            <ApplicationsProfileHeader
               applicant={MOCK_APPLICANT}
               job={MOCK_JOB}
               tags={MOCK_TAGS}
@@ -113,6 +114,6 @@ function CandidateDetailHeaderContent() {
   );
 }
 
-export function CandidateDetailHeader({ candidateId: _candidateId }: Props) {
-  return <CandidateDetailHeaderContent />;
+export function ApplicationsDetailHeader({ candidateId: _candidateId }: Props) {
+  return <ApplicantsDetailHeaderContent />;
 }

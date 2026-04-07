@@ -76,8 +76,8 @@ export default function ApplicantsPage() {
   // Derived
   const data = applicantsQuery.data;
   const applicants = data?.data ?? [];
-  const total = data?.meta?.total ?? 0;
-  const totalPages = data?.meta?.totalPages ?? 1;
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
 
   const departments = departmentsQuery.data ?? [];
   const jobs = jobsQuery.data?.data ?? [];

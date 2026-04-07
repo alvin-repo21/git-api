@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Mail,
   CalendarPlus,
@@ -9,9 +11,31 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { STAGE_COLORS } from './applicantUtils';
-import CandidateMoreMenu from './CandidatesMoreMenu';
+import ApplicationsMoreMenu from './ApplicationsMoreMenu';
 
 const STAGE_ORDER = ['new', 'screening', 'interview', 'assessment', 'offer', 'hired'];
+
+interface Applicant {
+  pipeline_stage?: string | null;
+  is_disqualified?: boolean;
+}
+
+interface Stage {
+  id: string;
+  name?: string;
+}
+
+interface Props {
+  applicant?: Applicant;
+  stages: Stage[];
+  onAction?: (action: string) => void;
+  onMoveStage: (stage: string) => void;
+  onEmail?: () => void;
+  onSchedule?: () => void;
+  onComment?: () => void;
+  onDisqualify?: () => void;
+  onStar?: () => void;
+}
 
 export default function CandidateActionToolbar({
   applicant,
@@ -23,13 +47,13 @@ export default function CandidateActionToolbar({
   onComment,
   onDisqualify,
   onStar,
-}) {
+}: Props) {
   const [stageOpen, setStageOpen] = useState(false);
 
   const currentIdx = STAGE_ORDER.indexOf(applicant?.pipeline_stage || 'new');
   const nextStage = STAGE_ORDER[currentIdx + 1];
   const nextStageLabel = nextStage ? nextStage.charAt(0).toUpperCase() + nextStage.slice(1) : null;
-  const currentColor = STAGE_COLORS[applicant?.pipeline_stage] || '#4F46E5';
+  const currentColor = STAGE_COLORS[(applicant?.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#4F46E5';
 
   const iconBtns = [
     { icon: ClipboardCopy, tooltip: 'Copy to clipboard', action: 'copy' },
@@ -49,9 +73,8 @@ export default function CandidateActionToolbar({
         animation: 'dropIn 0.2s cubic-bezier(0.34,1.56,0.64,1) both',
       }}
     >
-      <CandidateMoreMenu
-        applicant={applicant}
-        onAction={(action) => {
+      <ApplicationsMoreMenu
+        onAction={(action: string) => {
           if (action === 'star' && onStar) {
             onStar();
             return;
@@ -69,7 +92,7 @@ export default function CandidateActionToolbar({
       {iconBtns.map(({ icon: Icon, tooltip, action, onClick }) => (
         <button
           key={action}
-          onClick={onClick || (() => onAction(action))}
+          onClick={onClick || (() => onAction?.(action))}
           title={tooltip}
           className="w-10 h-10 rounded-full flex items-center justify-center transition-all group relative"
           style={{ background: '#F9FAFB' }}
@@ -104,7 +127,7 @@ export default function CandidateActionToolbar({
         >
           {nextStageLabel && (
             <button
-              onClick={() => onMoveStage(nextStage)}
+              onClick={() => onMoveStage(nextStage!)}
               className="px-4 py-1.5 text-[13px] font-bold text-white transition-all hover:opacity-90"
               style={{ background: currentColor }}
             >
@@ -131,7 +154,7 @@ export default function CandidateActionToolbar({
               style={{ background: 'white', border: '1px solid #F1F5F9' }}
             >
               {stages.map((s) => {
-                const sn = s.name?.toLowerCase();
+                const sn = s.name?.toLowerCase() ?? '';
                 const isCurrent = sn === (applicant?.pipeline_stage || 'new');
                 return (
                   <button
@@ -141,11 +164,11 @@ export default function CandidateActionToolbar({
                       onMoveStage(sn);
                     }}
                     className="w-full text-left px-4 py-2 text-[12px] font-semibold flex items-center gap-2 hover:bg-gray-50"
-                    style={{ color: STAGE_COLORS[sn] || '#374151' }}
+                    style={{ color: STAGE_COLORS[sn as keyof typeof STAGE_COLORS] ?? '#374151' }}
                   >
                     <span
                       className="w-2 h-2 rounded-full"
-                      style={{ background: STAGE_COLORS[sn] || '#9CA3AF' }}
+                      style={{ background: STAGE_COLORS[sn as keyof typeof STAGE_COLORS] ?? '#9CA3AF' }}
                     />
                     {s.name}
                     {isCurrent && (

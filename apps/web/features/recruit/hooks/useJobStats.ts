@@ -15,5 +15,7 @@ export function useJobStats() {
       return fetchJobStats(tenantId);
     },
     enabled: !!tenantId,
+    staleTime: 30_000,
+    retry: 1,
   });
 }
