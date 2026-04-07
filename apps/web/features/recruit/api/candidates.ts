@@ -5,11 +5,6 @@
 import { apiClient } from './client';
 import type { Candidate, CandidateFilters, CandidateStatus, PaginatedResponse } from '../types';
 
-interface ApiEnvelope<T> {
-  success: boolean;
-  data: T;
-}
-
 export interface ApiCandidateDetail {
   id: string;
   branchId: string;
@@ -59,11 +54,7 @@ export async function fetchCandidateDetail(
   tenantId: string,
   candidateId: string,
 ): Promise<ApiCandidateDetail> {
-  const envelope = await apiClient<ApiEnvelope<ApiCandidateDetail>>(
-    `/recruit/candidates/${candidateId}`,
-    { tenantId },
-  );
-  return envelope.data;
+  return apiClient<ApiCandidateDetail>(`/recruit/candidates/${candidateId}`, { tenantId });
 }
 
 export async function updateCandidateStatus(
@@ -87,6 +78,29 @@ export async function moveCandidateToStage(
   return apiClient<Candidate>(`/recruit/candidates/${candidateId}/stage`, {
     method: 'PATCH',
     body: { stageId },
+    tenantId,
+  });
+}
+
+export interface CreateCandidateInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+  source?: string;
+  notes?: string;
+  title?: string;
+  location?: string;
+  gdprConsentAt: string;
+}
+
+export async function createCandidate(
+  tenantId: string,
+  data: CreateCandidateInput,
+): Promise<ApiCandidateDetail> {
+  return apiClient<ApiCandidateDetail>('/recruit/candidates', {
+    method: 'POST',
+    body: data,
     tenantId,
   });
 }

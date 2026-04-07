@@ -11,6 +11,7 @@ import { useTags } from '../../hooks/useTags';
 import ApplicantsHeader from './ApplicantsHeader';
 import ApplicantsFilterBar, { FilterChip } from './ApplicantsFilterBar';
 import ApplicantsListView from './ApplicantsListView';
+import AddCandidateSheet from './AddCandidateSheet';
 
 // ── Stage labels for filter chips ───────────────────────────────────────────
 
@@ -38,6 +39,8 @@ const SOURCE_LABELS: Record<string, string> = {
 // ── Component ───────────────────────────────────────────────────────────────
 
 export default function ApplicantsPage() {
+  const [addCandidateOpen, setAddCandidateOpen] = useState(false);
+
   // URL state — persists across page refreshes
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''));
@@ -169,7 +172,7 @@ export default function ApplicantsPage() {
   if (applicantsQuery.isLoading) {
     return (
       <div className="space-y-6">
-        <ApplicantsHeader totalCount={0} />
+        <ApplicantsHeader totalCount={0} onAddCandidate={() => setAddCandidateOpen(true)} />
         <div className="flex items-center justify-center py-24 text-[14px] text-gray-400">
           Loading applicants...
         </div>
@@ -180,7 +183,7 @@ export default function ApplicantsPage() {
   if (applicantsQuery.isError) {
     return (
       <div className="space-y-6">
-        <ApplicantsHeader totalCount={0} />
+        <ApplicantsHeader totalCount={0} onAddCandidate={() => setAddCandidateOpen(true)} />
         <div className="flex items-center justify-center py-24 text-[14px] text-red-500">
           Failed to load applicants. Please try again.
         </div>
@@ -190,7 +193,8 @@ export default function ApplicantsPage() {
 
   return (
     <div className="space-y-5">
-      <ApplicantsHeader totalCount={total} />
+      <AddCandidateSheet open={addCandidateOpen} onOpenChange={setAddCandidateOpen} />
+      <ApplicantsHeader totalCount={total} onAddCandidate={() => setAddCandidateOpen(true)} />
 
       <ApplicantsFilterBar
         search={searchInput}
