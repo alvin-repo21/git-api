@@ -20,6 +20,7 @@ export function useApplicants(params: FetchApplicantsParams = {}) {
         jobPostingId: params.jobPostingId,
         tagIds: params.tagIds,
         starred: params.starred,
+        sort: params.sort,
       },
       params.page,
       params.limit,
