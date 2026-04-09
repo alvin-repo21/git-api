@@ -2,49 +2,14 @@
  * Applicants API — cross-job applicant search with filters
  *
  * Calls GET /recruit/applicants (PE-57) and GET /recruit/tags.
+ * All types imported from @payezy/contracts — never duplicate locally.
  */
 
-// These types are not yet in @payezy/contracts — defined locally until added
-export interface TagResponse {
-  id: string;
-  name: string;
-  color: string | null;
-}
-
-export interface ApplicantListItem {
-  id: string;
-  applicationId?: string | null;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone?: string | null;
-  location?: string | null;
-  title?: string | null;
-  education?: string | null;
-  stage?: string | null;
-  source?: string | null;
-  rating?: number | null;
-  is_starred?: boolean;
-  is_disqualified?: boolean;
-  appliedAt?: string | null;
-  jobTitle?: string | null;
-  tags: TagResponse[];
-  // snake_case aliases (backend response shape)
-  first_name?: string | null;
-  last_name?: string | null;
-  current_title?: string | null;
-  pipeline_stage?: string | null;
-  applied_at?: string | null;
-  job_title?: string | null;
-}
-
-export interface ApplicantListResponse {
-  data: ApplicantListItem[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
+import type {
+  ApplicantListItem,
+  ApplicantListResponse,
+  TagResponse,
+} from '@payezy/contracts';
 
 import { apiClient } from './client';
 
@@ -58,6 +23,7 @@ export interface FetchApplicantsParams {
   jobPostingId?: string | undefined;
   tagIds?: string[] | undefined;
   starred?: boolean | undefined;
+  sort?: string | undefined;
   page?: number | undefined;
   limit?: number | undefined;
 }
@@ -76,6 +42,7 @@ export async function fetchApplicants(
   if (params.departmentId) qp.set('departmentId', params.departmentId);
   if (params.jobPostingId) qp.set('jobPostingId', params.jobPostingId);
   if (params.starred) qp.set('starred', 'true');
+  if (params.sort) qp.set('sort', params.sort);
   if (params.tagIds && params.tagIds.length > 0) {
     for (const id of params.tagIds) qp.append('tagIds', id);
   }
@@ -89,3 +56,6 @@ export async function fetchTags(tenantId: string): Promise<TagResponse[]> {
   return apiClient<TagResponse[]>('/recruit/tags', { tenantId });
 }
 
+// ── Re-export contract types for feature code convenience ───────────────────
+
+export type { ApplicantListItem, ApplicantListResponse, TagResponse };

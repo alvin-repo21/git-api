@@ -44,6 +44,13 @@ const STAGE_STYLE: Record<string, { color: string; label: string }> = {
 
 // ── Props ───────────────────────────────────────────────────────────────────
 
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Creation date: Newest first' },
+  { value: 'oldest', label: 'Creation date: Oldest first' },
+  { value: 'name_asc', label: 'Name: A → Z' },
+  { value: 'name_desc', label: 'Name: Z → A' },
+];
+
 interface ApplicantsListViewProps {
   applicants: ApplicantListItem[];
   total: number;
@@ -51,6 +58,8 @@ interface ApplicantsListViewProps {
   totalPages: number;
   onPageChange: (page: number) => void;
   limit: number;
+  sort: string;
+  onSortChange: (value: string) => void;
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -62,6 +71,8 @@ export default function ApplicantsListView({
   totalPages,
   onPageChange,
   limit,
+  sort,
+  onSortChange,
 }: ApplicantsListViewProps) {
   const start = (page - 1) * limit + 1;
   const end = Math.min(page * limit, total);
@@ -76,12 +87,15 @@ export default function ApplicantsListView({
             {total} {total === 1 ? 'Candidate' : 'Candidates'}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[13px] text-gray-500">
-          <span>Creation date: Newest first</span>
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="text-gray-400">
-            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
+        <select
+          value={sort}
+          onChange={(e) => onSortChange(e.target.value)}
+          className="text-[13px] text-gray-500 bg-transparent border-none cursor-pointer focus:outline-none"
+        >
+          {SORT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
       </div>
 
       {/* Column headers */}
@@ -100,7 +114,7 @@ export default function ApplicantsListView({
           No applicants found
         </div>
       ) : (
-        applicants.map((a) => <ApplicantRow key={a.applicationId ?? a.id} applicant={a} />)
+        applicants.map((a) => <ApplicantRow key={a.applicationId} applicant={a} />)
       )}
 
       {/* Pagination footer */}

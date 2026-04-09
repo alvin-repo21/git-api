@@ -49,6 +49,7 @@ export default function ApplicantsPage() {
   const [jobPostingId, setJobPostingId] = useQueryState('job', parseAsString.withDefault(''));
   const [sourceId, setSourceId] = useQueryState('source', parseAsString.withDefault(''));
   const [starred, setStarred] = useQueryState('starred', parseAsString.withDefault(''));
+  const [sort, setSort] = useQueryState('sort', parseAsString.withDefault('newest'));
   const [page, setPage] = useQueryState('page', parseAsInteger.withDefault(1));
 
   // Tags — local state (multi-select, not in URL for simplicity)
@@ -68,6 +69,7 @@ export default function ApplicantsPage() {
     sourceId: sourceId || undefined,
     tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
     starred: starred === 'true' ? true : undefined,
+    sort: sort || undefined,
     page,
     limit: 25,
   });
@@ -79,8 +81,8 @@ export default function ApplicantsPage() {
   // Derived
   const data = applicantsQuery.data;
   const applicants = data?.data ?? [];
-  const total = data?.total ?? 0;
-  const totalPages = data?.totalPages ?? 1;
+  const total = data?.meta?.total ?? 0;
+  const totalPages = data?.meta?.totalPages ?? 1;
 
   const departments = departmentsQuery.data ?? [];
   const jobs = jobsQuery.data?.data ?? [];
@@ -235,6 +237,8 @@ export default function ApplicantsPage() {
         totalPages={totalPages}
         onPageChange={(p) => void setPage(p)}
         limit={25}
+        sort={sort}
+        onSortChange={(v) => { void setSort(v); void setPage(1); }}
       />
     </div>
   );
