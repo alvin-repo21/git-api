@@ -4,9 +4,10 @@ import { UserPlus } from 'lucide-react';
 
 interface ApplicantsHeaderProps {
   totalCount: number;
+  onAddCandidate: () => void;
 }
 
-export default function ApplicantsHeader({ totalCount }: ApplicantsHeaderProps) {
+export default function ApplicantsHeader({ totalCount, onAddCandidate }: ApplicantsHeaderProps) {
   return (
     <div className="flex items-start justify-between">
       <div>
@@ -14,6 +15,7 @@ export default function ApplicantsHeader({ totalCount }: ApplicantsHeaderProps) 
         <p className="text-[14px] text-foreground-muted mt-0.5">Manage your candidate pipeline</p>
       </div>
       <button
+        onClick={onAddCandidate}
         className="flex items-center gap-2 px-5 py-2.5 text-[14px] font-semibold text-white rounded-xl transition-colors"
         style={{ background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
       >

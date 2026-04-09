@@ -11,3 +11,22 @@ export async function fetchApplications(
     { tenantId },
   );
 }
+
+export interface CreateApplicationInput {
+  candidateId: string;
+  jobPostingId: string;
+  status?: string;
+  source?: string;
+  notes?: string;
+}
+
+export async function createApplication(
+  tenantId: string,
+  data: CreateApplicationInput,
+): Promise<Application> {
+  return apiClient<Application>('/recruit/applications', {
+    method: 'POST',
+    body: data,
+    tenantId,
+  });
+}
