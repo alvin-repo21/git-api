@@ -24,6 +24,39 @@ import {
   STAGE_COLORS,
   EVENT_TYPE_LABELS,
 } from './applicantUtils';
+import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
+
+const INTERVIEW_TYPE_LABEL: Record<string, string> = {
+  PHONE: 'Phone Interview',
+  VIDEO: 'Video Interview',
+  IN_PERSON: 'In-Person Interview',
+  TECHNICAL: 'Technical Interview',
+  PANEL: 'Panel Interview',
+};
+
+const INTERVIEW_TYPE_EVENT: Record<string, string> = {
+  PHONE: 'call',
+  VIDEO: 'video_call',
+  IN_PERSON: 'meeting',
+  TECHNICAL: 'assessment',
+  PANEL: 'meeting',
+};
+
+const INTERVIEW_STATUS_MAP: Record<string, string> = {
+  SCHEDULED: 'scheduled',
+  COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
+  NO_SHOW: 'cancelled',
+};
+
+const EMAIL_STATUS_MAP: Record<string, string> = {
+  queued: 'sent',
+  sent: 'sent',
+  delivered: 'delivered',
+  bounced: 'bounced',
+  failed: 'failed',
+  opened: 'opened',
+};
 
 interface Applicant {
   applied_at?: string | null;
@@ -59,17 +92,9 @@ interface Comment {
   profiles?: { full_name?: string };
 }
 
-interface Props {
-  applicant?: Applicant | null;
-  emails?: Email[];
-  events?: Event[];
-  comments?: Comment[];
-}
-
-export default function ApplicationsOverviewSidebar({ applicant, emails, events, comments }: Props) {
+export default function ApplicationsOverviewSidebar({ applicantId }: { applicantId: string }) {
   const [collapsed, setCollapsed] = useState(false);
-
-  if (!applicant) return null;
+  const { data, isLoading } = useApplicantDetail(applicantId);
 
   if (collapsed) {
     return (
@@ -98,14 +123,98 @@ export default function ApplicationsOverviewSidebar({ applicant, emails, events,
     );
   }
 
+  if (isLoading || !data) {
+    return (
+      <div
+        className="shrink-0 overflow-y-auto"
+        style={{ width: 300, borderLeft: '1.5px solid #F1F5F9', background: '#FAFAFA' }}
+      >
+        <div
+          className="flex items-center justify-between px-4 py-3 sticky top-0 z-10"
+          style={{ borderBottom: '1px solid #F1F5F9', background: '#FAFAFA' }}
+        >
+          <span className="text-[10px] font-black text-gray-400 uppercase tracking-wide">
+            Overview
+          </span>
+          <button
+            onClick={() => setCollapsed(true)}
+            className="w-5 h-5 flex items-center justify-center hover:bg-gray-200 rounded-full transition-colors"
+          >
+            <ChevronRight size={12} style={{ color: '#9CA3AF' }} />
+          </button>
+        </div>
+        <div className="p-4 space-y-3">
+          <div className="rounded-[14px] h-40 bg-gray-100 animate-pulse" />
+          <div className="rounded-[14px] h-16 bg-gray-100 animate-pulse" />
+          <div className="rounded-[14px] h-24 bg-gray-100 animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
+  const { candidate, application, timeline, communications, interviews } = data;
+
+  const latestStageChange =
+    timeline.length > 0
+      ? [...timeline].sort(
+          (a: { changedAt: string }, b: { changedAt: string }) =>
+            new Date(b.changedAt).getTime() - new Date(a.changedAt).getTime(),
+        )[0]
+      : null;
+
+  const applicant: Applicant = {
+    applied_at: application.appliedAt,
+    pipeline_stage: application.currentStage?.toLowerCase() ?? null,
+    stage_changed_at: latestStageChange?.changedAt ?? null,
+    source: application.source?.toLowerCase() ?? null,
+    location_city: candidate.locationCity ?? null,
+    right_to_work: candidate.rightToWork === 'CONFIRMED',
+    rating: null,
+  };
+
+  const emails: Email[] = (communications ?? []).map(
+    (c: { id: string; subject: string; status: string; sentAt: string | null; createdAt: string }) => ({
+      id: c.id,
+      subject: c.subject,
+      status: EMAIL_STATUS_MAP[c.status] ?? 'sent',
+      sent_at: c.sentAt ?? c.createdAt,
+    }),
+  );
+
+  const events: Event[] = (interviews ?? []).map(
+    (iv: {
+      id: string;
+      interviewType: string;
+      scheduledAt: string;
+      durationMinutes: number;
+      status: string;
+    }) => {
+      const start = new Date(iv.scheduledAt);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return {
+        id: iv.id,
+        title: INTERVIEW_TYPE_LABEL[iv.interviewType] ?? iv.interviewType,
+        status: INTERVIEW_STATUS_MAP[iv.status] ?? 'scheduled',
+        event_type: INTERVIEW_TYPE_EVENT[iv.interviewType] ?? 'meeting',
+        scheduled_date: start.toISOString().slice(0, 10),
+        start_time: `${pad(start.getHours())}:${pad(start.getMinutes())}`,
+      };
+    },
+  );
+
+  const comments: Comment[] = [];
+
   const appliedDate = applicant.applied_at ? new Date(applicant.applied_at) : null;
   const daysInPipeline = appliedDate
     ? Math.max(0, Math.round((Date.now() - appliedDate.getTime()) / 86400000))
     : null;
-  const stageColor = STAGE_COLORS[(applicant.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#9CA3AF';
+  const stageColor =
+    STAGE_COLORS[(applicant.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#9CA3AF';
   const upcomingEvents = (events || []).filter((e) => e.status === 'scheduled').slice(0, 3);
   const latestComments = (comments || []).slice(-3).reverse();
   const latestEmails = (emails || []).slice(0, 2);
+
+  void EVENT_TYPE_LABELS;
 
   return (
     <div
@@ -142,19 +251,36 @@ export default function ApplicationsOverviewSidebar({ applicant, emails, events,
                   Icon: Calendar,
                   label: 'Applied',
                   value: appliedDate
-                    ? appliedDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+                    ? appliedDate.toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })
                     : '—',
                 },
-                { Icon: Clock, label: 'Days in Pipeline', value: daysInPipeline != null ? `${daysInPipeline}d` : '—' },
+                {
+                  Icon: Clock,
+                  label: 'Days in Pipeline',
+                  value: daysInPipeline != null ? `${daysInPipeline}d` : '—',
+                },
                 {
                   Icon: Briefcase,
                   label: 'Source',
                   value: applicant.source
-                    ? SOURCE_LABELS[applicant.source as keyof typeof SOURCE_LABELS] ?? applicant.source
+                    ? (SOURCE_LABELS[applicant.source as keyof typeof SOURCE_LABELS] ??
+                      applicant.source)
                     : '—',
                 },
-                { Icon: MapPin, label: 'Location', value: applicant.location_city ?? applicant.location ?? '—' },
-                { Icon: CheckCircle, label: 'Right to Work', value: applicant.right_to_work ? 'Confirmed' : 'Not confirmed' },
+                {
+                  Icon: MapPin,
+                  label: 'Location',
+                  value: applicant.location_city ?? applicant.location ?? '—',
+                },
+                {
+                  Icon: CheckCircle,
+                  label: 'Right to Work',
+                  value: applicant.right_to_work ? 'Confirmed' : 'Not confirmed',
+                },
               ] as const
             ).map(({ Icon, label, value }) => (
               <div key={label} className="flex items-center gap-2">

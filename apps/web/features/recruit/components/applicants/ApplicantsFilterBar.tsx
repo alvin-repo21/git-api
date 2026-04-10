@@ -2,13 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Search, Star, SlidersHorizontal, X, Check } from 'lucide-react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@payezy/ui';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
 
 import type { TagResponse } from '../../api/applicants';
 
@@ -102,10 +96,7 @@ export default function ApplicantsFilterBar({
       {/* Search bar */}
       <div className="flex items-center gap-3">
         <div className="relative flex-1">
-          <Search
-            size={18}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-          />
+          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             value={search}
@@ -174,11 +165,7 @@ export default function ApplicantsFilterBar({
         </Select>
 
         {/* Tags multi-select */}
-        <TagsDropdown
-          tags={tags}
-          selectedIds={selectedTagIds}
-          onToggle={onTagToggle}
-        />
+        <TagsDropdown tags={tags} selectedIds={selectedTagIds} onToggle={onTagToggle} />
 
         {/* Source */}
         <Select value={sourceId} onValueChange={onSourceChange}>
@@ -275,9 +262,7 @@ function TagsDropdown({
       {open && (
         <div className="absolute top-full left-0 mt-1 w-52 bg-white rounded-lg shadow-lg border border-gray-200 z-50 py-1 max-h-60 overflow-y-auto">
           {tags.length === 0 ? (
-            <div className="px-3 py-4 text-[13px] text-gray-400 text-center">
-              No tags available
-            </div>
+            <div className="px-3 py-4 text-[13px] text-gray-400 text-center">No tags available</div>
           ) : (
             tags.map((tag) => {
               const selected = selectedIds.includes(tag.id);

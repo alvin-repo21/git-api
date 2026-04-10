@@ -2,20 +2,6 @@ import { ApplicationsDetailHeader } from '@/features/recruit/components/applican
 import { ApplicationsDetailTabsNav } from '@/features/recruit/components/applicants/applicantsDetails/ApplicationsDetailTabsNav';
 import ApplicationsOverviewSidebar from '@/features/recruit/components/applicants/applicantsDetails/ApplicationsOverviewSidebar';
 
-const MOCK_APPLICANT = {
-  id: 'mock-1',
-  first_name: 'Sarah',
-  last_name: 'Johnson',
-  current_title: 'Senior Product Designer',
-  email: 'sarah.johnson@example.com',
-  phone: '+44 7700 900123',
-  location_city: 'London',
-  pipeline_stage: 'interview',
-  source: 'linkedin',
-  rating: 4,
-  applied_at: new Date(Date.now() - 14 * 86400000).toISOString(),
-};
-
 interface Props {
   children: React.ReactNode;
   params: Promise<{ applicantsId: string }>;
@@ -43,12 +29,7 @@ export default async function ApplicantsDetailGroupLayout({ params, children }: 
           </div>
         </div>
 
-        <ApplicationsOverviewSidebar
-          applicant={MOCK_APPLICANT}
-          emails={[]}
-          events={[]}
-          comments={[]}
-        />
+        <ApplicationsOverviewSidebar applicantId={applicantsId} />
       </div>
     </div>
   );

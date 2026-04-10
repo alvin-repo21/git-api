@@ -1,85 +1,22 @@
 'use client';
-import {
-  UserPlus,
-  ArrowRight,
-  Mail,
-  MessageCircle,
-  Calendar,
-  AlertTriangle,
-  CheckCircle,
-} from 'lucide-react';
+
+import { UserPlus, ArrowRight } from 'lucide-react';
+import { useApplicantDetail } from '../../../../hooks/useApplicantDetail';
 
 const EVENT_CONFIGS = {
   applied: { color: '#1D4ED8', bg: '#EFF6FF', Icon: UserPlus },
   stage_change: { color: '#10B981', bg: '#F0FDF4', Icon: ArrowRight },
-  email: { color: '#F59E0B', bg: '#FFFBEB', Icon: Mail },
-  comment: { color: '#8B5CF6', bg: '#F5F3FF', Icon: MessageCircle },
-  event: { color: '#22C55E', bg: '#F0FDF4', Icon: Calendar },
-  disqualified: { color: '#EF4444', bg: '#FEF2F2', Icon: AlertTriangle },
-  hired: { color: '#22C55E', bg: '#F0FDF4', Icon: CheckCircle },
 } as const;
 
 type EventType = keyof typeof EVENT_CONFIGS;
 
 interface TimelineItem {
+  id: string;
   type: EventType;
   date: string;
   title: string;
-  desc?: string;
-  badge?: string;
-  badgeColor?: { bg: string; color: string };
+  desc?: string | undefined;
 }
-
-const DUMMY_TIMELINE: TimelineItem[] = [
-  {
-    type: 'applied',
-    date: '2026-03-08T11:00:00Z',
-    title: 'Applied for Senior Frontend Engineer',
-    desc: 'via LinkedIn',
-  },
-  {
-    type: 'email',
-    date: '2026-03-09T10:30:00Z',
-    title: 'Email sent: Application received — next steps',
-    desc: 'Sent by team member',
-    badge: 'Opened (2 times)',
-    badgeColor: { bg: '#DCFCE7', color: '#15803D' },
-  },
-  {
-    type: 'stage_change',
-    date: '2026-03-10T14:00:00Z',
-    title: 'Moved to Screening',
-    desc: 'Stage updated by recruiter',
-  },
-  {
-    type: 'event',
-    date: '2026-03-12T09:00:00Z',
-    title: 'Video call scheduled: Initial Screening',
-    desc: 'Thu 12 Mar at 09:00',
-    badge: 'Completed',
-    badgeColor: { bg: '#DCFCE7', color: '#15803D' },
-  },
-  {
-    type: 'comment',
-    date: '2026-03-12T11:15:00Z',
-    title: 'Comment added',
-    desc: 'Alex Johnson: "Strong communication skills, good technical background. Worth progressing to panel interview."',
-  },
-  {
-    type: 'stage_change',
-    date: '2026-03-14T10:00:00Z',
-    title: 'Moved to Panel Interview',
-    desc: 'Stage updated by recruiter',
-  },
-  {
-    type: 'event',
-    date: '2026-03-18T13:00:00Z',
-    title: 'Video call scheduled: Panel Interview',
-    desc: 'Wed 18 Mar at 13:00',
-    badge: 'Scheduled',
-    badgeColor: { bg: '#EFF6FF', color: '#1D4ED8' },
-  },
-];
 
 function relativeTime(date: string) {
   const diff = Date.now() - new Date(date).getTime();
@@ -91,23 +28,74 @@ function relativeTime(date: string) {
   return `${months}mo ago`;
 }
 
-export function ApplicationsTimeline({ applicantId: _applicantId }: { applicantId: string }) {
+export function ApplicationsTimeline({ applicantId }: { applicantId: string }) {
+  const { data, isLoading, isError } = useApplicantDetail(applicantId);
+
+  if (isLoading) {
+    return (
+      <div className="p-6 space-y-5">
+        {[1, 2, 3].map((n) => (
+          <div key={n} className="flex items-start gap-4">
+            <div className="w-10 h-10 rounded-full bg-gray-200 animate-pulse shrink-0" />
+            <div className="flex-1 space-y-2 pt-1">
+              <div className="h-4 w-56 bg-gray-200 rounded animate-pulse" />
+              <div className="h-3 w-32 bg-gray-100 rounded animate-pulse" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return <div className="p-6 text-[13px] text-red-500">Failed to load timeline.</div>;
+  }
+
+  const { application, timeline } = data;
+
+  const items: TimelineItem[] = [];
+
+  if (application.appliedAt) {
+    items.push({
+      id: 'applied',
+      type: 'applied',
+      date: application.appliedAt,
+      title: `Applied for ${application.jobTitle}`,
+      desc: application.source ? `via ${application.source.toLowerCase().replace('_', ' ')}` : undefined,
+    });
+  }
+
+  for (const entry of timeline) {
+    items.push({
+      id: entry.id,
+      type: 'stage_change',
+      date: entry.changedAt,
+      title: `Moved to ${entry.toStage.charAt(0).toUpperCase()}${entry.toStage.slice(1).toLowerCase()}`,
+      desc: entry.notes ?? undefined,
+    });
+  }
+
+  items.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+  if (items.length === 0) {
+    return (
+      <div className="p-6 text-[13px] text-gray-400 text-center py-12">No timeline events yet.</div>
+    );
+  }
+
   return (
     <div className="p-6">
       <div className="relative">
         <div className="absolute left-5 top-0 bottom-0 w-px" style={{ background: '#E5E7EB' }} />
         <div className="space-y-5">
-          {DUMMY_TIMELINE.map((item, i) => {
-            const cfg = EVENT_CONFIGS[item.type] ?? EVENT_CONFIGS.applied;
+          {items.map((item, i) => {
+            const cfg = EVENT_CONFIGS[item.type];
             const Icon = cfg.Icon;
             return (
               <div
-                key={i}
+                key={item.id}
                 className="flex items-start gap-4 relative"
-                style={{
-                  animation: `pipelineFadeUp 0.3s ease both`,
-                  animationDelay: `${i * 30}ms`,
-                }}
+                style={{ animation: `pipelineFadeUp 0.3s ease both`, animationDelay: `${i * 30}ms` }}
               >
                 <div
                   className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 z-10"
@@ -129,14 +117,6 @@ export function ApplicationsTimeline({ applicantId: _applicantId }: { applicantI
                       {item.desc}
                     </div>
                   )}
-                  {item.badge && item.badgeColor && (
-                    <span
-                      className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full mt-1"
-                      style={{ background: item.badgeColor.bg, color: item.badgeColor.color }}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
                 </div>
               </div>
             );
@@ -146,4 +126,3 @@ export function ApplicationsTimeline({ applicantId: _applicantId }: { applicantI
     </div>
   );
 }
-

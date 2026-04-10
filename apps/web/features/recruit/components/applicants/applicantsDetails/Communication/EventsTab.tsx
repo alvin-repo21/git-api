@@ -30,42 +30,8 @@ interface Event {
   attendees?: Attendee[];
 }
 
-const DUMMY_EVENTS: Event[] = [
-  {
-    id: 'event-1',
-    event_type: 'video_call',
-    title: 'Initial Screening',
-    status: 'completed',
-    scheduled_date: '2026-03-12',
-    start_time: '09:00',
-    end_time: '09:30',
-    location: 'https://meet.google.com/abc-defg-hij',
-    description: 'Brief introductory call to discuss the role and candidate background.',
-    attendees: [
-      { name: 'Alex Johnson', role: 'Recruiter' },
-      { name: 'Sarah Mitchell', role: 'Candidate' },
-    ],
-  },
-  {
-    id: 'event-2',
-    event_type: 'video_call',
-    title: 'Panel Interview',
-    status: 'scheduled',
-    scheduled_date: '2026-03-18',
-    start_time: '13:00',
-    end_time: '14:00',
-    location: 'https://meet.google.com/xyz-uvwx-yzab',
-    description: 'Technical and cultural fit panel interview with the engineering team.',
-    attendees: [
-      { name: 'Alex Johnson', role: 'Recruiter' },
-      { name: 'Maria Chen', role: 'Engineering Lead' },
-      { name: 'Tom Barrett', role: 'Senior Engineer' },
-      { name: 'Sarah Mitchell', role: 'Candidate' },
-    ],
-  },
-];
-
 interface Props {
+  events: Event[];
   onSchedule: () => void;
 }
 
@@ -155,82 +121,24 @@ function EventCard({ event }: { event: Event }) {
   );
 }
 
-export function EventsTab({ onSchedule }: Props) {
-  const events = DUMMY_EVENTS;
+export function EventsTab({ events, onSchedule }: Props) {
   if (events.length === 0) {
     return (
-      <div
-        className="rounded-modal overflow-hidden"
-        style={{
-          border: '1.5px solid #DCFCE7',
-          background: 'linear-gradient(160deg,#F8FFFE 0%,#F0FDF4 100%)',
-        }}
-      >
-        {/* Ghost skeleton rows */}
-        <div className="px-5 pt-5 space-y-2.5 pointer-events-none select-none" aria-hidden="true">
-          {[{ w: '45%' }, { w: '60%' }, { w: '38%' }].map((r, i) => (
-            <div
-              key={i}
-              className="flex items-start gap-3 p-3 rounded-[12px]"
-              style={{
-                background: 'rgba(255,255,255,0.75)',
-                border: '1px solid #BBF7D0',
-                opacity: 1 - i * 0.22,
-              }}
-            >
-              <div
-                className="w-9 h-9 rounded-xl shrink-0"
-                style={{ background: 'linear-gradient(135deg,#A7F3D0,#6EE7B7)' }}
-              />
-              <div className="flex-1 space-y-1.5 pt-0.5">
-                <div className="h-2.5 rounded-full" style={{ width: r.w, background: '#A7F3D0' }} />
-                <div className="flex gap-3">
-                  <div className="h-2 rounded-full w-16" style={{ background: '#BBF7D0' }} />
-                  <div className="h-2 rounded-full w-12" style={{ background: '#BBF7D0' }} />
-                </div>
-              </div>
-              <div className="w-16 h-5 rounded-full shrink-0" style={{ background: '#BBF7D0' }} />
-            </div>
-          ))}
+      <div className="flex flex-col items-center justify-center py-12 text-center px-6">
+        <div className="w-16 h-16 rounded-3xl flex items-center justify-center mb-3 bg-green-100">
+          <Phone size={28} style={{ color: '#059669' }} />
         </div>
-        <div className="flex flex-col items-center justify-center py-7 text-center px-6">
-          <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 shadow-sm"
-            style={{
-              background: 'linear-gradient(135deg,#059669,#10B981)',
-              boxShadow: '0 4px 14px rgba(16,185,129,0.35)',
-            }}
-          >
-            <Phone size={20} style={{ color: '#fff' }} />
-          </div>
-          <div className="text-[15px] font-black text-gray-800 mb-1">No events scheduled</div>
-          <div className="text-[13px] text-gray-400 mb-5 max-w-xs">
-            Schedule a call, video interview, or meeting with this candidate to move them forward.
-          </div>
-          <button
-            onClick={onSchedule}
-            className="px-5 py-2 rounded-full text-[13px] font-bold text-white shadow-sm transition-all hover:opacity-90"
-            style={{ background: 'linear-gradient(135deg,#059669,#10B981)' }}
-          >
-            Schedule event
-          </button>
+        <div className="text-[15px] font-bold text-gray-700 mb-1">No events scheduled</div>
+        <div className="text-[13px] text-gray-400 mb-5 max-w-xs">
+          Schedule a call, video interview, or meeting with this candidate to move them forward.
         </div>
-        <div className="flex flex-col items-center justify-center py-7 text-center px-6">
-          <div className="w-16 h-16 rounded-3xl flex items-center justify-center mb-4 bg-green-50">
-            <Phone size={28} style={{ color: '#069a6c' }} />
-          </div>
-          <div className="text-[15px] font-bold text-gray-700 mb-1">No events scheduled</div>
-          <div className="text-[13px] text-gray-400 mb-5 max-w-xs">
-            Schedule a call, video interview, or meeting with this candidate to move them forward.
-          </div>
-          <button
-            onClick={onSchedule}
-            className="px-5 py-2 rounded-full text-[13px] font-bold text-white shadow-sm transition-all hover:opacity-90"
-            style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
-          >
-            Schedule event
-          </button>
-        </div>
+        <button
+          onClick={onSchedule}
+          className="px-5 py-2 rounded-full text-[13px] font-bold text-white shadow-sm transition-all hover:opacity-90"
+          style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
+        >
+          Schedule event
+        </button>
       </div>
     );
   }

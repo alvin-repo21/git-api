@@ -6,6 +6,7 @@
  */
 
 import type {
+  ApplicantDetailResponse,
   ApplicantListItem,
   ApplicantListResponse,
   TagResponse,
@@ -48,6 +49,15 @@ export async function fetchApplicants(
   }
 
   return apiClient<ApplicantListResponse>(`/recruit/applicants?${qp.toString()}`, { tenantId });
+}
+
+// ── Fetch Applicant Detail ──────────────────────────────────────────────────
+
+export async function fetchApplicantDetail(
+  tenantId: string,
+  applicantId: string,
+): Promise<ApplicantDetailResponse> {
+  return apiClient<ApplicantDetailResponse>(`/recruit/applicants/${applicantId}`, { tenantId });
 }
 
 // ── Fetch Tags ──────────────────────────────────────────────────────────────
