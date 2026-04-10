@@ -1,5 +1,16 @@
 import { useState, useEffect } from 'react';
-import { X, Video, Phone, Users, Briefcase, ClipboardList, Bell, MapPin, Calendar, Clock } from 'lucide-react';
+import {
+  X,
+  Video,
+  Phone,
+  Users,
+  Briefcase,
+  ClipboardList,
+  Bell,
+  MapPin,
+  Calendar,
+  Clock,
+} from 'lucide-react';
 import { nameToColor } from './applicantUtils';
 
 const EVENT_TYPES = [
@@ -68,10 +79,14 @@ export default function ScheduleEventPanel({ open, onClose, applicant, onEventAd
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/20" onClick={onClose} />
+      <div className="fixed inset-0 z-40 h-full bg-black/20" onClick={onClose} />
       <div
-        className="fixed right-0 top-0 bottom-0 z-50 flex flex-col shadow-2xl"
-        style={{ width: 420, background: 'white', animation: 'slideInRight 0.3s cubic-bezier(0.16,1,0.3,1)' }}
+        className="fixed right-0 top-0 bottom-0 z-50 flex flex-col h-full shadow-2xl"
+        style={{
+          width: 420,
+          background: 'white',
+          animation: 'slideInRight 0.3s cubic-bezier(0.16,1,0.3,1)',
+        }}
       >
         <div
           className="flex items-center justify-between px-5 py-4 shrink-0"
@@ -177,7 +192,11 @@ export default function ScheduleEventPanel({ open, onClose, applicant, onEventAd
               <input
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder={eventType === 'video_call' ? 'https://meet.google.com/…' : 'Office address or room'}
+                placeholder={
+                  eventType === 'video_call'
+                    ? 'https://meet.google.com/…'
+                    : 'Office address or room'
+                }
                 className="w-full px-3 py-2.5 rounded-[10px] text-[13px] outline-none focus:border-blue-400 transition-all"
                 style={{ border: '1.5px solid #E5E7EB', fontFamily: 'inherit', color: '#111827' }}
               />
@@ -212,7 +231,12 @@ export default function ScheduleEventPanel({ open, onClose, applicant, onEventAd
                       className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[8px] font-black shrink-0"
                       style={{ background: `linear-gradient(135deg,${g1},${g2})` }}
                     >
-                      {p.full_name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
+                      {p.full_name
+                        .split(' ')
+                        .slice(0, 2)
+                        .map((w) => w[0])
+                        .join('')
+                        .toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-[12px] font-semibold text-gray-800">{p.full_name}</div>

@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import CandidateActionToolbar from './ApplicationsActionToolbar';
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
+import EmailComposePanel from './EmailComposePanel';
 import ScheduleEventPanel from './ScheduleEventPanel';
 
 interface Props {
@@ -62,11 +63,18 @@ function getBannerGradient(name = '') {
 function ApplicantsDetailHeaderContent() {
   const router = useRouter();
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
   const fullName = `${MOCK_APPLICANT.first_name} ${MOCK_APPLICANT.last_name}`;
   const bannerGradient = getBannerGradient(fullName);
 
   return (
     <>
+      <EmailComposePanel
+        open={emailOpen}
+        onClose={() => setEmailOpen(false)}
+        applicant={MOCK_APPLICANT}
+        job={MOCK_JOB}
+      />
       <ScheduleEventPanel
         open={scheduleOpen}
         onClose={() => setScheduleOpen(false)}
@@ -110,7 +118,7 @@ function ApplicantsDetailHeaderContent() {
               onAction={() => {}}
               onMoveStage={() => {}}
               onDisqualify={() => {}}
-              onEmail={() => {}}
+              onEmail={() => setEmailOpen(true)}
               onSchedule={() => setScheduleOpen(true)}
               onComment={() => {}}
               onStar={() => {}}
