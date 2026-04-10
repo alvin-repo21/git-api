@@ -53,7 +53,8 @@ export default function CandidateActionToolbar({
   const currentIdx = STAGE_ORDER.indexOf(applicant?.pipeline_stage || 'new');
   const nextStage = STAGE_ORDER[currentIdx + 1];
   const nextStageLabel = nextStage ? nextStage.charAt(0).toUpperCase() + nextStage.slice(1) : null;
-  const currentColor = STAGE_COLORS[(applicant?.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#4F46E5';
+  const currentColor =
+    STAGE_COLORS[(applicant?.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#4F46E5';
 
   const iconBtns = [
     { icon: ClipboardCopy, tooltip: 'Copy to clipboard', action: 'copy' },
@@ -168,7 +169,9 @@ export default function CandidateActionToolbar({
                   >
                     <span
                       className="w-2 h-2 rounded-full"
-                      style={{ background: STAGE_COLORS[sn as keyof typeof STAGE_COLORS] ?? '#9CA3AF' }}
+                      style={{
+                        background: STAGE_COLORS[sn as keyof typeof STAGE_COLORS] ?? '#9CA3AF',
+                      }}
                     />
                     {s.name}
                     {isCurrent && (

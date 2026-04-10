@@ -2,10 +2,11 @@
 
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 import CandidateActionToolbar from './ApplicationsActionToolbar';
-
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
+import ScheduleEventPanel from './ScheduleEventPanel';
 
 interface Props {
   candidateId: string;
@@ -60,11 +61,18 @@ function getBannerGradient(name = '') {
 
 function ApplicantsDetailHeaderContent() {
   const router = useRouter();
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const fullName = `${MOCK_APPLICANT.first_name} ${MOCK_APPLICANT.last_name}`;
   const bannerGradient = getBannerGradient(fullName);
 
   return (
     <>
+      <ScheduleEventPanel
+        open={scheduleOpen}
+        onClose={() => setScheduleOpen(false)}
+        applicant={MOCK_APPLICANT}
+        onEventAdded={() => {}}
+      />
       <div className="max-w-360 mb-2 -mt-2">
         <button
           onClick={() => router.push('/recruit/applicants')}
@@ -103,7 +111,7 @@ function ApplicantsDetailHeaderContent() {
               onMoveStage={() => {}}
               onDisqualify={() => {}}
               onEmail={() => {}}
-              onSchedule={() => {}}
+              onSchedule={() => setScheduleOpen(true)}
               onComment={() => {}}
               onStar={() => {}}
             />
