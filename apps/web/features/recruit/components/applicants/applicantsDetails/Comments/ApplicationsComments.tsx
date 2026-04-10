@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Send, AtSign, Paperclip } from 'lucide-react';
+import { Send, AtSign, Paperclip, MessageSquare } from 'lucide-react';
 import { nameToColor, relativeTime } from '../Communication/applicantUtils';
 
 interface Comment {
@@ -18,42 +18,8 @@ const DUMMY_PROFILES = [
   { id: 'u-3', full_name: 'Tom Barrett', role: 'senior_engineer' },
 ];
 
-const INITIAL_COMMENTS: Comment[] = [
-  {
-    id: 'c-1',
-    author_id: 'u-1',
-    content:
-      'Strong communicator with solid technical foundations. Demonstrated good problem-solving instincts during the screening. Recommend progressing.',
-    created_at: '2026-03-12T09:45:00Z',
-    profiles: { full_name: 'Alex Johnson', role: 'recruiter' },
-  },
-  {
-    id: 'c-2',
-    author_id: 'u-1',
-    content:
-      '@Maria Chen — can you take the lead on the panel interview? I think she would be a great fit for your team.',
-    created_at: '2026-03-12T09:47:00Z',
-    profiles: { full_name: 'Alex Johnson', role: 'recruiter' },
-  },
-  {
-    id: 'c-3',
-    author_id: 'u-2',
-    content:
-      'Absolutely. I reviewed her portfolio — the architecture decisions look very mature. Happy to lead the technical portion.',
-    created_at: '2026-03-13T11:20:00Z',
-    profiles: { full_name: 'Maria Chen', role: 'engineering_lead' },
-  },
-  {
-    id: 'c-4',
-    author_id: 'u-3',
-    content: 'Agreed, her open-source work is impressive too. Looking forward to the panel.',
-    created_at: '2026-03-13T11:35:00Z',
-    profiles: { full_name: 'Tom Barrett', role: 'senior_engineer' },
-  },
-];
-
 export function ApplicationsComments({ applicantId: _applicantId }: { applicantId: string }) {
-  const [comments, setComments] = useState<Comment[]>(INITIAL_COMMENTS);
+  const [comments, setComments] = useState<Comment[]>([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [mentionOpen, setMentionOpen] = useState(false);
@@ -116,6 +82,20 @@ export function ApplicationsComments({ applicantId: _applicantId }: { applicantI
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        {comments.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div
+              className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3"
+              style={{ background: '#F3F4F6' }}
+            >
+              <MessageSquare size={24} style={{ color: '#9CA3AF' }} />
+            </div>
+            <div className="text-[14px] font-bold text-gray-700 mb-1">No comments yet</div>
+            <div className="text-[12px] text-gray-400 max-w-xs">
+              Leave an internal note for your hiring team. Use @ to mention teammates.
+            </div>
+          </div>
+        )}
         {comments.map((c, i) => {
           const authorName = c.profiles?.full_name || 'Team Member';
           const [g1 = '#818CF8', g2 = '#60A5FA'] = nameToColor(authorName) ?? [];
