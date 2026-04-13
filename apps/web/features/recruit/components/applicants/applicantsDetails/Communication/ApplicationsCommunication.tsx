@@ -57,10 +57,7 @@ export function ApplicationsCommunication({ applicantId }: { applicantId: string
     body: '',
   }));
 
-  const events = (data?.interviews ?? []).map((iv: {
-    id: string; interviewType: string; scheduledAt: string; durationMinutes: number;
-    status: string; meetingUrl?: string; location?: string; notes?: string;
-  }) => {
+  const events = (data?.interviews ?? []).map((iv) => {
     const start = new Date(iv.scheduledAt);
     const end = new Date(start.getTime() + iv.durationMinutes * 60000);
     const pad = (n: number) => String(n).padStart(2, '0');
