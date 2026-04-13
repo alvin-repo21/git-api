@@ -59,7 +59,7 @@ export function ApplicationsCommunication({ applicantId }: { applicantId: string
 
   const events = (data?.interviews ?? []).map((iv: {
     id: string; interviewType: string; scheduledAt: string; durationMinutes: number;
-    status: string; meetingUrl?: string; location?: string; notes?: string;
+    status: string; meetingUrl?: string | undefined; location?: string | undefined; notes?: string | undefined;
   }) => {
     const start = new Date(iv.scheduledAt);
     const end = new Date(start.getTime() + iv.durationMinutes * 60000);

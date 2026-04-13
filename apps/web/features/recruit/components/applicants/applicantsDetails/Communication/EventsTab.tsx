@@ -25,9 +25,9 @@ interface Event {
   scheduled_date: string;
   start_time: string;
   end_time: string;
-  location?: string;
-  description?: string;
-  attendees?: Attendee[];
+  location?: string | undefined;
+  description?: string | undefined;
+  attendees?: Attendee[] | undefined;
 }
 
 interface Props {
