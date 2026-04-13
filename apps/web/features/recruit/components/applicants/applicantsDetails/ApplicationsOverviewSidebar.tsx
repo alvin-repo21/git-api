@@ -164,10 +164,10 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
 
   const applicant: Applicant = {
     applied_at: application.appliedAt,
-    pipeline_stage: application.currentStage?.toLowerCase() ?? null,
+    pipeline_stage: application.status?.toLowerCase() ?? null,
     stage_changed_at: latestStageChange?.changedAt ?? null,
     source: application.source?.toLowerCase() ?? null,
-    location_city: candidate.locationCity ?? null,
+    location_city: candidate.location ?? null,
     right_to_work: candidate.rightToWork === 'CONFIRMED',
     rating: null,
   };
