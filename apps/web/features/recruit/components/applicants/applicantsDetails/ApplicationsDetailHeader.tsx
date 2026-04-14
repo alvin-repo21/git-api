@@ -83,7 +83,11 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
     : null;
 
   const job = data
-    ? { id: data.application.jobPostingId, title: data.application.jobTitle ?? '' }
+    ? {
+        id: data.application.jobPostingId,
+        title: data.application.jobTitle ?? '',
+        applicationId: data.application.id,
+      }
     : null;
 
   const tags = data?.candidate.tags?.map((t: { name: string }) => t.name) ?? [];

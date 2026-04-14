@@ -1,87 +1,83 @@
+'use client';
+
 import { useState, useRef } from 'react';
-import { X, ChevronDown, Send, Eye, Info } from 'lucide-react';
+import { X, ChevronDown, Send, Eye, Info, Loader2 } from 'lucide-react';
+import { useEmailTemplates, useSendEmail } from '@/features/recruit/hooks/useCommunications';
+import type { EmailTemplate } from '@/features/recruit/api/communications';
 
 const MERGE_FIELDS = [
-  'CANDIDATE_FIRST_NAME',
-  'CANDIDATE_LAST_NAME',
-  'CANDIDATE_EMAIL',
-  'JOB_TITLE',
-  'COMPANY_NAME',
-  'HIRING_MANAGER_NAME',
-  'INTERVIEW_DATE',
-  'INTERVIEW_TIME',
+  'candidate_name',
+  'first_name',
+  'last_name',
+  'job_title',
 ];
 
-const DUMMY_TEMPLATES = {
-  Application: [
-    {
-      id: 'tpl-1',
-      name: 'Application Received',
-      subject: 'We received your application — {JOB_TITLE}',
-      body: 'Hi {CANDIDATE_FIRST_NAME},\n\nThank you for applying for the {JOB_TITLE} role at {COMPANY_NAME}. We have received your application and our team will be in touch shortly.\n\nBest regards,\n{HIRING_MANAGER_NAME}',
-    },
-    {
-      id: 'tpl-2',
-      name: 'Application Unsuccessful',
-      subject: 'Your application for {JOB_TITLE}',
-      body: 'Hi {CANDIDATE_FIRST_NAME},\n\nThank you for taking the time to apply for the {JOB_TITLE} position at {COMPANY_NAME}. After careful consideration, we have decided to move forward with other candidates.\n\nWe wish you the best in your job search.\n\nBest regards,\n{HIRING_MANAGER_NAME}',
-    },
-  ],
-  Interview: [
-    {
-      id: 'tpl-3',
-      name: 'Interview Invitation',
-      subject: 'Interview invitation — {JOB_TITLE}',
-      body: 'Hi {CANDIDATE_FIRST_NAME},\n\nWe would love to invite you to interview for the {JOB_TITLE} role at {COMPANY_NAME}.\n\nDate: {INTERVIEW_DATE}\nTime: {INTERVIEW_TIME}\n\nPlease confirm your availability by replying to this email.\n\nBest regards,\n{HIRING_MANAGER_NAME}',
-    },
-    {
-      id: 'tpl-4',
-      name: 'Interview Confirmation',
-      subject: 'Interview confirmed — {JOB_TITLE} on {INTERVIEW_DATE}',
-      body: 'Hi {CANDIDATE_FIRST_NAME},\n\nThis is a confirmation of your interview for the {JOB_TITLE} position at {COMPANY_NAME}.\n\nDate: {INTERVIEW_DATE}\nTime: {INTERVIEW_TIME}\n\nWe look forward to speaking with you.\n\nBest regards,\n{HIRING_MANAGER_NAME}',
-    },
-  ],
-};
-
-function resolveMergeFields(text, applicant, job) {
-  if (!text) return '';
-  return text
-    .replace(/\{CANDIDATE_FIRST_NAME\}/g, applicant?.first_name || '')
-    .replace(/\{CANDIDATE_LAST_NAME\}/g, applicant?.last_name || '')
-    .replace(/\{CANDIDATE_EMAIL\}/g, applicant?.email || '')
-    .replace(/\{JOB_TITLE\}/g, job?.title || '')
-    .replace(/\{COMPANY_NAME\}/g, 'PayEzy')
-    .replace(/\{HIRING_MANAGER_NAME\}/g, 'Hiring Manager')
-    .replace(/\{INTERVIEW_DATE\}/g, '')
-    .replace(/\{INTERVIEW_TIME\}/g, '');
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  applicant: {
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+    id?: string;
+  } | null;
+  job: {
+    title?: string;
+    applicationId?: string;
+  } | null;
 }
 
-export default function EmailComposePanel({ open, onClose, applicant, job }) {
-  const [selectedTemplate, setSelectedTemplate] = useState(null);
+function resolveMergeFieldsForPreview(
+  text: string,
+  applicant: Props['applicant'],
+  job: Props['job'],
+): string {
+  if (!text) return '';
+  return text
+    .replace(/\{candidate_name\}/g, `${applicant?.first_name ?? ''} ${applicant?.last_name ?? ''}`.trim())
+    .replace(/\{first_name\}/g, applicant?.first_name ?? '')
+    .replace(/\{last_name\}/g, applicant?.last_name ?? '')
+    .replace(/\{job_title\}/g, job?.title ?? '');
+}
+
+export default function EmailComposePanel({ open, onClose, applicant, job }: Props) {
+  const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [visibility, setVisibility] = useState('team');
   const [preview, setPreview] = useState(false);
-  const bodyRef = useRef(null);
+  const [sendSuccess, setSendSuccess] = useState(false);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
-  function applyTemplate(tpl) {
+  const { data: templates = [], isLoading: templatesLoading } = useEmailTemplates();
+  const sendEmail = useSendEmail(applicant?.id ?? '');
+
+  function applyTemplate(tpl: EmailTemplate) {
     setSelectedTemplate(tpl);
-    setSubject(tpl.subject || '');
-    setBody(tpl.body || '');
+    setSubject(tpl.subject);
+    setBody(tpl.body);
     setTemplateOpen(false);
   }
 
-  function insertMergeField(field) {
+  function clearTemplate() {
+    setSelectedTemplate(null);
+    setSubject('');
+    setBody('');
+    setTemplateOpen(false);
+  }
+
+  function insertMergeField(field: string) {
     const insertion = `{${field}}`;
     if (bodyRef.current) {
       const start = bodyRef.current.selectionStart;
       const end = bodyRef.current.selectionEnd;
       setBody(body.slice(0, start) + insertion + body.slice(end));
       setTimeout(() => {
-        bodyRef.current.selectionStart = start + insertion.length;
-        bodyRef.current.selectionEnd = start + insertion.length;
-        bodyRef.current.focus();
+        if (bodyRef.current) {
+          bodyRef.current.selectionStart = start + insertion.length;
+          bodyRef.current.selectionEnd = start + insertion.length;
+          bodyRef.current.focus();
+        }
       }, 0);
     } else {
       setBody((b) => b + insertion);
@@ -89,17 +85,39 @@ export default function EmailComposePanel({ open, onClose, applicant, job }) {
   }
 
   function handleSend() {
-    if (!subject.trim() || !body.trim()) return;
-    setSubject('');
-    setBody('');
-    setSelectedTemplate(null);
-    onClose();
+    const applicationId = job?.applicationId;
+    if (!applicationId) return;
+
+    // Wrap plain text body in basic HTML
+    const htmlBody = body.includes('<') ? body : `<p>${body.replace(/\n/g, '</p><p>')}</p>`;
+
+    sendEmail.mutate(
+      {
+        applicationId,
+        ...(selectedTemplate ? { templateId: selectedTemplate.id } : {}),
+        subject: subject || undefined,
+        body: htmlBody || undefined,
+      },
+      {
+        onSuccess: () => {
+          setSendSuccess(true);
+          setTimeout(() => {
+            setSendSuccess(false);
+            setSubject('');
+            setBody('');
+            setSelectedTemplate(null);
+            onClose();
+          }, 1500);
+        },
+      },
+    );
   }
 
   if (!open) return null;
 
-  const resolvedSubject = resolveMergeFields(subject, applicant, job);
-  const resolvedBody = resolveMergeFields(body, applicant, job);
+  const resolvedSubject = resolveMergeFieldsForPreview(subject, applicant, job);
+  const resolvedBody = resolveMergeFieldsForPreview(body, applicant, job);
+  const canSend = (subject.trim() || selectedTemplate) && (body.trim() || selectedTemplate) && job?.applicationId;
 
   return (
     <>
@@ -160,7 +178,11 @@ export default function EmailComposePanel({ open, onClose, applicant, job }) {
                   color: selectedTemplate ? '#111827' : '#9CA3AF',
                 }}
               >
-                {selectedTemplate ? selectedTemplate.name : 'Select a template (optional)'}
+                {templatesLoading
+                  ? 'Loading templates...'
+                  : selectedTemplate
+                    ? selectedTemplate.name
+                    : 'Select a template (optional)'}
                 <ChevronDown size={14} style={{ color: '#9CA3AF' }} />
               </button>
               {templateOpen && (
@@ -171,51 +193,32 @@ export default function EmailComposePanel({ open, onClose, applicant, job }) {
                     style={{ background: 'white', border: '1px solid #F1F5F9' }}
                   >
                     <button
-                      onClick={() => {
-                        setSelectedTemplate(null);
-                        setSubject('');
-                        setBody('');
-                        setTemplateOpen(false);
-                      }}
+                      onClick={clearTemplate}
                       className="w-full text-left px-4 py-2.5 text-[12px] text-gray-400 hover:bg-gray-50 border-b"
                       style={{ borderColor: '#F3F4F6' }}
                     >
                       No template — write from scratch
                     </button>
-                    {Object.entries(DUMMY_TEMPLATES).map(([cat, tpls]) => (
-                      <div key={cat}>
-                        <div
-                          className="px-4 py-1.5 text-[10px] font-black text-gray-400 uppercase tracking-wide"
-                          style={{ background: '#FAFAFA' }}
-                        >
-                          {cat}
+                    {templates.map((t) => (
+                      <button
+                        key={t.id}
+                        onClick={() => applyTemplate(t)}
+                        className="w-full text-left px-4 py-2.5 hover:bg-gray-50 flex items-center justify-between"
+                      >
+                        <div>
+                          <div className="text-[13px] font-semibold text-gray-800">{t.name}</div>
+                          <div className="text-[11px] text-gray-400 truncate">{t.subject}</div>
                         </div>
-                        {tpls.map((t) => (
-                          <button
-                            key={t.id}
-                            onClick={() => applyTemplate(t)}
-                            className="w-full text-left px-4 py-2.5 hover:bg-gray-50 flex items-center justify-between"
-                          >
-                            <div>
-                              <div className="text-[13px] font-semibold text-gray-800">
-                                {t.name}
-                              </div>
-                              {t.subject && (
-                                <div className="text-[11px] text-gray-400 truncate">
-                                  {t.subject}
-                                </div>
-                              )}
-                            </div>
-                            {selectedTemplate?.id === t.id && (
-                              <div
-                                className="w-2 h-2 rounded-full"
-                                style={{ background: '#22C55E' }}
-                              />
-                            )}
-                          </button>
-                        ))}
-                      </div>
+                        {selectedTemplate?.id === t.id && (
+                          <div className="w-2 h-2 rounded-full" style={{ background: '#22C55E' }} />
+                        )}
+                      </button>
                     ))}
+                    {templates.length === 0 && !templatesLoading && (
+                      <div className="px-4 py-3 text-[12px] text-gray-400">
+                        No templates configured
+                      </div>
+                    )}
                   </div>
                 </>
               )}
@@ -230,7 +233,7 @@ export default function EmailComposePanel({ open, onClose, applicant, job }) {
             <input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Enter subject…"
+              placeholder="Enter subject..."
               className="w-full px-3 py-2.5 rounded-[10px] text-[13px] outline-none transition-all focus:border-blue-400"
               style={{ border: '1.5px solid #E5E7EB', fontFamily: 'inherit', color: '#111827' }}
             />
@@ -254,14 +257,17 @@ export default function EmailComposePanel({ open, onClose, applicant, job }) {
                 <div className="text-[12px] font-semibold text-gray-500 mb-2">
                   Subject: {resolvedSubject || '(no subject)'}
                 </div>
-                <div style={{ whiteSpace: 'pre-wrap' }}>{resolvedBody || '(no message)'}</div>
+                <div
+                  style={{ whiteSpace: 'pre-wrap' }}
+                  dangerouslySetInnerHTML={{ __html: resolvedBody || '(no message)' }}
+                />
               </div>
             ) : (
               <textarea
                 ref={bodyRef}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                placeholder="Type your message here…"
+                placeholder="Type your message here..."
                 rows={8}
                 className="w-full px-3 py-3 rounded-[10px] text-[13px] text-gray-700 placeholder-gray-400 resize-none outline-none transition-all focus:border-blue-400"
                 style={{ border: '1.5px solid #E5E7EB', fontFamily: 'inherit' }}
@@ -288,27 +294,23 @@ export default function EmailComposePanel({ open, onClose, applicant, job }) {
             </div>
           </div>
 
-          {/* Visibility */}
-          <div>
-            <label className="block text-[11px] font-black text-gray-500 uppercase tracking-wide mb-1.5">
-              Visibility
-            </label>
-            <select
-              value={visibility}
-              onChange={(e) => setVisibility(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-[10px] text-[13px] outline-none"
-              style={{
-                border: '1.5px solid #E5E7EB',
-                fontFamily: 'inherit',
-                color: '#374151',
-                background: 'white',
-              }}
-            >
-              <option value="team">Visible to Hiring Team</option>
-              <option value="private">Private (only me)</option>
-              <option value="hiring_contributors">Hiring Contributors</option>
-            </select>
-          </div>
+          {/* Error message */}
+          {sendEmail.isError && (
+            <div className="rounded-[10px] px-4 py-3 text-[13px] text-red-700" style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
+              {(() => {
+                const err = sendEmail.error as Record<string, unknown> | null;
+                const nested = err?.error as Record<string, unknown> | undefined;
+                return nested?.message ?? err?.message ?? 'Failed to send email. Please try again.';
+              })()}
+            </div>
+          )}
+
+          {/* Success message */}
+          {sendSuccess && (
+            <div className="rounded-[10px] px-4 py-3 text-[13px] text-green-700" style={{ background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+              Email sent successfully!
+            </div>
+          )}
         </div>
 
         <div
@@ -324,11 +326,15 @@ export default function EmailComposePanel({ open, onClose, applicant, job }) {
           </button>
           <button
             onClick={handleSend}
-            disabled={!subject.trim() || !body.trim()}
+            disabled={!canSend || sendEmail.isPending}
             className="flex items-center gap-2 px-6 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
             style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
           >
-            <Send size={13} /> Send Email
+            {sendEmail.isPending ? (
+              <><Loader2 size={13} className="animate-spin" /> Sending...</>
+            ) : (
+              <><Send size={13} /> Send Email</>
+            )}
           </button>
         </div>
       </div>

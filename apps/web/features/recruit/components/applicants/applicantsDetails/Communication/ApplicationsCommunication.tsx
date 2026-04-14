@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useApplicantDetail } from '../../../../hooks/useApplicantDetail';
+import { useCommunicationHistory } from '@/features/recruit/hooks/useCommunications';
+import { useApplicantDetail } from '@/features/recruit/hooks/useApplicantDetail';
 import { EventsTab } from './EventsTab';
 import { MessagesTab } from './MessagesTab';
 
@@ -28,70 +29,76 @@ const INTERVIEW_STATUS_MAP: Record<string, string> = {
   NO_SHOW: 'cancelled',
 };
 
-const EMAIL_STATUS_MAP: Record<string, string> = {
-  queued: 'sent',
-  sent: 'sent',
-  delivered: 'delivered',
-  bounced: 'bounced',
-  failed: 'failed',
+const STATUS_MAP: Record<string, string> = {
+  QUEUED: 'sent',
+  SENT: 'sent',
+  DELIVERED: 'delivered',
+  OPENED: 'opened',
+  FAILED: 'failed',
 };
 
-export function ApplicationsCommunication({ applicantId }: { applicantId: string }) {
+interface Props {
+  applicantId: string;
+  candidateId?: string;
+  onEmail?: () => void;
+}
+
+export function ApplicationsCommunication({ applicantId, candidateId, onEmail }: Props) {
   const [inner, setInner] = useState('messages');
-  const { data, isLoading } = useApplicantDetail(applicantId);
+  const { data: detailData, isLoading: detailLoading } = useApplicantDetail(applicantId);
 
-  const emails = (data?.communications ?? []).map(
-    (c: {
-      id: string;
-      subject: string;
-      status: string;
-      sentAt: string | null;
-      createdAt: string;
-    }) => ({
-      id: c.id,
-      subject: c.subject,
-      status: (EMAIL_STATUS_MAP[c.status] ?? 'sent') as
-        | 'sent'
-        | 'delivered'
-        | 'bounced'
-        | 'failed'
-        | 'opened'
-        | 'clicked',
-      open_count: 0,
-      sent_at: c.sentAt ?? c.createdAt,
-      body: '',
-    }),
-  );
+  // Use the candidateId from props or from the detail response
+  const resolvedCandidateId = candidateId ?? detailData?.candidate?.id ?? null;
 
-  const events = (data?.interviews ?? []).map(
-    (iv) => {
-      const start = new Date(iv.scheduledAt);
-      const end = new Date(start.getTime() + iv.durationMinutes * 60000);
-      const pad = (n: number) => String(n).padStart(2, '0');
-      return {
-        id: iv.id,
-        event_type: (INTERVIEW_TYPE_EVENT[iv.interviewType] ?? 'meeting') as
-          | 'call'
-          | 'video_call'
-          | 'meeting'
-          | 'assessment'
-          | 'task'
-          | 'reminder',
-        title: INTERVIEW_TYPE_LABEL[iv.interviewType] ?? iv.interviewType,
-        status: (INTERVIEW_STATUS_MAP[iv.status] ?? 'scheduled') as
-          | 'scheduled'
-          | 'completed'
-          | 'cancelled'
-          | 'no_show',
-        scheduled_date: start.toISOString().slice(0, 10),
-        start_time: `${pad(start.getHours())}:${pad(start.getMinutes())}`,
-        end_time: `${pad(end.getHours())}:${pad(end.getMinutes())}`,
-        location: iv.meetingUrl ?? iv.location,
-        description: iv.notes,
-        attendees: [] as { name: string; role?: string }[],
-      };
-    },
-  );
+  // Fetch real communication history from the dedicated endpoint
+  const { data: commData, isLoading: commLoading } = useCommunicationHistory(resolvedCandidateId);
+
+  const isLoading = detailLoading || commLoading;
+
+  // Map communications from the API response
+  const emails = (commData?.data ?? []).map((c) => ({
+    id: c.id,
+    subject: c.subject,
+    status: (STATUS_MAP[c.status] ?? 'sent') as
+      | 'sent'
+      | 'delivered'
+      | 'bounced'
+      | 'failed'
+      | 'opened'
+      | 'clicked',
+    open_count: c.openedAt ? 1 : 0,
+    sent_at: c.sentAt ?? c.createdAt,
+    body: c.body,
+  }));
+
+  // Map interviews from the applicant detail (these don't come from communications API)
+  const events = (detailData?.interviews ?? []).map((iv) => {
+    const start = new Date(iv.scheduledAt);
+    const end = new Date(start.getTime() + iv.durationMinutes * 60000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return {
+      id: iv.id,
+      event_type: (INTERVIEW_TYPE_EVENT[iv.interviewType] ?? 'meeting') as
+        | 'call'
+        | 'video_call'
+        | 'meeting'
+        | 'assessment'
+        | 'task'
+        | 'reminder',
+      title: INTERVIEW_TYPE_LABEL[iv.interviewType] ?? iv.interviewType,
+      status: (INTERVIEW_STATUS_MAP[iv.status] ?? 'scheduled') as
+        | 'scheduled'
+        | 'completed'
+        | 'cancelled'
+        | 'no_show',
+      scheduled_date: start.toISOString().slice(0, 10),
+      start_time: `${pad(start.getHours())}:${pad(start.getMinutes())}`,
+      end_time: `${pad(end.getHours())}:${pad(end.getMinutes())}`,
+      location: iv.meetingUrl ?? iv.location,
+      description: iv.notes,
+      attendees: [] as { name: string; role?: string }[],
+    };
+  });
 
   const tabCounts = { messages: emails.length, events: events.length };
 
@@ -122,7 +129,7 @@ export function ApplicationsCommunication({ applicantId }: { applicantId: string
         ))}
       </div>
 
-      {inner === 'messages' && <MessagesTab emails={emails} onEmail={() => {}} />}
+      {inner === 'messages' && <MessagesTab emails={emails} onEmail={onEmail ?? (() => {})} />}
       {inner === 'events' && <EventsTab events={events} onSchedule={() => {}} />}
     </div>
   );
