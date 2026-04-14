@@ -152,20 +152,18 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
     );
   }
 
-  const { candidate, application, timeline, communications, interviews } = data;
+  const { candidate, application, communications, interviews } = data;
 
-  const latestStageChange =
-    timeline.length > 0
-      ? [...timeline].sort(
-          (a: { changedAt: string }, b: { changedAt: string }) =>
-            new Date(b.changedAt).getTime() - new Date(a.changedAt).getTime(),
-        )[0]
-      : null;
+  const APPLICATION_STATUS_STAGE: Record<string, string> = {
+    APPLIED: 'new', SCREENING: 'screening', ASSESSMENT: 'assessment',
+    PANEL_INTERVIEW: 'interview', STAKEHOLDER_REVIEW: 'interview', REFERENCE_CHECK: 'interview',
+    OFFER: 'offer', HIRED: 'hired', REJECTED: 'rejected', WITHDRAWN: 'withdrawn',
+  };
 
   const applicant: Applicant = {
-    applied_at: application.appliedAt,
-    pipeline_stage: application.status?.toLowerCase() ?? null,
-    stage_changed_at: latestStageChange?.changedAt ?? null,
+    applied_at: application.appliedAt ?? null,
+    pipeline_stage: APPLICATION_STATUS_STAGE[application.status] ?? application.status?.toLowerCase() ?? null,
+    stage_changed_at: application.currentStageEnteredAt ?? null,
     source: application.source?.toLowerCase() ?? null,
     location_city: candidate.location ?? null,
     right_to_work: candidate.rightToWork === 'CONFIRMED',

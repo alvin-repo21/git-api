@@ -1,9 +1,5 @@
-import type { Metadata } from 'next';
-
-import { InterviewsPage } from '@/features/recruit/components/interviews/InterviewsPage';
-
-export const metadata: Metadata = { title: 'Interviews' };
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <InterviewsPage />;
+  redirect('/recruit/interviews/today');
 }
