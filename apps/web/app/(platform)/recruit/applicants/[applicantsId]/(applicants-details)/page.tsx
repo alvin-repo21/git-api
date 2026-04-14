@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
 
 interface Props {
-  params: Promise<{ applicantId: string }>;
+  params: Promise<{ applicantsId: string }>;
 }
 
 export default async function Page({ params }: Props) {
-  const { applicantId } = await params;
-  redirect(`/recruit/applicants/${applicantId}/profile`);
+  const { applicantsId } = await params;
+  redirect(`/recruit/applicants/${applicantsId}/profile`);
 }

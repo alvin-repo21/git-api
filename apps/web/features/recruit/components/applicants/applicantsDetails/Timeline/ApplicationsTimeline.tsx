@@ -66,11 +66,14 @@ export function ApplicationsTimeline({ applicantId }: { applicantId: string }) {
   }
 
   for (const entry of timeline) {
+    const toStage = entry.toStage ?? '';
     items.push({
-      id: entry.id,
+      id: entry.id ?? entry.changedAt,
       type: 'stage_change',
       date: entry.changedAt,
-      title: `Moved to ${entry.toStage.charAt(0).toUpperCase()}${entry.toStage.slice(1).toLowerCase()}`,
+      title: toStage
+        ? `Moved to ${toStage.charAt(0).toUpperCase()}${toStage.slice(1).toLowerCase()}`
+        : 'Stage changed',
       desc: entry.notes ?? undefined,
     });
   }

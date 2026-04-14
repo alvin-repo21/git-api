@@ -2,6 +2,8 @@
  * Candidates API — all candidate endpoints
  */
 
+import type { DisqualifyCandidate } from '@payezy/contracts';
+
 import { apiClient } from './client';
 import type { Candidate, CandidateFilters, CandidateStatus, PaginatedResponse } from '../types';
 
@@ -70,14 +72,20 @@ export async function updateCandidateStatus(
   });
 }
 
+export interface MoveStagePayload {
+  applicationId: string;
+  stage: string;
+  notes?: string;
+}
+
 export async function moveCandidateToStage(
   tenantId: string,
   candidateId: string,
-  stageId: string,
-): Promise<Candidate> {
-  return apiClient<Candidate>(`/recruit/candidates/${candidateId}/stage`, {
+  payload: MoveStagePayload,
+): Promise<unknown> {
+  return apiClient<unknown>(`/recruit/candidates/${candidateId}/stage`, {
     method: 'PATCH',
-    body: { stageId },
+    body: payload,
     tenantId,
   });
 }
@@ -92,6 +100,18 @@ export interface CreateCandidateInput {
   title?: string;
   location?: string;
   gdprConsentAt: string;
+}
+
+export async function disqualifyCandidate(
+  tenantId: string,
+  candidateId: string,
+  payload: DisqualifyCandidate,
+): Promise<unknown> {
+  return apiClient<unknown>(`/recruit/candidates/${candidateId}/disqualify`, {
+    method: 'POST',
+    body: payload,
+    tenantId,
+  });
 }
 
 export async function createCandidate(

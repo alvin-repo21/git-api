@@ -1,27 +1,41 @@
 'use client';
 
 import { ArrowLeft } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { ApplicationStatusSchema, type ApplicationStatus } from '@payezy/contracts';
 
 import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
 import CandidateActionToolbar from './ApplicationsActionToolbar';
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
 import EmailComposePanel from './EmailComposePanel';
 import ScheduleEventPanel from './ScheduleEventPanel';
+import DisqualifyModal from './DisqualifyModal';
+import { useMoveStage } from '../../../hooks/useMoveStage';
+import { useDisqualify } from '../../../hooks/useDisqualify';
 
 interface Props {
   candidateId: string;
 }
 
-const MOCK_STAGES = [
-  { id: '1', name: 'New' },
-  { id: '2', name: 'Screening' },
-  { id: '3', name: 'Interview' },
-  { id: '4', name: 'Assessment' },
-  { id: '5', name: 'Offer' },
-  { id: '6', name: 'Hired' },
-];
+const STAGE_LABELS: Record<ApplicationStatus, string> = {
+  APPLIED: 'Applied',
+  SCREENING: 'Screening',
+  ASSESSMENT: 'Assessment',
+  PANEL_INTERVIEW: 'Panel Interview',
+  STAKEHOLDER_REVIEW: 'Stakeholder Review',
+  REFERENCE_CHECK: 'Reference Check',
+  OFFER: 'Offer',
+  HIRED: 'Hired',
+  REJECTED: 'Rejected',
+  WITHDRAWN: 'Withdrawn',
+};
+
+const PIPELINE_STAGES = ApplicationStatusSchema.options.map((s) => ({
+  id: s.toLowerCase(),
+  name: STAGE_LABELS[s] ?? s,
+}));
 
 const GRADIENT_PAIRS = [
   ['#1D4ED8', '#3B82F6'],
@@ -41,6 +55,10 @@ function getBannerGradient(name = '') {
 
 export function ApplicationsDetailHeader({ candidateId }: Props) {
   const router = useRouter();
+  const [pipelineStage, setPipelineStage] = useState('');
+  const [disqualifyOpen, setDisqualifyOpen] = useState(false);
+  const { mutate: moveStage, isPending } = useMoveStage();
+  const { mutate: disqualify, isPending: isDisqualifying } = useDisqualify();
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
 
@@ -56,7 +74,8 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
         phone: data.candidate.phone ?? null,
         location_city: data.candidate.location ?? null,
         location_country: null as string | null,
-        pipeline_stage: data.application.status.toLowerCase(),
+        pipeline_stage: pipelineStage || data.application.status.toLowerCase(),
+        is_disqualified: (pipelineStage || data.application.status).toUpperCase() === 'REJECTED',
         source: data.candidate.source,
         rating: null as number | null,
         education: data.candidate.education ?? null,
@@ -64,7 +83,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
     : null;
 
   const job = data
-    ? { id: data.application.jobPostingId, title: data.application.jobTitle }
+    ? { id: data.application.jobPostingId, title: data.application.jobTitle ?? '' }
     : null;
 
   const tags = data?.candidate.tags?.map((t: { name: string }) => t.name) ?? [];
@@ -137,6 +156,16 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
             backgroundSize: '40px 40px',
           }}
         />
+        {applicant.is_disqualified && (
+          <div className="absolute top-3 right-4">
+            <span
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold text-white"
+              style={{ background: '#DC2626' }}
+            >
+              Disqualified
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="max-w-360">
@@ -152,10 +181,30 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
           <div className="shrink-0 pt-8">
             <CandidateActionToolbar
               applicant={applicant}
-              stages={MOCK_STAGES}
+              stages={PIPELINE_STAGES}
               onAction={() => {}}
-              onMoveStage={() => {}}
-              onDisqualify={() => {}}
+              onMoveStage={(stage) =>
+                moveStage(
+                  {
+                    candidateId: data!.candidate.id,
+                    applicationId: data!.application.id,
+                    stage,
+                  },
+                  { onSuccess: () => setPipelineStage(stage) },
+                )
+              }
+              isPending={isPending}
+              onDisqualify={() => setDisqualifyOpen(true)}
+              onRestore={() =>
+                moveStage(
+                  {
+                    candidateId: data!.candidate.id,
+                    applicationId: data!.application.id,
+                    stage: 'applied',
+                  },
+                  { onSuccess: () => setPipelineStage('applied') },
+                )
+              }
               onEmail={() => setEmailOpen(true)}
               onSchedule={() => setScheduleOpen(true)}
               onComment={() => {}}
@@ -164,6 +213,33 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
           </div>
         </div>
       </div>
+      <DisqualifyModal
+        open={disqualifyOpen}
+        onClose={() => setDisqualifyOpen(false)}
+        isPending={isDisqualifying}
+        onConfirm={({ reason, otherText, notes, sendEmail }) => {
+          const combinedNotes = [reason === 'OTHER' ? otherText : '', notes]
+            .filter(Boolean)
+            .join('\n');
+          disqualify(
+            {
+              candidateId: data!.candidate.id,
+              payload: {
+                applicationId: data!.application.id,
+                reason,
+                ...(combinedNotes ? { notes: combinedNotes } : {}),
+                sendRejectionEmail: sendEmail,
+              },
+            },
+            {
+              onSuccess: () => {
+                setPipelineStage('rejected');
+                setDisqualifyOpen(false);
+              },
+            },
+          );
+        }}
+      />
     </>
   );
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import { MapPin } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
+import { useRouter } from 'next/navigation';
 
 import type { ApplicantListItem } from '../../api/applicants';
 
@@ -78,9 +79,15 @@ export default function ApplicantsListView({
   const end = Math.min(page * limit, total);
 
   return (
-    <div className="bg-white rounded-2xl shadow-card overflow-hidden" style={{ border: '1px solid #F3F4F6' }}>
+    <div
+      className="bg-white rounded-2xl shadow-card overflow-hidden"
+      style={{ border: '1px solid #F3F4F6' }}
+    >
       {/* Results header */}
-      <div className="flex items-center justify-between px-6 py-3" style={{ borderBottom: '1px solid #F3F4F6' }}>
+      <div
+        className="flex items-center justify-between px-6 py-3"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
         <div className="flex items-center gap-3">
           <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-primary" />
           <span className="text-[13px] font-semibold text-gray-500 tracking-wide uppercase">
@@ -93,7 +100,9 @@ export default function ApplicantsListView({
           className="text-[13px] text-gray-500 bg-transparent border-none cursor-pointer focus:outline-none"
         >
           {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
           ))}
         </select>
       </div>
@@ -133,23 +142,24 @@ export default function ApplicantsListView({
 // ── Row component ───────────────────────────────────────────────────────────
 
 function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
+  const router = useRouter();
   const fullName = `${applicant.firstName} ${applicant.lastName}`;
   const [g1, g2] = nameToGradient(fullName);
   const stageKey = applicant.stage ?? '';
   const stage = STAGE_STYLE[stageKey] ?? { color: '#6B7280', label: stageKey };
 
   const relTime = (() => {
-    try {
-      return formatDistanceToNow(new Date(applicant.appliedAt ?? ''), { addSuffix: true });
-    } catch {
-      return '';
-    }
+    if (!applicant.appliedAt) return '';
+    const d = parseISO(applicant.appliedAt);
+    if (!isValid(d)) return '';
+    return formatDistanceToNow(d, { addSuffix: true });
   })();
 
   return (
     <div
-      className="grid grid-cols-2 px-6 py-4 items-start hover:bg-gray-50/50 transition-colors"
+      className="grid grid-cols-2 px-6 py-4 items-start hover:bg-gray-50/50 transition-colors cursor-pointer"
       style={{ borderBottom: '1px solid #F9FAFB' }}
+      onClick={() => router.push(`/recruit/applicants/${applicant.applicationId}`)}
     >
       {/* Left: Candidate info */}
       <div className="flex items-start gap-3">
@@ -176,7 +186,7 @@ function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
           )}
           {applicant.tags.length > 0 && (
             <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-              {applicant.tags.map((tag) => (
+              {applicant.tags.map((tag: (typeof applicant.tags)[number]) => (
                 <span
                   key={tag.id}
                   className="text-[11px] font-medium px-2 py-0.5 rounded-md"

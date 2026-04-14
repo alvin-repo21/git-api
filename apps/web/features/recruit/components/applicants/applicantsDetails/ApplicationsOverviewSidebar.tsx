@@ -155,14 +155,22 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
   const { candidate, application, communications, interviews } = data;
 
   const APPLICATION_STATUS_STAGE: Record<string, string> = {
-    APPLIED: 'new', SCREENING: 'screening', ASSESSMENT: 'assessment',
-    PANEL_INTERVIEW: 'interview', STAKEHOLDER_REVIEW: 'interview', REFERENCE_CHECK: 'interview',
-    OFFER: 'offer', HIRED: 'hired', REJECTED: 'rejected', WITHDRAWN: 'withdrawn',
+    APPLIED: 'applied',
+    SCREENING: 'screening',
+    ASSESSMENT: 'assessment',
+    PANEL_INTERVIEW: 'panel_interview',
+    STAKEHOLDER_REVIEW: 'stakeholder_review',
+    REFERENCE_CHECK: 'reference_check',
+    OFFER: 'offer',
+    HIRED: 'hired',
+    REJECTED: 'rejected',
+    WITHDRAWN: 'withdrawn',
   };
 
   const applicant: Applicant = {
     applied_at: application.appliedAt ?? null,
-    pipeline_stage: APPLICATION_STATUS_STAGE[application.status] ?? application.status?.toLowerCase() ?? null,
+    pipeline_stage:
+      APPLICATION_STATUS_STAGE[application.status] ?? application.status?.toLowerCase() ?? null,
     stage_changed_at: application.currentStageEnteredAt ?? null,
     source: application.source?.toLowerCase() ?? null,
     location_city: candidate.location ?? null,
@@ -171,7 +179,13 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
   };
 
   const emails: Email[] = (communications ?? []).map(
-    (c: { id: string; subject: string; status: string; sentAt: string | null; createdAt: string }) => ({
+    (c: {
+      id: string;
+      subject: string;
+      status: string;
+      sentAt: string | null;
+      createdAt: string;
+    }) => ({
       id: c.id,
       subject: c.subject,
       status: EMAIL_STATUS_MAP[c.status] ?? 'sent',
