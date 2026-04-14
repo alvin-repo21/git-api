@@ -5,6 +5,13 @@ import { X, ChevronDown, Send, Eye, Info, Loader2 } from 'lucide-react';
 import { useEmailTemplates, useSendEmail } from '@/features/recruit/hooks/useCommunications';
 import type { EmailTemplate } from '@/features/recruit/api/communications';
 
+function getErrorMessage(error: unknown): string {
+  const err = error as Record<string, unknown> | null;
+  const nested = err?.error as Record<string, unknown> | undefined;
+  const msg = nested?.message ?? err?.message;
+  return typeof msg === 'string' ? msg : 'Failed to send email. Please try again.';
+}
+
 const MERGE_FIELDS = [
   'candidate_name',
   'first_name',
@@ -297,11 +304,7 @@ export default function EmailComposePanel({ open, onClose, applicant, job }: Pro
           {/* Error message */}
           {sendEmail.isError && (
             <div className="rounded-[10px] px-4 py-3 text-[13px] text-red-700" style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
-              {(() => {
-                const err = sendEmail.error as Record<string, unknown> | null;
-                const nested = err?.error as Record<string, unknown> | undefined;
-                return nested?.message ?? err?.message ?? 'Failed to send email. Please try again.';
-              })()}
+              {getErrorMessage(sendEmail.error)}
             </div>
           )}
 
