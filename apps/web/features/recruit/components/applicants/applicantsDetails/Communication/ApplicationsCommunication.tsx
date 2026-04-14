@@ -70,9 +70,9 @@ export function ApplicationsCommunication({ applicantId }: { applicantId: string
       scheduledAt: string;
       durationMinutes: number;
       status: string;
-      meetingUrl?: string | null;
-      location?: string | null;
-      notes?: string | null;
+      meetingUrl?: string | undefined;
+      location?: string | undefined;
+      notes?: string | undefined;
     }) => {
       const start = new Date(iv.scheduledAt);
       const end = new Date(start.getTime() + iv.durationMinutes * 60000);
@@ -95,12 +95,8 @@ export function ApplicationsCommunication({ applicantId }: { applicantId: string
         scheduled_date: start.toISOString().slice(0, 10),
         start_time: `${pad(start.getHours())}:${pad(start.getMinutes())}`,
         end_time: `${pad(end.getHours())}:${pad(end.getMinutes())}`,
-        ...(iv.meetingUrl != null
-          ? { location: iv.meetingUrl }
-          : iv.location != null
-            ? { location: iv.location }
-            : {}),
-        ...(iv.notes != null ? { description: iv.notes } : {}),
+        location: iv.meetingUrl ?? iv.location,
+        description: iv.notes,
         attendees: [] as { name: string; role?: string }[],
       };
     },
