@@ -205,8 +205,8 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
                   { onSuccess: () => setPipelineStage('applied') },
                 )
               }
-              onEmail={() => {}}
-              onSchedule={() => {}}
+              onEmail={() => setEmailOpen(true)}
+              onSchedule={() => setScheduleOpen(true)}
               onComment={() => {}}
               onStar={() => {}}
             />
