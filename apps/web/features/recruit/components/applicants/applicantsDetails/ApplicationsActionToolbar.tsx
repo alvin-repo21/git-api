@@ -10,10 +10,15 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { useState } from 'react';
+import { ApplicationStatusSchema } from '@payezy/contracts';
+
 import { STAGE_COLORS } from './applicantUtils';
 import ApplicationsMoreMenu from './ApplicationsMoreMenu';
 
-const STAGE_ORDER = ['new', 'screening', 'interview', 'assessment', 'offer', 'hired'];
+const TERMINAL = new Set(['rejected', 'withdrawn']);
+const STAGE_ORDER = ApplicationStatusSchema.options
+  .map((s: string) => s.toLowerCase())
+  .filter((s: string) => !TERMINAL.has(s));
 
 interface Applicant {
   pipeline_stage?: string | null;
@@ -34,7 +39,9 @@ interface Props {
   onSchedule?: () => void;
   onComment?: () => void;
   onDisqualify?: () => void;
+  onRestore?: () => void;
   onStar?: () => void;
+  isPending?: boolean;
 }
 
 export default function CandidateActionToolbar({
@@ -46,7 +53,9 @@ export default function CandidateActionToolbar({
   onSchedule,
   onComment,
   onDisqualify,
+  onRestore,
   onStar,
+  isPending = false,
 }: Props) {
   const [stageOpen, setStageOpen] = useState(false);
 
@@ -111,7 +120,11 @@ export default function CandidateActionToolbar({
       <div className="w-px h-5 mx-0.5" style={{ background: '#E5E7EB' }} />
 
       <button
-        onClick={() => (onDisqualify || (() => onAction?.('disqualify')))()}
+        onClick={() =>
+          applicant?.is_disqualified
+            ? (onRestore || (() => onAction?.('restore')))()
+            : (onDisqualify || (() => onAction?.('disqualify')))()
+        }
         className="flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] font-semibold transition-all hover:bg-red-50"
         style={{ color: applicant?.is_disqualified ? '#DC2626' : '#6B7280' }}
       >
@@ -129,15 +142,17 @@ export default function CandidateActionToolbar({
           {nextStageLabel && (
             <button
               onClick={() => onMoveStage(nextStage!)}
-              className="px-4 py-1.5 text-[13px] font-bold text-white transition-all hover:opacity-90"
+              disabled={isPending}
+              className="px-4 py-1.5 text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ background: currentColor }}
             >
-              Move to {nextStageLabel}
+              {isPending ? 'Moving…' : `Move to ${nextStageLabel}`}
             </button>
           )}
           <button
             onClick={() => setStageOpen((v) => !v)}
-            className="px-2 py-1.5 text-[13px] font-bold transition-all hover:opacity-90"
+            disabled={isPending}
+            className="px-2 py-1.5 text-[13px] font-bold transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{
               background: currentColor,
               color: 'white',
@@ -170,7 +185,8 @@ export default function CandidateActionToolbar({
                     <span
                       className="w-2 h-2 rounded-full"
                       style={{
-                        background: STAGE_COLORS[sn as keyof typeof STAGE_COLORS] ?? '#9CA3AF',
+                        background:
+                          STAGE_COLORS[sn as keyof typeof STAGE_COLORS] ?? '#9CA3AF',
                       }}
                     />
                     {s.name}

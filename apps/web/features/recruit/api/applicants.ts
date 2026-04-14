@@ -1,16 +1,12 @@
 /**
  * Applicants API — cross-job applicant search with filters
  *
- * Calls GET /recruit/applicants (PE-57) and GET /recruit/tags.
- * All types imported from @payezy/contracts — never duplicate locally.
+ * Calls GET /recruit/applicants (PE-57), GET /recruit/applicants/:id, and GET /recruit/tags.
+ * Types imported from @payezy/contracts where available.
+ * ApplicantDetailResponse is defined locally — not yet in contracts.
  */
 
-import type {
-  ApplicantDetailResponse,
-  ApplicantListItem,
-  ApplicantListResponse,
-  TagResponse,
-} from '@payezy/contracts';
+import type { ApplicantListItem, ApplicantListResponse, TagResponse } from '@payezy/contracts';
 
 import { apiClient } from './client';
 
@@ -49,6 +45,63 @@ export async function fetchApplicants(
   }
 
   return apiClient<ApplicantListResponse>(`/recruit/applicants?${qp.toString()}`, { tenantId });
+}
+
+// ── Applicant detail (aggregated — not yet in contracts) ───────────────────
+
+export interface ApplicantDetailResponse {
+  candidate: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone?: string | null;
+    currentTitle?: string | null;
+    location?: string | null;
+    source: string;
+    education?: string | null;
+    rightToWork?: string | null;
+    experience?: string | null;
+    noticePeriod?: string | null;
+    gdprConsentAt?: string | null;
+    linkedInUrl?: string | null;
+    updatedAt?: string;
+    tags?: { name: string }[];
+  };
+  application: {
+    id: string;
+    jobPostingId: string;
+    jobTitle?: string | null;
+    status: string;
+    currentStage?: string | null;
+    appliedAt?: string | null;
+    source?: string | null;
+  };
+  timeline: {
+    id?: string;
+    changedAt: string;
+    fromStage?: string | null;
+    toStage?: string | null;
+    notes?: string | null;
+  }[];
+  communications: {
+    id: string;
+    subject: string;
+    status: string;
+    sentAt: string | null;
+    createdAt: string;
+  }[];
+  interviews: {
+    id: string;
+    interviewType: string;
+    scheduledAt: string;
+    durationMinutes: number;
+    status: string;
+    meetingUrl?: string | null;
+    location?: string | null;
+    notes?: string | null;
+  }[];
+  scorecards?: unknown[];
 }
 
 // ── Fetch Applicant Detail ──────────────────────────────────────────────────

@@ -163,8 +163,8 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
       : null;
 
   const applicant: Applicant = {
-    applied_at: application.appliedAt,
-    pipeline_stage: application.status?.toLowerCase() ?? null,
+    applied_at: application.appliedAt ?? null,
+    pipeline_stage: (application.currentStage ?? application.status)?.toLowerCase() ?? null,
     stage_changed_at: latestStageChange?.changedAt ?? null,
     source: application.source?.toLowerCase() ?? null,
     location_city: candidate.location ?? null,
@@ -173,7 +173,13 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
   };
 
   const emails: Email[] = (communications ?? []).map(
-    (c: { id: string; subject: string; status: string; sentAt: string | null; createdAt: string }) => ({
+    (c: {
+      id: string;
+      subject: string;
+      status: string;
+      sentAt: string | null;
+      createdAt: string;
+    }) => ({
       id: c.id,
       subject: c.subject,
       status: EMAIL_STATUS_MAP[c.status] ?? 'sent',
