@@ -2,8 +2,16 @@
 
 import { Ban, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { z } from 'zod';
 import { Switch } from '@payezy/ui';
-import { DisqualifyReasonSchema, type DisqualifyReason } from '@payezy/contracts';
+
+// DisqualifyReasonSchema not exported from contracts v0.0.15 — defined locally
+const DisqualifyReasonSchema = z.enum([
+  'BETTER_FIT_FOUND', 'UNDERQUALIFIED', 'OVERQUALIFIED', 'POSITION_FILLED',
+  'SALARY_MISMATCH', 'FAILED_ASSESSMENT', 'POOR_CULTURE_FIT',
+  'UNRESPONSIVE', 'WITHDREW_INTEREST', 'OTHER',
+]);
+type DisqualifyReason = z.infer<typeof DisqualifyReasonSchema>;
 
 const REASON_LABELS: Record<DisqualifyReason, string> = {
   BETTER_FIT_FOUND:  'Better fit found',
@@ -18,9 +26,9 @@ const REASON_LABELS: Record<DisqualifyReason, string> = {
   OTHER:             'Other',
 };
 
-const REASON_OPTIONS = DisqualifyReasonSchema.options.map((v) => ({
+const REASON_OPTIONS = DisqualifyReasonSchema.options.map((v: DisqualifyReason) => ({
   value: v,
-  label: REASON_LABELS[v] ?? v,
+  label: REASON_LABELS[v],
 }));
 
 interface DisqualifyData {

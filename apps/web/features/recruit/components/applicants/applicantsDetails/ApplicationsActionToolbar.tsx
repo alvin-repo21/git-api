@@ -59,7 +59,7 @@ export default function CandidateActionToolbar({
 }: Props) {
   const [stageOpen, setStageOpen] = useState(false);
 
-  const currentIdx = STAGE_ORDER.indexOf(applicant?.pipeline_stage || 'new');
+  const currentIdx = STAGE_ORDER.indexOf(applicant?.pipeline_stage || 'applied');
   const nextStage = STAGE_ORDER[currentIdx + 1];
   const nextStageLabel = nextStage ? nextStage.charAt(0).toUpperCase() + nextStage.slice(1) : null;
   const currentColor =
@@ -171,7 +171,7 @@ export default function CandidateActionToolbar({
             >
               {stages.map((s) => {
                 const sn = s.name?.toLowerCase() ?? '';
-                const isCurrent = sn === (applicant?.pipeline_stage || 'new');
+                const isCurrent = sn === (applicant?.pipeline_stage || 'applied');
                 return (
                   <button
                     key={s.id}

@@ -155,12 +155,12 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
   const { candidate, application, communications, interviews } = data;
 
   const APPLICATION_STATUS_STAGE: Record<string, string> = {
-    APPLIED: 'new',
+    APPLIED: 'applied',
     SCREENING: 'screening',
     ASSESSMENT: 'assessment',
-    PANEL_INTERVIEW: 'interview',
-    STAKEHOLDER_REVIEW: 'interview',
-    REFERENCE_CHECK: 'interview',
+    PANEL_INTERVIEW: 'panel_interview',
+    STAKEHOLDER_REVIEW: 'stakeholder_review',
+    REFERENCE_CHECK: 'reference_check',
     OFFER: 'offer',
     HIRED: 'hired',
     REJECTED: 'rejected',

@@ -74,6 +74,7 @@ export interface ApplicantDetailResponse {
     jobTitle?: string | null;
     status: string;
     currentStage?: string | null;
+    currentStageEnteredAt?: string | null;
     appliedAt?: string | null;
     source?: string | null;
   };
@@ -97,9 +98,9 @@ export interface ApplicantDetailResponse {
     scheduledAt: string;
     durationMinutes: number;
     status: string;
-    meetingUrl?: string | null;
-    location?: string | null;
-    notes?: string | null;
+    meetingUrl?: string;
+    location?: string;
+    notes?: string;
   }[];
   scorecards?: unknown[];
 }

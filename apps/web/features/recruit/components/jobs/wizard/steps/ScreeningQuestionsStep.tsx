@@ -29,6 +29,7 @@ export function ScreeningQuestionsStep({ form }: Props) {
 
   function addQuestion() {
     append({
+      id: crypto.randomUUID(),
       question: '',
       type: 'TEXT',
       required: false,
