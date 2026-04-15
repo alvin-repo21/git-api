@@ -1,57 +1,12 @@
 'use client';
 
-import { AlertTriangle, Clock } from 'lucide-react';
+import { useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { nameToColor, initials } from './interviewUtils';
-
-const now = new Date();
-const daysAgo = (d: number) => new Date(now.getTime() - d * 86400000).toISOString();
-
-const DUMMY_INTERVIEWS = [
-  {
-    id: 'iv-1',
-    title: 'Technical Interview — Round 2',
-    interview_type: 'technical',
-    round: 2,
-    status: 'completed',
-    scorecard_submitted: false,
-    scheduled_at: daysAgo(3),
-    interviewer_id: 'u-1',
-    applicants: { first_name: 'Sarah', last_name: 'Johnson' },
-    jobs: { title: 'Senior Product Designer' },
-  },
-  {
-    id: 'iv-2',
-    title: 'Panel Interview — Final Round',
-    interview_type: 'panel',
-    round: 3,
-    status: 'completed',
-    scorecard_submitted: false,
-    scheduled_at: daysAgo(1),
-    interviewer_id: 'u-2',
-    applicants: { first_name: 'James', last_name: 'Carter' },
-    jobs: { title: 'Frontend Engineer' },
-  },
-  {
-    id: 'iv-3',
-    title: 'Phone Screen',
-    interview_type: 'phone',
-    round: 1,
-    status: 'completed',
-    scorecard_submitted: false,
-    scheduled_at: daysAgo(5),
-    interviewer_id: 'u-3',
-    applicants: { first_name: 'Priya', last_name: 'Mehta' },
-    jobs: { title: 'Data Analyst' },
-  },
-];
-
-const DUMMY_PROFILES_MAP: Record<string, { full_name: string }> = {
-  'u-1': { full_name: 'Alex Johnson' },
-  'u-2': { full_name: 'Maria Chen' },
-  'u-3': { full_name: 'Tom Barrett' },
-};
-
-const DUMMY_SETTINGS = { feedback_deadline_hours: 48 };
+import { Button } from '@payezy/ui';
+import ScorecardPanel from './ScorecardPanel';
+import { useInterviewDashboardActions } from '@/features/recruit/hooks/useInterviewDashboardActions';
+import type { PendingFeedbackItem } from '@/features/recruit/api/interviews';
 
 interface Interview {
   id: string;
@@ -66,30 +21,59 @@ interface Interview {
   jobs?: { title: string } | null;
 }
 
-interface Props {
-  interviews?: Interview[];
-  profilesMap?: Record<string, { full_name: string }>;
-  settings?: { feedback_deadline_hours?: number };
-  onSubmitScorecard?: (iv: Interview) => void;
-  compact?: boolean;
+function mapToInterview(item: PendingFeedbackItem): Interview {
+  return {
+    id: item.interviewId,
+    title: `${item.interviewType.charAt(0) + item.interviewType.slice(1).toLowerCase()} Interview`,
+    interview_type: item.interviewType.toLowerCase(),
+    round: 1,
+    status: 'completed',
+    scorecard_submitted: false,
+    scheduled_at: item.completedAt,
+    interviewer_id: '',
+    applicants: { first_name: item.candidateFirstName, last_name: item.candidateLastName },
+    jobs: { title: item.jobTitle },
+  };
 }
 
-export default function InterviewsPendingFeedback({
-  interviews = DUMMY_INTERVIEWS,
-  profilesMap = DUMMY_PROFILES_MAP,
-  settings = DUMMY_SETTINGS,
-  onSubmitScorecard,
-  compact = false,
-}: Props) {
-  const feedbackDeadlineHours = settings?.feedback_deadline_hours ?? 48;
+const FEEDBACK_DEADLINE_HOURS = 48;
+
+export default function InterviewsPendingFeedback() {
+  const { data, isLoading, isError } = useInterviewDashboardActions();
+
+  const [selectedInterview, setSelectedInterview] = useState<Interview | null>(null);
+  const [scorecardOpen, setScorecardOpen] = useState(false);
+
+  const openScorecard = (iv: Interview) => {
+    setSelectedInterview(iv);
+    setScorecardOpen(true);
+  };
+
+  const closeScorecard = () => {
+    setScorecardOpen(false);
+    setSelectedInterview(null);
+  };
+
+  if (isLoading)
+    return (
+      <div className="flex items-center justify-center py-10">
+        <div className="w-5 h-5 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
+      </div>
+    );
+
+  if (isError)
+    return (
+      <div className="flex flex-col items-center py-6 text-center">
+        <div className="text-[13px] font-semibold text-red-500 mb-1">Failed to load feedback</div>
+        <div className="text-[12px] text-gray-400">Please refresh and try again</div>
+      </div>
+    );
+
+  const pending = (data?.pendingFeedback ?? []).map(mapToInterview);
+  const pendingFeedbackCount = pending.length;
   const nowDate = new Date();
 
-  const pending = interviews
-    .filter((i) => i.status === 'completed' && !i.scorecard_submitted)
-    .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime());
-  const pendingFeedbackCount = pending.length;
-
-  if (pending.length === 0)
+  if (pendingFeedbackCount === 0)
     return (
       <div className="flex flex-col items-center py-6 text-center">
         <div className="text-[13px] font-semibold text-green-600 mb-1">All feedback submitted!</div>
@@ -102,27 +86,23 @@ export default function InterviewsPendingFeedback({
       <div
         className="rounded-2xl px-5 py-3 mb-4 flex items-center justify-between"
         style={{
-          background: pendingFeedbackCount > 0 ? '#FEF2F2' : '#F0FDF4',
-          border: `1.5px solid ${pendingFeedbackCount > 0 ? '#FCA5A5' : '#BBF7D0'}`,
+          background: '#FEF2F2',
+          border: '1.5px solid #FCA5A5',
         }}
       >
-        <span
-          className="text-[13px] font-bold"
-          style={{ color: pendingFeedbackCount > 0 ? '#DC2626' : '#16A34A' }}
-        >
-          {pendingFeedbackCount > 0
-            ? `${pendingFeedbackCount} interviews need feedback`
-            : 'All feedback submitted!'}
+        <span className="text-[13px] font-bold" style={{ color: '#DC2626' }}>
+          {pendingFeedbackCount} interviews need feedback
         </span>
         <span className="text-[12px] font-semibold text-gray-500">
-          Deadline: {settings?.feedback_deadline_hours || 48}h policy
+          Deadline: {FEEDBACK_DEADLINE_HOURS}h policy
         </span>
       </div>
+
       <div className="space-y-3">
-        {pending.map((iv, i) => {
+        {pending.map((iv: Interview, i: number) => {
           const completedAt = iv.scheduled_at ? new Date(iv.scheduled_at) : null;
           const deadlineAt = completedAt
-            ? new Date(completedAt.getTime() + feedbackDeadlineHours * 3600000)
+            ? new Date(completedAt.getTime() + FEEDBACK_DEADLINE_HOURS * 3600000)
             : null;
           const isOverdue = deadlineAt != null && nowDate > deadlineAt;
           const hoursLeft = deadlineAt
@@ -137,45 +117,6 @@ export default function InterviewsPendingFeedback({
           const name = applicant ? `${applicant.first_name} ${applicant.last_name}` : 'Unknown';
           const [g1 = '#1D4ED8', g2 = '#3B82F6'] = nameToColor(name) ?? [];
           const ini = initials(applicant?.first_name, applicant?.last_name);
-          const interviewer = profilesMap[iv.interviewer_id];
-
-          if (compact)
-            return (
-              <div key={iv.id} className="flex items-center justify-between py-2 px-1">
-                <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-bold text-gray-800 truncate">
-                    {name} — {iv.interview_type}
-                  </div>
-                  <div className="text-[11px] text-gray-400">
-                    {iv.jobs?.title} · {interviewer?.full_name}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {isOverdue ? (
-                    <span
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1"
-                      style={{ background: '#FEE2E2', color: '#DC2626' }}
-                    >
-                      <AlertTriangle size={8} /> {daysOverdue}d overdue
-                    </span>
-                  ) : (
-                    <span
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1"
-                      style={{ background: '#FEF3C7', color: '#D97706' }}
-                    >
-                      <Clock size={8} /> Due {hoursLeft}h
-                    </span>
-                  )}
-                  <button
-                    onClick={() => onSubmitScorecard?.(iv)}
-                    className="text-[11px] font-bold px-2.5 py-1 rounded-full text-white"
-                    style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
-                  >
-                    Submit
-                  </button>
-                </div>
-              </div>
-            );
 
           return (
             <div
@@ -200,9 +141,7 @@ export default function InterviewsPendingFeedback({
                       <div className="text-[14px] font-bold text-gray-900">
                         {name} — {iv.title}
                       </div>
-                      <div className="text-[12px] text-gray-500">
-                        {iv.jobs?.title} · Round {iv.round}
-                      </div>
+                      <div className="text-[12px] text-gray-500">{iv.jobs?.title}</div>
                       <div className="text-[12px] text-gray-400 mt-0.5">
                         Completed:{' '}
                         {completedAt?.toLocaleDateString('en-GB', {
@@ -211,11 +150,6 @@ export default function InterviewsPendingFeedback({
                           year: 'numeric',
                         })}
                       </div>
-                      {interviewer && (
-                        <div className="text-[12px] text-gray-500 mt-0.5">
-                          Interviewer: {interviewer.full_name}
-                        </div>
-                      )}
                       {deadlineAt && (
                         <div
                           className="text-[11px] mt-0.5"
@@ -226,7 +160,7 @@ export default function InterviewsPendingFeedback({
                             day: 'numeric',
                             month: 'short',
                           })}{' '}
-                          ({feedbackDeadlineHours}h policy)
+                          ({FEEDBACK_DEADLINE_HOURS}h policy)
                         </div>
                       )}
                     </div>
@@ -247,22 +181,24 @@ export default function InterviewsPendingFeedback({
                     )}
                   </div>
                   <div className="flex items-center gap-2 mt-3">
-                    <button
-                      onClick={() => onSubmitScorecard?.(iv)}
-                      className="px-4 py-1.5 rounded-full text-[12px] font-bold text-white transition-all hover:opacity-90"
-                      style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
+                    <Button
+                      className="h-7.5 rounded-full text-[12px] transition-all hover:opacity-90"
+                      onClick={() => openScorecard(iv)}
                     >
                       Submit Scorecard
-                    </button>
-                    <button
-                      className="px-3 py-1.5 rounded-full text-[12px] font-semibold text-gray-600 hover:bg-gray-200 transition-all"
-                      style={{ border: '1.5px solid #E5E7EB' }}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-7.5 rounded-full text-[12px] font-semibold text-gray-600 hover:bg-gray-200 transition-all"
                     >
                       Send Reminder
-                    </button>
-                    <button className="px-3 py-1.5 rounded-full text-[12px] font-semibold text-gray-400 hover:bg-gray-100 transition-all">
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="h-7.5 rounded-full text-[12px] font-semibold text-gray-400 hover:bg-gray-100 transition-all"
+                    >
                       Skip
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -270,6 +206,13 @@ export default function InterviewsPendingFeedback({
           );
         })}
       </div>
+
+      <ScorecardPanel
+        open={scorecardOpen}
+        onClose={closeScorecard}
+        interview={selectedInterview}
+        onSubmitted={closeScorecard}
+      />
     </div>
   );
 }
