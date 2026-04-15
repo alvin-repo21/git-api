@@ -23,8 +23,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         // Indigo → violet gradient — primary CTAs (Post Job, Save, Create)
-        primary:
-          'bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] text-white hover:opacity-90 shadow-sm',
+        primary: 'bg-gradient-to-r from-primary to-secondary text-white hover:opacity-90 shadow-sm',
         // White with indigo border — secondary actions (Cancel, Back)
         secondary: 'bg-surface text-primary border border-primary hover:bg-subtle',
         // Transparent — tertiary actions in toolbars, icon buttons
