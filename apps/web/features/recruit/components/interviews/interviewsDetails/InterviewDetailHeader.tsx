@@ -11,8 +11,8 @@ export default function InterviewDetailHeader() {
         </p>
       </div>
       <Button
+        variant="primary"
         className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90"
-        style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
       >
         <CalendarPlus size={15} />
         Schedule Interview
