@@ -1,48 +1,36 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { CalendarCheck, Calendar, List, ClipboardList } from 'lucide-react';
 import { useInterviewDashboardActions } from '@/features/recruit/hooks/useInterviewDashboardActions';
 
 const TABS = [
-  {
-    id: 'today',
-    label: 'Today',
-    Icon: CalendarCheck,
-    href: (_id: string) => `/recruit/interviews/today`,
-  },
-  {
-    id: 'calendar',
-    label: 'Calendar',
-    Icon: Calendar,
-    href: (_id: string) => `/recruit/interviews/calendar`,
-  },
+  { id: 'today', label: 'Today', Icon: CalendarCheck, href: '/recruit/interviews/today' },
+  { id: 'calendar', label: 'Calendar', Icon: Calendar, href: '/recruit/interviews/calendar' },
   {
     id: 'all-interviews',
     label: 'All Interviews',
     Icon: List,
-    href: (_id: string) => `/recruit/interviews/all-interviews`,
+    href: '/recruit/interviews/all-interviews',
   },
   {
     id: 'feedback',
     label: 'Pending Feedback',
     Icon: ClipboardList,
-    href: (_id: string) => `/recruit/interviews/pending-feedback`,
+    href: '/recruit/interviews/pending-feedback',
   },
 ];
 
 export function InterviewDetailTabsNav() {
   const pathname = usePathname();
-  const params = useParams();
   const { data } = useInterviewDashboardActions();
   const pendingFeedbackCount = data?.pendingFeedbackCount ?? 0;
-  const interviewId = (params.interviewId as string) ?? '';
 
   return (
     <div className="flex items-center gap-1 mb-5 shrink-0 border-b border-[#e5e7eb]">
       {TABS.map(({ id, label, Icon, href }) => {
-        const tabHref = href(interviewId);
+        const tabHref = href;
         const isActive = pathname === tabHref || pathname.startsWith(tabHref + '/');
         const showBadge = id === 'feedback' && pendingFeedbackCount > 0;
 

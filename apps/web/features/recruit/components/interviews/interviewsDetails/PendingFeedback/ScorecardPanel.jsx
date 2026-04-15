@@ -59,8 +59,8 @@ function CriterionRow({ criterion, score, notes, onScoreChange, onNotesChange })
   return (
     <div className="py-4 border-b border-gray-200">
       <div className="flex items-start justify-between gap-4 mb-2">
-        <div class="flex-1">
-          <div class="text-[13px] font-bold text-gray-800">
+        <div className="flex-1">
+          <div className="text-[13px] font-bold text-gray-800">
             {criterion.name}
             {criterion.weight && (
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-400">
@@ -68,7 +68,7 @@ function CriterionRow({ criterion, score, notes, onScoreChange, onNotesChange })
               </span>
             )}
           </div>
-          <p class="text-[11px] text-gray-400 mt-0.5">
+          <p className="text-[11px] text-gray-400 mt-0.5">
             Alignment with company values and team dynamics
           </p>
         </div>
