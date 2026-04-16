@@ -1,3 +1,4 @@
+/// <reference types="@testing-library/jest-dom" />
 /**
  * PE-67 — Integration tests: ScorecardPanel
  *
@@ -46,6 +47,10 @@ vi.mock('@/features/recruit/stores/authStore', () => ({
 vi.mock('../interviewUtils', () => ({
   formatInterviewDate: () => 'Today',
   formatInterviewTime: () => '10:00',
+  INTERVIEW_TYPE_LABELS: {
+    phone: 'Phone', video: 'Video', in_person: 'In-Person',
+    panel: 'Panel', technical: 'Technical', assessment: 'Assessment',
+  },
 }));
 
 // ── Fixtures ───────────────────────────────────────────────────────────────

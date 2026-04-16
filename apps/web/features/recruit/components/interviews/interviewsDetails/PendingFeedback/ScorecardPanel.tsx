@@ -14,7 +14,7 @@ import {
 import { submitScorecard } from '@/features/recruit/api/interviews';
 
 type RecommendationValue = SubmitScorecard['recommendation'];
-import { formatInterviewDate, formatInterviewTime } from './interviewUtils';
+import { formatInterviewDate, formatInterviewTime, INTERVIEW_TYPE_LABELS } from './interviewUtils';
 
 interface Interview {
   id: string;
@@ -249,7 +249,9 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
             <div className="text-[11px] font-black text-gray-500 uppercase tracking-wide mb-0.5">
               Template
             </div>
-            <div className="text-[13px] font-semibold text-gray-700">General Interview</div>
+            <div className="text-[13px] font-semibold text-gray-700">
+              {(INTERVIEW_TYPE_LABELS as Record<string, string>)[interview.interview_type.toLowerCase()] ?? interview.interview_type} Interview
+            </div>
           </div>
           {/* Criteria */}
           {criteria.length > 0 && (
