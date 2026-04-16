@@ -1,0 +1,407 @@
+/**
+ * PE-67 — Integration tests: ScorecardPanel
+ *
+ * Covers:
+ *  - Conditional rendering (open flag, null interview)
+ *  - Header metadata display
+ *  - Criteria rendered from SCORECARD_TEMPLATES for the interview type
+ *  - Recommendation selection + submit button disabled state
+ *  - Successful submit: correct payload to POST /interviews/{id}/scorecard,
+ *    success toast, onSubmitted callback, panel close
+ *  - Failed submit: error toast shown, no callbacks called
+ *  - Optional notes included in payload
+ *  - Submitting state: spinner label + button disabled
+ *  - Cancel button calls onClose
+ *  - Suggested questions accordion toggle
+ *  - isPrivate checkbox renders unchecked by default
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import ScorecardPanel from '../ScorecardPanel';
+
+// ── vi.hoisted — values available inside vi.mock factories ─────────────────
+const mockSubmitScorecard = vi.hoisted(() => vi.fn());
+const mockAddToast = vi.hoisted(() => vi.fn());
+
+// ── Module mocks ───────────────────────────────────────────────────────────
+vi.mock('@/features/recruit/api/interviews', () => ({
+  submitScorecard: mockSubmitScorecard,
+}));
+
+vi.mock('@/features/recruit/stores/uiStore', () => ({
+  useUiStore: vi.fn((selector: (s: { addToast: typeof mockAddToast }) => unknown) =>
+    selector({ addToast: mockAddToast }),
+  ),
+}));
+
+vi.mock('@/features/recruit/stores/authStore', () => ({
+  useAuthStore: vi.fn((selector: (s: { activeTenantId: string }) => unknown) =>
+    selector({ activeTenantId: 'tenant-001' }),
+  ),
+}));
+
+// Relative path resolves from this test file up one level to interviewUtils
+vi.mock('../interviewUtils', () => ({
+  formatInterviewDate: () => 'Today',
+  formatInterviewTime: () => '10:00',
+}));
+
+// ── Fixtures ───────────────────────────────────────────────────────────────
+interface InterviewFixture {
+  id: string;
+  title: string;
+  interview_type: string;
+  scheduled_at: string;
+  applicants: { first_name: string; last_name: string } | null;
+}
+
+const PHONE_INTERVIEW: InterviewFixture = {
+  id: 'iv-001',
+  title: 'Phone Screen',
+  interview_type: 'phone',
+  scheduled_at: '2026-04-20T10:00:00Z',
+  applicants: { first_name: 'Jane', last_name: 'Doe' },
+};
+
+const TECHNICAL_INTERVIEW: InterviewFixture = {
+  id: 'iv-002',
+  title: 'Technical Round',
+  interview_type: 'technical',
+  scheduled_at: '2026-04-21T14:00:00Z',
+  applicants: { first_name: 'John', last_name: 'Smith' },
+};
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+type Interview = InterviewFixture | null;
+
+interface RenderOptions {
+  open?: boolean;
+  interview?: Interview;
+  onClose?: () => void;
+  onSubmitted?: (id: string) => void;
+}
+
+function makeQueryClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+}
+
+function renderPanel(opts: RenderOptions = {}) {
+  const {
+    open = true,
+    interview = PHONE_INTERVIEW,
+    onClose = vi.fn(),
+    onSubmitted,
+  } = opts;
+  return render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <ScorecardPanel
+        open={open}
+        onClose={onClose}
+        interview={interview}
+        onSubmitted={onSubmitted}
+      />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockSubmitScorecard.mockResolvedValue(undefined);
+});
+
+// ── Conditional rendering ─────────────────────────────────────────────────
+describe('Conditional rendering', () => {
+  it('renders nothing when open is false', () => {
+    renderPanel({ open: false });
+    expect(screen.queryByText('Submit Scorecard')).not.toBeInTheDocument();
+  });
+
+  it('renders nothing when interview is null', () => {
+    renderPanel({ interview: null });
+    expect(screen.queryByText('Submit Scorecard')).not.toBeInTheDocument();
+  });
+
+  it('renders the panel when open and interview are both provided', () => {
+    renderPanel();
+    // 'Submit Scorecard' appears in both the panel heading and the submit button
+    expect(screen.getAllByText('Submit Scorecard')).toHaveLength(2);
+  });
+});
+
+// ── Header ────────────────────────────────────────────────────────────────
+describe('Header', () => {
+  it('shows candidate full name, interview title, and formatted date/time', () => {
+    renderPanel();
+    expect(screen.getByText(/Jane Doe/)).toBeInTheDocument();
+    expect(screen.getByText(/Phone Screen/)).toBeInTheDocument();
+    expect(screen.getByText(/Today/)).toBeInTheDocument();
+    expect(screen.getByText(/10:00/)).toBeInTheDocument();
+  });
+
+  it('falls back to "Unknown" when applicants is null', () => {
+    renderPanel({ interview: { ...PHONE_INTERVIEW, applicants: null } });
+    expect(screen.getByText(/Unknown/)).toBeInTheDocument();
+  });
+});
+
+// ── Criteria ──────────────────────────────────────────────────────────────
+describe('Scorecard criteria from SCORECARD_TEMPLATES', () => {
+  it('renders all three PHONE criteria', () => {
+    renderPanel({ interview: PHONE_INTERVIEW });
+    expect(screen.getByText('Communication')).toBeInTheDocument();
+    expect(screen.getByText('Culture Fit')).toBeInTheDocument();
+    expect(screen.getByText('Role Understanding')).toBeInTheDocument();
+  });
+
+  it('renders all four TECHNICAL criteria including the optional Code Quality', () => {
+    renderPanel({ interview: TECHNICAL_INTERVIEW });
+    expect(screen.getByText('Problem Solving')).toBeInTheDocument();
+    expect(screen.getByText('Technical Skills')).toBeInTheDocument();
+    expect(screen.getByText('Code Quality')).toBeInTheDocument();
+    expect(screen.getByText('Communication')).toBeInTheDocument();
+  });
+
+  it('displays criterion weights as percentage badges', () => {
+    renderPanel({ interview: PHONE_INTERVIEW });
+    // Communication is 40% for PHONE interviews
+    expect(screen.getByText('40%')).toBeInTheDocument();
+  });
+
+  it('shows "0 / 5" overall rating before any criteria are scored', () => {
+    renderPanel();
+    expect(screen.getByText('0 / 5')).toBeInTheDocument();
+  });
+});
+
+// ── Recommendation ────────────────────────────────────────────────────────
+describe('Recommendation selection', () => {
+  it('disables the Submit button when no recommendation is selected', () => {
+    renderPanel();
+    expect(screen.getByRole('button', { name: /submit scorecard/i })).toBeDisabled();
+  });
+
+  it('enables the Submit button once a recommendation is chosen', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+
+    expect(screen.getByRole('button', { name: /submit scorecard/i })).toBeEnabled();
+  });
+
+  it('allows switching recommendation before submitting', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: 'No Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockSubmitScorecard).toHaveBeenCalledWith(
+        'tenant-001',
+        'iv-001',
+        expect.objectContaining({ recommendation: 'NO_HIRE' }),
+      );
+    });
+  });
+});
+
+// ── Submit ────────────────────────────────────────────────────────────────
+describe('Submit scorecard — POST /interviews/{id}/scorecard', () => {
+  it('calls submitScorecard with tenantId, interviewId, overallRating and recommendation', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Strong Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockSubmitScorecard).toHaveBeenCalledWith('tenant-001', 'iv-001', {
+        overallRating: 1,         // no stars rated → weighted avg = 0 → clamped to 1
+        recommendation: 'STRONG_HIRE',
+        // sections omitted — no criteria scored
+        // notes omitted — textarea empty
+      });
+    });
+  });
+
+  it('includes notes in the payload when the textarea is filled', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.type(
+      screen.getByPlaceholderText(/overall impression/i),
+      'Very strong communicator',
+    );
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockSubmitScorecard).toHaveBeenCalledWith(
+        'tenant-001',
+        'iv-001',
+        expect.objectContaining({ notes: 'Very strong communicator' }),
+      );
+    });
+  });
+
+  it('omits notes from the payload when the textarea is blank', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Neutral' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockSubmitScorecard).toHaveBeenCalledWith(
+        'tenant-001',
+        'iv-001',
+        expect.not.objectContaining({ notes: expect.anything() }),
+      );
+    });
+  });
+
+  it('shows a success toast, calls onSubmitted with interviewId, and closes the panel', async () => {
+    const onSubmitted = vi.fn();
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderPanel({ onSubmitted, onClose });
+
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'success', title: 'Scorecard submitted' }),
+      );
+      expect(onSubmitted).toHaveBeenCalledWith('iv-001');
+      expect(onClose).toHaveBeenCalled();
+    });
+  });
+
+  it('includes the candidate name in the success toast description', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining('Jane Doe'),
+        }),
+      );
+    });
+  });
+
+  it('shows an error toast when submitScorecard rejects', async () => {
+    mockSubmitScorecard.mockRejectedValue(new Error('Network error'));
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Neutral' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith({
+        type: 'error',
+        title: 'Failed to submit scorecard',
+      });
+    });
+  });
+
+  it('does not call onSubmitted or onClose when the request fails', async () => {
+    mockSubmitScorecard.mockRejectedValue(new Error('Network error'));
+    const onSubmitted = vi.fn();
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderPanel({ onSubmitted, onClose });
+
+    await user.click(screen.getByRole('button', { name: 'Neutral' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+    });
+    expect(onSubmitted).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('shows "Submitting…" label and disables the button while the request is in flight', async () => {
+    mockSubmitScorecard.mockImplementation(() => new Promise(() => {})); // never resolves
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Submitting…')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Submitting…').closest('button')).toBeDisabled();
+  });
+});
+
+// ── Cancel ────────────────────────────────────────────────────────────────
+describe('Cancel button', () => {
+  it('calls onClose when Cancel is clicked', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderPanel({ onClose });
+
+    await user.click(screen.getByRole('button', { name: /cancel/i }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ── Suggested questions accordion ─────────────────────────────────────────
+describe('Suggested questions accordion', () => {
+  it('hides questions by default', () => {
+    renderPanel();
+    expect(screen.queryByText(/Tell me about yourself/i)).not.toBeInTheDocument();
+  });
+
+  it('reveals questions when the accordion is expanded', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: /show suggested questions/i }));
+
+    expect(screen.getByText(/Tell me about yourself/i)).toBeInTheDocument();
+  });
+
+  it('hides questions again after collapsing', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: /show suggested questions/i }));
+    await user.click(screen.getByRole('button', { name: /hide suggested questions/i }));
+
+    expect(screen.queryByText(/Tell me about yourself/i)).not.toBeInTheDocument();
+  });
+});
+
+// ── Private checkbox ──────────────────────────────────────────────────────
+describe('Private review checkbox', () => {
+  it('renders the checkbox unchecked by default', () => {
+    renderPanel();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+  });
+
+  it('toggles checked state when clicked', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    const checkbox = screen.getByRole('checkbox');
+    await user.click(checkbox);
+
+    expect(checkbox).toBeChecked();
+  });
+});
