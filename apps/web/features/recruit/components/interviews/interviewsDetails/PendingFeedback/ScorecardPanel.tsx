@@ -1,16 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Star } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
+import { X, Star, ChevronUp, ChevronDown } from 'lucide-react';
 import { useUiStore } from '@/features/recruit/stores/uiStore';
 import { useAuthStore } from '@/features/recruit/stores/authStore';
 import {
-  SCORECARD_TEMPLATES,
-  submitScorecard,
-  type RecommendationValue,
+  getScorecardTemplate,
+  type InterviewType,
   type ScorecardSectionDefinition,
-} from '@/features/recruit/api/interviews';
-import { formatInterviewDate, formatInterviewTime } from './interviewUtils';
+  type SubmitScorecard,
+} from '@payezy/contracts';
+import { submitScorecard } from '@/features/recruit/api/interviews';
+
+type RecommendationValue = SubmitScorecard['recommendation'];
+import { formatInterviewDate, formatInterviewTime, INTERVIEW_TYPE_LABELS } from './interviewUtils';
 
 interface Interview {
   id: string;
@@ -42,6 +46,17 @@ const RECOMMENDATION_STYLES: Record<RecommendationValue, { color: string }> = {
   NO_HIRE: { color: '#DC2626' },
   STRONG_NO_HIRE: { color: '#991B1B' },
 };
+
+const SUGGESTED_QUESTIONS: { id: string; question: string }[] = [
+  { id: 'q1', question: 'Tell me about yourself and what brings you to this role.' },
+  { id: 'q2', question: 'Describe a challenging project you led. What was the outcome?' },
+  { id: 'q3', question: 'How do you handle disagreements with team members?' },
+  { id: 'q4', question: 'Where do you see yourself in 3 years?' },
+  { id: 'q5', question: 'Walk me through how you would design a scalable REST API.' },
+  { id: 'q6', question: 'What is your approach to prioritising competing deadlines?' },
+  { id: 'q7', question: 'Tell me about a time you failed and what you learned.' },
+  { id: 'q8', question: 'How do you stay current with industry trends and developments?' },
+];
 
 function StarRating({
   value,
@@ -97,11 +112,15 @@ function CriterionRow({
         <div className="flex-1">
           <div className="text-[13px] font-bold text-gray-800">
             {criterion.label}
-            <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-400">
+            <span className="ml-2 text-[10px] font-semibold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">
               {criterion.weight}%
             </span>
           </div>
+          <div className="text-[11px] text-gray-400 mt-0.5">
+            Clarity, articulation, and active listening
+          </div>
         </div>
+
         <div className="flex items-center gap-1">
           <StarRating value={score} onChange={onScoreChange} size={20} />
         </div>
@@ -126,11 +145,34 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
   const [criteriaNotes, setCriteriaNotes] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
   const [recommendation, setRecommendation] = useState<RecommendationValue | ''>('');
-  const [saving, setSaving] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [questionsOpen, setQuestionsOpen] = useState(false);
+
+  const mutation = useMutation({
+    mutationFn: (payload: SubmitScorecard) =>
+      submitScorecard(tenantId ?? '', interview?.id ?? '', payload),
+    onSuccess: () => {
+      addToast({
+        type: 'success',
+        title: 'Scorecard submitted',
+        ...(interview?.applicants
+          ? {
+              description: `${interview.applicants.first_name} ${interview.applicants.last_name} · ${interview.title}`,
+            }
+          : {}),
+      });
+      onSubmitted?.(interview?.id ?? '');
+      onClose();
+    },
+    onError: () => {
+      addToast({ type: 'error', title: 'Failed to submit scorecard' });
+    },
+  });
 
   if (!open || !interview) return null;
 
-  const criteria = SCORECARD_TEMPLATES[interview.interview_type.toUpperCase()] ?? [];
+  const criteria = getScorecardTemplate(interview.interview_type.toUpperCase() as InterviewType);
+  const questions = SUGGESTED_QUESTIONS;
 
   const weightedAverage = (() => {
     const scored = criteria.filter((c) => (criteriaScores[c.key] ?? 0) > 0);
@@ -142,12 +184,11 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
 
   const overallRating = Math.max(1, Math.min(5, Math.round(weightedAverage) || 1));
 
-  async function handleSubmit() {
-    if (!interview || !recommendation) {
-      if (!recommendation) addToast({ type: 'error', title: 'Recommendation is required' });
+  function handleSubmit() {
+    if (!recommendation) {
+      addToast({ type: 'error', title: 'Recommendation is required' });
       return;
     }
-    if (!tenantId) return;
 
     const sections: Record<string, { rating?: number; notes?: string }> = {};
     criteria.forEach((c) => {
@@ -161,26 +202,12 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
       }
     });
 
-    setSaving(true);
-    try {
-      await submitScorecard(tenantId, interview.id, {
-        overallRating,
-        recommendation,
-        ...(Object.keys(sections).length > 0 ? { sections } : {}),
-        ...(notes.trim() ? { notes: notes.trim() } : {}),
-      });
-      addToast({
-        type: 'success',
-        title: 'Scorecard submitted',
-        description: `${interview.applicants?.first_name} ${interview.applicants?.last_name} · ${interview.title}`,
-      });
-      onSubmitted?.(interview.id);
-      onClose();
-    } catch {
-      addToast({ type: 'error', title: 'Failed to submit scorecard' });
-    } finally {
-      setSaving(false);
-    }
+    mutation.mutate({
+      overallRating,
+      recommendation,
+      ...(Object.keys(sections).length > 0 ? { sections } : {}),
+      ...(notes.trim() ? { notes: notes.trim() } : {}),
+    });
   }
 
   const applicant = interview.applicants;
@@ -218,10 +245,18 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          <div className="mb-3">
+            <div className="text-[11px] font-black text-gray-500 uppercase tracking-wide mb-0.5">
+              Template
+            </div>
+            <div className="text-[13px] font-semibold text-gray-700">
+              {(INTERVIEW_TYPE_LABELS as Record<string, string>)[interview.interview_type.toLowerCase()] ?? interview.interview_type} Interview
+            </div>
+          </div>
           {/* Criteria */}
           {criteria.length > 0 && (
             <div>
-              <div className="text-[11px] font-black text-gray-500 uppercase tracking-wide mb-1">
+              <div className="text-[12px] font-black text-gray-700 uppercase tracking-wide mb-2">
                 Score Each Criterion
               </div>
               {criteria.map((c) => (
@@ -297,6 +332,44 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
               })}
             </div>
           </div>
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isPrivate}
+              onChange={(e) => setIsPrivate(e.target.checked)}
+              className="w-4 h-4 rounded"
+              style={{ accentColor: '#1D4ED8' }}
+            />
+            <span className="text-[13px] text-gray-600">Make this review private (admin-only)</span>
+          </label>
+
+          {questions.length > 0 && (
+            <div className="rounded-[12px] overflow-hidden" style={{ border: '1px solid #F1F5F9' }}>
+              <button
+                onClick={() => setQuestionsOpen((v) => !v)}
+                className="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 transition-colors"
+              >
+                <span className="text-[12px] font-semibold text-gray-700">
+                  {questionsOpen ? 'Hide' : 'Show'} suggested questions ({questions.length})
+                </span>
+                {questionsOpen ? (
+                  <ChevronUp size={14} style={{ color: '#9CA3AF' }} />
+                ) : (
+                  <ChevronDown size={14} style={{ color: '#9CA3AF' }} />
+                )}
+              </button>
+              {questionsOpen && (
+                <div className="px-4 pb-3 space-y-2">
+                  {questions.map((q, i) => (
+                    <div key={q.id} className="flex gap-2 text-[12px]">
+                      <span className="text-gray-400 font-semibold shrink-0">{i + 1}.</span>
+                      <span className="text-gray-600">{q.question}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -313,17 +386,24 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
           </button>
           <button
             onClick={handleSubmit}
-            disabled={saving || !recommendation}
+            disabled={mutation.isPending || !recommendation}
             className="flex items-center gap-2 px-6 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
             style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
           >
-            {saving && (
+            {mutation.isPending && (
               <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25" />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  className="opacity-25"
+                />
                 <path fill="currentColor" className="opacity-75" d="M4 12a8 8 0 018-8v8z" />
               </svg>
             )}
-            {saving ? 'Submitting…' : 'Submit Scorecard'}
+            {mutation.isPending ? 'Submitting…' : 'Submit Scorecard'}
           </button>
         </div>
       </div>
