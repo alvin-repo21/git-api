@@ -116,6 +116,7 @@ export async function sendReminder(
 ): Promise<SendReminderResponse> {
   return apiClient<SendReminderResponse>(`/recruit/interviews/${interviewId}/remind`, {
     method: 'POST',
+    body: {},
     tenantId,
   });
 }

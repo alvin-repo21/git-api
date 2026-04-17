@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { AlertTriangle } from 'lucide-react';
 import { nameToColor, initials } from './interviewUtils';
@@ -67,6 +67,21 @@ export default function InterviewsPendingFeedback() {
     },
     onSettled: () => setPendingReminderId(null),
   });
+
+  useEffect(() => {
+    const timers = Object.entries(reminderCooldowns).map(([id, until]) => {
+      const ms = new Date(until).getTime() - Date.now();
+      if (ms <= 0) return null;
+      return setTimeout(() => {
+        setReminderCooldowns((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+      }, ms);
+    });
+    return () => timers.forEach((t) => t !== null && clearTimeout(t));
+  }, [reminderCooldowns]);
 
   const openScorecard = (iv: Interview) => {
     setSelectedInterview(iv);
