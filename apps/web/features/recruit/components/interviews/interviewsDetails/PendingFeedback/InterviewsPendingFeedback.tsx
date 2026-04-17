@@ -1,12 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { AlertTriangle } from 'lucide-react';
 import { nameToColor, initials } from './interviewUtils';
 import { Button } from '@payezy/ui';
 import ScorecardPanel from './ScorecardPanel';
 import { useInterviewDashboardActions } from '@/features/recruit/hooks/useInterviewDashboardActions';
+import { sendReminder } from '@/features/recruit/api/interviews';
 import type { PendingFeedbackItem } from '@/features/recruit/api/interviews';
+import { useAuthStore } from '@/features/recruit/stores/authStore';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
 
 interface Interview {
   id: string;
@@ -40,9 +44,21 @@ const FEEDBACK_DEADLINE_HOURS = 48;
 
 export default function InterviewsPendingFeedback() {
   const { data, isLoading, isError } = useInterviewDashboardActions();
+  const tenantId = useAuthStore((s) => s.activeTenantId);
+  const addToast = useUiStore((s) => s.addToast);
 
   const [selectedInterview, setSelectedInterview] = useState<Interview | null>(null);
   const [scorecardOpen, setScorecardOpen] = useState(false);
+
+  const reminderMutation = useMutation({
+    mutationFn: (interviewId: string) => sendReminder(tenantId ?? '', interviewId),
+    onSuccess: (result) => {
+      addToast({ type: 'success', title: `Reminder sent to ${result.sentToCount} interviewer${result.sentToCount !== 1 ? 's' : ''}` });
+    },
+    onError: () => {
+      addToast({ type: 'error', title: 'Failed to send reminder' });
+    },
+  });
 
   const openScorecard = (iv: Interview) => {
     setSelectedInterview(iv);
@@ -190,8 +206,10 @@ export default function InterviewsPendingFeedback() {
                     <Button
                       variant="outline"
                       className="h-7.5 rounded-full text-[12px] font-semibold text-gray-600 hover:bg-gray-200 transition-all"
+                      disabled={reminderMutation.isPending}
+                      onClick={() => reminderMutation.mutate(iv.id)}
                     >
-                      Send Reminder
+                      {reminderMutation.isPending ? 'Sending…' : 'Send Reminder'}
                     </Button>
                     <Button
                       variant="ghost"
