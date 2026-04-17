@@ -49,15 +49,23 @@ export default function InterviewsPendingFeedback() {
 
   const [selectedInterview, setSelectedInterview] = useState<Interview | null>(null);
   const [scorecardOpen, setScorecardOpen] = useState(false);
+  const [pendingReminderId, setPendingReminderId] = useState<string | null>(null);
+  const [reminderCooldowns, setReminderCooldowns] = useState<Record<string, string>>({});
 
   const reminderMutation = useMutation({
-    mutationFn: (interviewId: string) => sendReminder(tenantId ?? '', interviewId),
-    onSuccess: (result) => {
+    mutationFn: (interviewId: string) => {
+      if (!tenantId) throw new Error('No active tenant');
+      return sendReminder(tenantId, interviewId);
+    },
+    onMutate: (interviewId) => setPendingReminderId(interviewId),
+    onSuccess: (result, interviewId) => {
+      setReminderCooldowns((prev) => ({ ...prev, [interviewId]: result.nextReminderAllowedAt }));
       addToast({ type: 'success', title: `Reminder sent to ${result.sentToCount} interviewer${result.sentToCount !== 1 ? 's' : ''}` });
     },
     onError: () => {
       addToast({ type: 'error', title: 'Failed to send reminder' });
     },
+    onSettled: () => setPendingReminderId(null),
   });
 
   const openScorecard = (iv: Interview) => {
@@ -206,10 +214,13 @@ export default function InterviewsPendingFeedback() {
                     <Button
                       variant="outline"
                       className="h-7.5 rounded-full text-[12px] font-semibold text-gray-600 hover:bg-gray-200 transition-all"
-                      disabled={reminderMutation.isPending}
+                      disabled={
+                        pendingReminderId === iv.id ||
+                        (reminderCooldowns[iv.id] != null && new Date() < new Date(reminderCooldowns[iv.id]!))
+                      }
                       onClick={() => reminderMutation.mutate(iv.id)}
                     >
-                      {reminderMutation.isPending ? 'Sending…' : 'Send Reminder'}
+                      {pendingReminderId === iv.id ? 'Sending…' : 'Send Reminder'}
                     </Button>
                     <Button
                       variant="ghost"
