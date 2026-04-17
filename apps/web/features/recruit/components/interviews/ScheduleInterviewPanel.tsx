@@ -15,6 +15,7 @@ import {
   Clock,
   MapPin,
   Link as LinkIcon,
+  Link2,
   Send,
   ChevronDown,
   ChevronUp,
@@ -33,7 +34,10 @@ import {
   scheduleInterviewSchema,
   type ScheduleInterviewFormValues,
   type FullInterviewType,
+  type ScheduleMode,
   EVENT_ONLY_TYPES,
+  WEEKDAY_OPTIONS,
+  AVAILABLE_DAYS_DEFAULT,
   toScheduledAt,
 } from '../../schemas/schedule-interview.schema';
 
@@ -89,6 +93,16 @@ function getInitials(name: string): string {
 function tomorrowDate(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function todayDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function weekFromToday(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
   return d.toISOString().slice(0, 10);
 }
 
@@ -155,6 +169,7 @@ export default function ScheduleInterviewPanel({
   } = useForm<ScheduleInterviewFormValues>({
     resolver: zodResolver(scheduleInterviewSchema),
     defaultValues: {
+      scheduleMode: 'MANUAL' as ScheduleMode,
       applicationId: applicant?.applicationId ?? '',
       interviewType: 'VIDEO',
       title: '',
@@ -172,11 +187,17 @@ export default function ScheduleInterviewPanel({
         sendReminder24h: false,
       },
       generateSelfScheduleLink: false,
+      selfScheduleAvailableFrom: todayDate(),
+      selfScheduleAvailableUntil: weekFromToday(),
+      selfScheduleAvailableDays: [...AVAILABLE_DAYS_DEFAULT],
+      selfScheduleMessage: '',
     },
   });
 
   const interviewType = watch('interviewType');
   const selectedInterviewerIds = watch('interviewerIds');
+  const scheduleMode = watch('scheduleMode');
+  const isSelfSchedule = scheduleMode === 'SELF_SCHEDULE';
 
   const isEvent = (EVENT_ONLY_TYPES as readonly string[]).includes(interviewType);
 
@@ -184,6 +205,7 @@ export default function ScheduleInterviewPanel({
   useEffect(() => {
     if (open) {
       reset({
+        scheduleMode: 'MANUAL',
         applicationId: applicant?.applicationId ?? '',
         interviewType: 'VIDEO',
         title: '',
@@ -201,6 +223,10 @@ export default function ScheduleInterviewPanel({
           sendReminder24h: false,
         },
         generateSelfScheduleLink: false,
+        selfScheduleAvailableFrom: todayDate(),
+        selfScheduleAvailableUntil: weekFromToday(),
+        selfScheduleAvailableDays: [...AVAILABLE_DAYS_DEFAULT],
+        selfScheduleMessage: '',
       });
       setInterviewerSearch('');
       setShowAdvanced(false);
@@ -248,7 +274,12 @@ export default function ScheduleInterviewPanel({
 
   async function onSubmit(values: ScheduleInterviewFormValues) {
     try {
-      const scheduledAt = toScheduledAt(values.date, values.startTime);
+      const isSelfSched = values.scheduleMode === 'SELF_SCHEDULE';
+
+      // Self-schedule uses availableFrom as a placeholder scheduledAt
+      const scheduledAt = isSelfSched
+        ? new Date(`${values.selfScheduleAvailableFrom}T09:00`).toISOString()
+        : toScheduledAt(values.date ?? '', values.startTime ?? '');
 
       await mutateAsync({
         applicationId: values.applicationId,
@@ -263,21 +294,37 @@ export default function ScheduleInterviewPanel({
         notes: values.notes || undefined,
         round: values.round,
         scorecardTemplateKey: values.scorecardTemplateKey,
-        notifications: values.notifications,
-        generateSelfScheduleLink: values.generateSelfScheduleLink,
+        notifications: isSelfSched ? undefined : values.notifications,
+        generateSelfScheduleLink: isSelfSched,
+        // PE-155: Self-schedule availability config
+        ...(isSelfSched
+          ? {
+              selfScheduleAvailableFrom: values.selfScheduleAvailableFrom,
+              selfScheduleAvailableUntil: values.selfScheduleAvailableUntil,
+              selfScheduleAvailableDays: values.selfScheduleAvailableDays,
+              selfScheduleMessage: values.selfScheduleMessage || undefined,
+            }
+          : {}),
       });
 
       addToast({
         type: 'success',
-        title: 'Interview scheduled',
+        title: isSelfSched ? 'Self-schedule link sent' : 'Interview scheduled',
         description: resolvedName
-          ? `Interview with ${resolvedName} has been scheduled`
-          : 'Interview has been scheduled successfully',
+          ? isSelfSched
+            ? `Self-schedule link sent to ${resolvedName}`
+            : `Interview with ${resolvedName} has been scheduled`
+          : isSelfSched
+            ? 'Self-schedule link has been sent'
+            : 'Interview has been scheduled successfully',
       });
       onScheduled?.();
       onClose();
     } catch {
-      addToast({ type: 'error', title: 'Failed to schedule interview' });
+      addToast({
+        type: 'error',
+        title: isSelfSchedule ? 'Failed to send self-schedule link' : 'Failed to schedule interview',
+      });
     }
   }
 
@@ -297,8 +344,11 @@ export default function ScheduleInterviewPanel({
 
   if (!open) return null;
 
-  const panelTitle = isEvent ? 'Schedule Event' : 'Schedule Interview';
-  const panelSubtitle = resolvedName ? `With ${resolvedName}` : 'Select a candidate';
+  const panelTitle = isEvent
+    ? 'Schedule Event'
+    : isSelfSchedule
+      ? 'Send Self-Schedule Link'
+      : 'Schedule Interview';
 
   return (
     <>
@@ -320,20 +370,39 @@ export default function ScheduleInterviewPanel({
       >
         {/* Header */}
         <div
-          className="flex items-center justify-between shrink-0 px-5 py-4"
+          className="shrink-0 px-5 py-4"
           style={{ borderBottom: '1.5px solid #F1F5F9' }}
         >
-          <div>
+          <div className="flex items-center justify-between">
             <div className="text-[15px] font-black text-gray-900">{panelTitle}</div>
-            <div className="text-[12px] text-gray-500 mt-0.5">{panelSubtitle}</div>
+            <div className="flex items-center gap-2">
+              {!isEvent && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = isSelfSchedule ? 'MANUAL' : 'SELF_SCHEDULE';
+                    setValue('scheduleMode', next);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all"
+                  style={{
+                    border: '1.5px solid #1D4ED8',
+                    color: '#1D4ED8',
+                    background: 'white',
+                  }}
+                >
+                  <Link2 size={12} />
+                  {isSelfSchedule ? 'Manual Schedule' : 'Self-Schedule Link'}
+                </button>
+              )}
+              <button
+                onClick={onClose}
+                className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors"
+                aria-label="Close"
+              >
+                <X size={16} style={{ color: '#9CA3AF' }} />
+              </button>
+            </div>
           </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors"
-            aria-label="Close"
-          >
-            <X size={16} style={{ color: '#9CA3AF' }} />
-          </button>
         </div>
 
         {/* Body */}
@@ -541,31 +610,122 @@ export default function ScheduleInterviewPanel({
               </div>
             )}
 
-            {/* ─── Date & Time ─── */}
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Date" required error={errors.date?.message} icon={<Calendar size={9} />}>
-                <input
-                  type="date"
-                  {...register('date')}
-                  className={inputClass(!!errors.date)}
-                />
-              </Field>
-              <Field
-                label="Start Time"
-                required
-                error={errors.startTime?.message}
-                icon={<Clock size={9} />}
-              >
-                <input
-                  type="time"
-                  {...register('startTime')}
-                  className={inputClass(!!errors.startTime)}
-                />
-              </Field>
-            </div>
+            {/* ─── Date & Time (manual mode only) ─── */}
+            {!isSelfSchedule && (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Date" required error={errors.date?.message} icon={<Calendar size={9} />}>
+                  <input
+                    type="date"
+                    {...register('date')}
+                    className={inputClass(!!errors.date)}
+                  />
+                </Field>
+                <Field
+                  label="Start Time"
+                  required
+                  error={errors.startTime?.message}
+                  icon={<Clock size={9} />}
+                >
+                  <input
+                    type="time"
+                    {...register('startTime')}
+                    className={inputClass(!!errors.startTime)}
+                  />
+                </Field>
+              </div>
+            )}
 
-            {/* ─── Location / Meeting URL (contextual) ─── */}
-            {(interviewType === 'IN_PERSON' || interviewType === 'PANEL') && (
+            {/* ─── Self-Schedule Availability (self-schedule mode only) ─── */}
+            {isSelfSchedule && (
+              <div className="space-y-4">
+                {/* Available date range */}
+                <div className="grid grid-cols-2 gap-3">
+                  <Field
+                    label="Available From"
+                    required
+                    error={errors.selfScheduleAvailableFrom?.message}
+                    icon={<Calendar size={9} />}
+                  >
+                    <input
+                      type="date"
+                      {...register('selfScheduleAvailableFrom')}
+                      className={inputClass(!!errors.selfScheduleAvailableFrom)}
+                    />
+                  </Field>
+                  <Field
+                    label="Until"
+                    required
+                    error={errors.selfScheduleAvailableUntil?.message}
+                    icon={<Calendar size={9} />}
+                  >
+                    <input
+                      type="date"
+                      {...register('selfScheduleAvailableUntil')}
+                      className={inputClass(!!errors.selfScheduleAvailableUntil)}
+                    />
+                  </Field>
+                </div>
+
+                {/* Available days */}
+                <div>
+                  <SectionLabel>Available Days</SectionLabel>
+                  <Controller
+                    name="selfScheduleAvailableDays"
+                    control={control}
+                    render={({ field }) => (
+                      <div className="flex gap-1.5">
+                        {WEEKDAY_OPTIONS.map(({ value, label }) => {
+                          const selected = field.value?.includes(value) ?? false;
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => {
+                                const current = field.value ?? [];
+                                const next = selected
+                                  ? current.filter((d) => d !== value)
+                                  : [...current, value];
+                                field.onChange(next);
+                              }}
+                              className="flex-1 py-1.5 rounded-full text-[11px] font-bold transition-all"
+                              style={
+                                selected
+                                  ? {
+                                      background: '#1D4ED8',
+                                      color: 'white',
+                                      border: '1.5px solid #1D4ED8',
+                                    }
+                                  : {
+                                      background: 'white',
+                                      color: '#6B7280',
+                                      border: '1.5px solid #E5E7EB',
+                                    }
+                              }
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  />
+                </div>
+
+                {/* Message to candidate */}
+                <Field label="Message to Candidate" error={errors.selfScheduleMessage?.message}>
+                  <textarea
+                    {...register('selfScheduleMessage')}
+                    placeholder="Hi [name], please select a time that works for you..."
+                    rows={3}
+                    className={textareaClass(!!errors.selfScheduleMessage)}
+                  />
+                </Field>
+              </div>
+            )}
+
+            {/* ─── Location / Meeting URL (contextual, manual mode only) ─── */}
+            {!isSelfSchedule &&
+              (interviewType === 'IN_PERSON' || interviewType === 'PANEL') && (
               <Field label="Location" error={errors.location?.message} icon={<MapPin size={9} />}>
                 <input
                   {...register('location')}
@@ -575,7 +735,8 @@ export default function ScheduleInterviewPanel({
               </Field>
             )}
 
-            {(interviewType === 'VIDEO' ||
+            {!isSelfSchedule &&
+              (interviewType === 'VIDEO' ||
               interviewType === 'PHONE' ||
               interviewType === 'TECHNICAL') && (
               <Field
@@ -715,8 +876,8 @@ export default function ScheduleInterviewPanel({
               />
             </Field>
 
-            {/* ─── Advanced Options (interview only) ─── */}
-            {!isEvent && (
+            {/* ─── Advanced Options (interview only, manual mode only) ─── */}
+            {!isEvent && !isSelfSchedule && (
               <div>
                 <button
                   type="button"
@@ -776,28 +937,7 @@ export default function ScheduleInterviewPanel({
                       </div>
                     </div>
 
-                    {/* Self-Schedule */}
-                    <div
-                      className="rounded-[8px] p-3"
-                      style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
-                    >
-                      <label className="flex items-start gap-2.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          {...register('generateSelfScheduleLink')}
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0"
-                        />
-                        <div>
-                          <span className="text-[12px] font-semibold text-amber-700">
-                            Generate self-schedule link
-                          </span>
-                          <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                            Send the candidate a link to pick their preferred time slot.
-                            The link expires in 7 days.
-                          </p>
-                        </div>
-                      </label>
-                    </div>
+                    {/* Self-schedule toggle moved to header mode switch */}
                   </div>
                 )}
               </div>
@@ -834,11 +974,15 @@ export default function ScheduleInterviewPanel({
               style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
             >
               {isPending ? (
-                'Scheduling…'
+                isSelfSchedule ? 'Sending…' : 'Scheduling…'
               ) : (
                 <>
                   <Send size={13} />
-                  {isEvent ? 'Schedule Event' : 'Schedule Interview'}
+                  {isEvent
+                    ? 'Schedule Event'
+                    : isSelfSchedule
+                      ? 'Generate & Send Link'
+                      : 'Schedule Interview'}
                 </>
               )}
             </button>
