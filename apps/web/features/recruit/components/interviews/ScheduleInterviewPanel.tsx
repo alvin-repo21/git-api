@@ -1,0 +1,931 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  X,
+  Video,
+  Phone,
+  Users,
+  Briefcase,
+  ClipboardList,
+  Bell,
+  Calendar,
+  Clock,
+  MapPin,
+  Link as LinkIcon,
+  Send,
+  ChevronDown,
+  ChevronUp,
+  Search,
+} from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuthStore } from '../../stores/authStore';
+import { useUiStore } from '../../stores/uiStore';
+import { fetchApplicants } from '../../api/applicants';
+import type { ApplicantListItem } from '../../api/applicants';
+import {
+  useCreateInterview,
+  useTeamMembers,
+} from '../../hooks/useScheduleInterview';
+import {
+  scheduleInterviewSchema,
+  type ScheduleInterviewFormValues,
+  type FullInterviewType,
+  EVENT_ONLY_TYPES,
+  toScheduledAt,
+} from '../../schemas/schedule-interview.schema';
+
+// ── Constants ────────────────────────────────────────────────────────────────
+
+const INTERVIEW_TYPE_CONFIG: {
+  value: FullInterviewType;
+  label: string;
+  Icon: React.ComponentType<{ size?: number }>;
+  isEvent?: boolean;
+}[] = [
+  { value: 'PHONE', label: 'Phone', Icon: Phone },
+  { value: 'VIDEO', label: 'Video', Icon: Video },
+  { value: 'IN_PERSON', label: 'In-Person', Icon: Users },
+  { value: 'TECHNICAL', label: 'Technical', Icon: Briefcase },
+  { value: 'PANEL', label: 'Panel', Icon: Users },
+  { value: 'ASSESSMENT', label: 'Assessment', Icon: ClipboardList },
+  { value: 'TASK', label: 'Task', Icon: ClipboardList, isEvent: true },
+  { value: 'REMINDER', label: 'Reminder', Icon: Bell, isEvent: true },
+];
+
+const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120];
+
+const ROUND_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 1);
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function nameToColor(name = ''): [string, string] {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  const colors: [string, string][] = [
+    ['#818CF8', '#60A5FA'],
+    ['#F472B6', '#F87171'],
+    ['#34D399', '#06B6D4'],
+    ['#FBBF24', '#A78BFA'],
+    ['#FB923C', '#F87171'],
+    ['#4ADE80', '#22D3EE'],
+    ['#60A5FA', '#34D399'],
+    ['#F472B6', '#FBBF24'],
+  ];
+  return colors[Math.abs(hash) % colors.length]!;
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+}
+
+function tomorrowDate(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+// ── Props ────────────────────────────────────────────────────────────────────
+
+export interface ScheduleInterviewPanelProps {
+  open: boolean;
+  onClose: () => void;
+  /** Pre-filled when opened from an applicant's detail page. */
+  applicant?: {
+    id: string;
+    applicationId: string;
+    first_name: string;
+    last_name: string;
+  } | null;
+  /** Called after a successful schedule. */
+  onScheduled?: () => void;
+}
+
+// ── Component ────────────────────────────────────────────────────────────────
+
+export default function ScheduleInterviewPanel({
+  open,
+  onClose,
+  applicant,
+  onScheduled,
+}: ScheduleInterviewPanelProps) {
+  const { mutateAsync, isPending, error: mutationError } = useCreateInterview();
+  const { data: teamMembers = [] } = useTeamMembers();
+  const tenantId = useAuthStore((state) => state.activeTenantId);
+  const addToast = useUiStore((s) => s.addToast);
+
+  const [interviewerSearch, setInterviewerSearch] = useState('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // ── Candidate search (when no applicant pre-selected) ──
+  const [candidateSearch, setCandidateSearch] = useState('');
+  const [selectedCandidate, setSelectedCandidate] = useState<{
+    id: string;
+    applicationId: string;
+    firstName: string;
+    lastName: string;
+    jobTitle: string;
+  } | null>(null);
+
+  const { data: candidateResults } = useQuery({
+    queryKey: ['applicants', 'schedule-search', tenantId, candidateSearch],
+    queryFn: () => {
+      if (!tenantId) throw new Error('No tenantId');
+      return fetchApplicants(tenantId, { search: candidateSearch, limit: 10 });
+    },
+    enabled: !!tenantId && !applicant && candidateSearch.length >= 2,
+    staleTime: 15_000,
+  });
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<ScheduleInterviewFormValues>({
+    resolver: zodResolver(scheduleInterviewSchema),
+    defaultValues: {
+      applicationId: applicant?.applicationId ?? '',
+      interviewType: 'VIDEO',
+      title: '',
+      date: tomorrowDate(),
+      startTime: '09:00',
+      durationMinutes: 60,
+      round: 1,
+      interviewerIds: [],
+      notes: '',
+      location: '',
+      meetingUrl: '',
+      notifications: {
+        sendCalendarInvite: true,
+        sendCandidateConfirmation: true,
+        sendReminder24h: false,
+      },
+      generateSelfScheduleLink: false,
+    },
+  });
+
+  const interviewType = watch('interviewType');
+  const selectedInterviewerIds = watch('interviewerIds');
+
+  const isEvent = (EVENT_ONLY_TYPES as readonly string[]).includes(interviewType);
+
+  // Reset form when panel opens/closes
+  useEffect(() => {
+    if (open) {
+      reset({
+        applicationId: applicant?.applicationId ?? '',
+        interviewType: 'VIDEO',
+        title: '',
+        date: tomorrowDate(),
+        startTime: '09:00',
+        durationMinutes: 60,
+        round: 1,
+        interviewerIds: [],
+        notes: '',
+        location: '',
+        meetingUrl: '',
+        notifications: {
+          sendCalendarInvite: true,
+          sendCandidateConfirmation: true,
+          sendReminder24h: false,
+        },
+        generateSelfScheduleLink: false,
+      });
+      setInterviewerSearch('');
+      setShowAdvanced(false);
+      setCandidateSearch('');
+      setSelectedCandidate(null);
+    }
+  }, [open, applicant?.applicationId, reset]);
+
+  // When a candidate is selected from search, set the applicationId
+  function handleSelectCandidate(item: ApplicantListItem) {
+    setSelectedCandidate({
+      id: item.candidateId,
+      applicationId: item.applicationId,
+      firstName: item.firstName,
+      lastName: item.lastName,
+      jobTitle: item.jobTitle ?? '',
+    });
+    setValue('applicationId', item.applicationId, { shouldValidate: true });
+    setCandidateSearch('');
+  }
+
+  // Filter team members for interviewer search
+  const filteredMembers = useMemo(() => {
+    if (!interviewerSearch.trim()) return teamMembers;
+    const q = interviewerSearch.toLowerCase();
+    return teamMembers.filter(
+      (m) =>
+        m.fullName.toLowerCase().includes(q) ||
+        m.email.toLowerCase().includes(q) ||
+        m.role.toLowerCase().includes(q),
+    );
+  }, [teamMembers, interviewerSearch]);
+
+  function toggleInterviewer(id: string) {
+    const current = selectedInterviewerIds;
+    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+    setValue('interviewerIds', next, { shouldValidate: true });
+  }
+
+  const resolvedName = applicant
+    ? `${applicant.first_name} ${applicant.last_name}`
+    : selectedCandidate
+      ? `${selectedCandidate.firstName} ${selectedCandidate.lastName}`
+      : null;
+
+  async function onSubmit(values: ScheduleInterviewFormValues) {
+    try {
+      const scheduledAt = toScheduledAt(values.date, values.startTime);
+
+      await mutateAsync({
+        applicationId: values.applicationId,
+        interviewType: values.interviewType,
+        title: values.title || undefined,
+        scheduledAt,
+        durationMinutes: values.durationMinutes,
+        location: values.location || undefined,
+        meetingUrl: values.meetingUrl || undefined,
+        interviewerIds: values.interviewerIds,
+        interviewerEmails: values.interviewerEmails,
+        notes: values.notes || undefined,
+        round: values.round,
+        scorecardTemplateKey: values.scorecardTemplateKey,
+        notifications: values.notifications,
+        generateSelfScheduleLink: values.generateSelfScheduleLink,
+      });
+
+      addToast({
+        type: 'success',
+        title: 'Interview scheduled',
+        description: resolvedName
+          ? `Interview with ${resolvedName} has been scheduled`
+          : 'Interview has been scheduled successfully',
+      });
+      onScheduled?.();
+      onClose();
+    } catch {
+      addToast({ type: 'error', title: 'Failed to schedule interview' });
+    }
+  }
+
+  const apiError = (() => {
+    if (!mutationError) return null;
+    const raw: unknown = mutationError;
+    if (raw !== null && typeof raw === 'object') {
+      const env = raw as Record<string, unknown>;
+      if (env['error'] !== null && typeof env['error'] === 'object') {
+        const msg = (env['error'] as Record<string, unknown>)['message'];
+        if (typeof msg === 'string') return msg;
+      }
+      if (typeof env['message'] === 'string') return env['message'] as string;
+    }
+    return String(mutationError);
+  })();
+
+  if (!open) return null;
+
+  const panelTitle = isEvent ? 'Schedule Event' : 'Schedule Interview';
+  const panelSubtitle = resolvedName ? `With ${resolvedName}` : 'Select a candidate';
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 z-40"
+        style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
+        onClick={onClose}
+      />
+
+      {/* Panel */}
+      <div
+        className="fixed top-0 right-0 z-50 flex flex-col h-full bg-white shadow-2xl"
+        style={{
+          width: 480,
+          maxWidth: 'calc(100vw - 32px)',
+          animation: 'slideInRight 0.3s cubic-bezier(0.16,1,0.3,1)',
+        }}
+      >
+        {/* Header */}
+        <div
+          className="flex items-center justify-between shrink-0 px-5 py-4"
+          style={{ borderBottom: '1.5px solid #F1F5F9' }}
+        >
+          <div>
+            <div className="text-[15px] font-black text-gray-900">{panelTitle}</div>
+            <div className="text-[12px] text-gray-500 mt-0.5">{panelSubtitle}</div>
+          </div>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors"
+            aria-label="Close"
+          >
+            <X size={16} style={{ color: '#9CA3AF' }} />
+          </button>
+        </div>
+
+        {/* Body */}
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex flex-col flex-1 overflow-y-auto"
+          noValidate
+        >
+          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+            {/* ─── Candidate Search (when no pre-selected applicant) ─── */}
+            {!applicant && (
+              <div>
+                <SectionLabel>
+                  Candidate
+                  {errors.applicationId && (
+                    <span className="ml-2 text-[11px] font-normal text-red-500">
+                      {errors.applicationId.message}
+                    </span>
+                  )}
+                </SectionLabel>
+
+                {selectedCandidate ? (
+                  <div
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-[10px]"
+                    style={{ border: '1.5px solid #BFDBFE', background: '#F0F7FF' }}
+                  >
+                    <div
+                      className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-black shrink-0"
+                      style={{
+                        background: `linear-gradient(135deg,${nameToColor(`${selectedCandidate.firstName} ${selectedCandidate.lastName}`).join(',')})`,
+                      }}
+                    >
+                      {getInitials(`${selectedCandidate.firstName} ${selectedCandidate.lastName}`)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[13px] font-semibold text-gray-800">
+                        {selectedCandidate.firstName} {selectedCandidate.lastName}
+                      </div>
+                      <div className="text-[11px] text-gray-400 truncate">
+                        {selectedCandidate.jobTitle}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCandidate(null);
+                        setValue('applicationId', '', { shouldValidate: true });
+                      }}
+                      className="text-gray-400 hover:text-red-500 transition-colors"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <Search
+                      size={13}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    />
+                    <input
+                      value={candidateSearch}
+                      onChange={(e) => setCandidateSearch(e.target.value)}
+                      placeholder="Search by name or email…"
+                      className="w-full pl-8 pr-3 py-2.5 rounded-[10px] text-[13px] outline-none transition-all"
+                      style={{
+                        border: `1.5px solid ${errors.applicationId ? '#F87171' : '#E5E7EB'}`,
+                        fontFamily: 'inherit',
+                        color: '#111827',
+                      }}
+                    />
+
+                    {/* Search results dropdown */}
+                    {candidateSearch.length >= 2 && candidateResults?.data && candidateResults.data.length > 0 && (
+                      <div
+                        className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg max-h-[200px] overflow-y-auto"
+                        style={{ border: '1.5px solid #E5E7EB' }}
+                      >
+                        {candidateResults.data.map((item) => (
+                          <button
+                            key={item.applicationId}
+                            type="button"
+                            onClick={() => handleSelectCandidate(item)}
+                            className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 transition-colors text-left"
+                          >
+                            <div
+                              className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[9px] font-black shrink-0"
+                              style={{
+                                background: `linear-gradient(135deg,${nameToColor(`${item.firstName} ${item.lastName}`).join(',')})`,
+                              }}
+                            >
+                              {getInitials(`${item.firstName} ${item.lastName}`)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-[12px] font-semibold text-gray-800">
+                                {item.firstName} {item.lastName}
+                              </div>
+                              <div className="text-[11px] text-gray-400 truncate">
+                                {item.jobTitle} &middot; {item.email}
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {candidateSearch.length >= 2 && candidateResults?.data?.length === 0 && (
+                      <div
+                        className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg px-4 py-3 text-[12px] text-gray-400 text-center"
+                        style={{ border: '1.5px solid #E5E7EB' }}
+                      >
+                        No candidates found
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ─── Interview Type Chips ─── */}
+            <div>
+              <SectionLabel>Type</SectionLabel>
+              <Controller
+                name="interviewType"
+                control={control}
+                render={({ field }) => (
+                  <div className="flex flex-wrap gap-2">
+                    {INTERVIEW_TYPE_CONFIG.map(({ value, label, Icon }) => {
+                      const selected = field.value === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => field.onChange(value)}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-full text-[12px] font-bold transition-all"
+                          style={{
+                            border: `1.5px solid ${selected ? '#1D4ED8' : '#E5E7EB'}`,
+                            background: selected ? '#EFF6FF' : 'white',
+                            color: selected ? '#1D4ED8' : '#6B7280',
+                          }}
+                        >
+                          <Icon size={13} />
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              />
+            </div>
+
+            {/* ─── Title ─── */}
+            <Field label="Title" error={errors.title?.message}>
+              <input
+                {...register('title')}
+                placeholder={
+                  isEvent
+                    ? 'e.g. Follow up with candidate'
+                    : `e.g. Round 1 ${interviewType.replace('_', ' ').toLowerCase()} interview`
+                }
+                className={inputClass(!!errors.title)}
+              />
+            </Field>
+
+            {/* ─── Round & Duration (interview only) ─── */}
+            {!isEvent && (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Round" error={errors.round?.message}>
+                  <Controller
+                    name="round"
+                    control={control}
+                    render={({ field }) => (
+                      <select
+                        value={field.value}
+                        onChange={(e) => field.onChange(Number(e.target.value))}
+                        className={selectClass(!!errors.round)}
+                      >
+                        {ROUND_OPTIONS.map((r) => (
+                          <option key={r} value={r}>
+                            Round {r}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  />
+                </Field>
+                <Field label="Duration" error={errors.durationMinutes?.message}>
+                  <Controller
+                    name="durationMinutes"
+                    control={control}
+                    render={({ field }) => (
+                      <select
+                        value={field.value}
+                        onChange={(e) => field.onChange(Number(e.target.value))}
+                        className={selectClass(!!errors.durationMinutes)}
+                      >
+                        {DURATION_OPTIONS.map((d) => (
+                          <option key={d} value={d}>
+                            {d} min
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  />
+                </Field>
+              </div>
+            )}
+
+            {/* ─── Date & Time ─── */}
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Date" required error={errors.date?.message} icon={<Calendar size={9} />}>
+                <input
+                  type="date"
+                  {...register('date')}
+                  className={inputClass(!!errors.date)}
+                />
+              </Field>
+              <Field
+                label="Start Time"
+                required
+                error={errors.startTime?.message}
+                icon={<Clock size={9} />}
+              >
+                <input
+                  type="time"
+                  {...register('startTime')}
+                  className={inputClass(!!errors.startTime)}
+                />
+              </Field>
+            </div>
+
+            {/* ─── Location / Meeting URL (contextual) ─── */}
+            {(interviewType === 'IN_PERSON' || interviewType === 'PANEL') && (
+              <Field label="Location" error={errors.location?.message} icon={<MapPin size={9} />}>
+                <input
+                  {...register('location')}
+                  placeholder="Office address or room name"
+                  className={inputClass(!!errors.location)}
+                />
+              </Field>
+            )}
+
+            {(interviewType === 'VIDEO' ||
+              interviewType === 'PHONE' ||
+              interviewType === 'TECHNICAL') && (
+              <Field
+                label="Meeting Link"
+                error={errors.meetingUrl?.message}
+                icon={<LinkIcon size={9} />}
+              >
+                <input
+                  {...register('meetingUrl')}
+                  placeholder="https://meet.google.com/…"
+                  className={inputClass(!!errors.meetingUrl)}
+                />
+              </Field>
+            )}
+
+            {/* ─── Interviewers (interview only) ─── */}
+            {!isEvent && (
+              <div>
+                <SectionLabel>
+                  Interviewers
+                  {errors.interviewerIds && (
+                    <span className="ml-2 text-[11px] font-normal text-red-500">
+                      {errors.interviewerIds.message}
+                    </span>
+                  )}
+                </SectionLabel>
+
+                {/* Search */}
+                <div className="relative mb-2">
+                  <Search
+                    size={13}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+                  <input
+                    value={interviewerSearch}
+                    onChange={(e) => setInterviewerSearch(e.target.value)}
+                    placeholder="Search team members…"
+                    className="w-full pl-8 pr-3 py-2 rounded-[10px] text-[13px] outline-none transition-all"
+                    style={{
+                      border: '1.5px solid #E5E7EB',
+                      fontFamily: 'inherit',
+                      color: '#111827',
+                    }}
+                  />
+                </div>
+
+                {/* Selected chips */}
+                {selectedInterviewerIds.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {selectedInterviewerIds.map((id) => {
+                      const member = teamMembers.find((m) => m.id === id);
+                      if (!member) return null;
+                      return (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold"
+                          style={{ background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE' }}
+                        >
+                          {member.fullName}
+                          <button
+                            type="button"
+                            onClick={() => toggleInterviewer(id)}
+                            className="ml-0.5 hover:text-red-500 transition-colors"
+                          >
+                            <X size={10} />
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Member list */}
+                <div
+                  className="space-y-1.5 max-h-[160px] overflow-y-auto rounded-[10px] p-1"
+                  style={{ border: '1.5px solid #F1F5F9' }}
+                >
+                  {filteredMembers.length === 0 ? (
+                    <p className="text-[12px] text-gray-400 text-center py-3">
+                      {teamMembers.length === 0
+                        ? 'No team members available'
+                        : 'No results found'}
+                    </p>
+                  ) : (
+                    filteredMembers.map((member) => {
+                      const checked = selectedInterviewerIds.includes(member.id);
+                      const [g1, g2] = nameToColor(member.fullName);
+                      return (
+                        <label
+                          key={member.id}
+                          className="flex items-center gap-3 px-3 py-2 rounded-[8px] cursor-pointer hover:bg-gray-50 transition-colors"
+                          style={{
+                            border: `1.5px solid ${checked ? '#BFDBFE' : 'transparent'}`,
+                            background: checked ? '#F0F7FF' : 'transparent',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleInterviewer(member.id)}
+                            className="w-4 h-4 rounded"
+                            style={{ accentColor: '#1D4ED8' }}
+                          />
+                          <div
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[8px] font-black shrink-0"
+                            style={{ background: `linear-gradient(135deg,${g1},${g2})` }}
+                          >
+                            {getInitials(member.fullName)}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[12px] font-semibold text-gray-800 truncate">
+                              {member.fullName}
+                            </div>
+                            <div className="text-[11px] text-gray-400 truncate">
+                              {member.email}
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ─── Notes ─── */}
+            <Field label="Notes" error={errors.notes?.message}>
+              <textarea
+                {...register('notes')}
+                placeholder={
+                  isEvent
+                    ? 'Add a description or agenda…'
+                    : 'Add agenda items or notes for interviewers…'
+                }
+                rows={3}
+                className={textareaClass(!!errors.notes)}
+              />
+            </Field>
+
+            {/* ─── Advanced Options (interview only) ─── */}
+            {!isEvent && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((p) => !p)}
+                  className="flex items-center gap-1.5 text-[12px] font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
+                >
+                  {showAdvanced ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  {showAdvanced ? 'Hide' : 'Show'} advanced options
+                </button>
+
+                {showAdvanced && (
+                  <div className="mt-3 space-y-4 p-4 rounded-[12px] bg-slate-50 border border-slate-100">
+                    {/* Scorecard Template */}
+                    <Field label="Scorecard Template">
+                      <Controller
+                        name="scorecardTemplateKey"
+                        control={control}
+                        render={({ field }) => (
+                          <select
+                            value={field.value ?? ''}
+                            onChange={(e) =>
+                              field.onChange(e.target.value || undefined)
+                            }
+                            className={selectClass(false)}
+                          >
+                            <option value="">
+                              Auto (based on interview type)
+                            </option>
+                            {INTERVIEW_TYPE_CONFIG.filter((t) => !t.isEvent).map(
+                              ({ value, label }) => (
+                                <option key={value} value={value}>
+                                  {label}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                        )}
+                      />
+                    </Field>
+
+                    {/* Notifications */}
+                    <div>
+                      <SectionLabel>Notifications</SectionLabel>
+                      <div className="space-y-2">
+                        <CheckboxRow
+                          label="Send calendar invite to interviewers"
+                          {...register('notifications.sendCalendarInvite')}
+                        />
+                        <CheckboxRow
+                          label="Send confirmation email to candidate"
+                          {...register('notifications.sendCandidateConfirmation')}
+                        />
+                        <CheckboxRow
+                          label="Send reminder 24 hours before"
+                          {...register('notifications.sendReminder24h')}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Self-Schedule */}
+                    <div
+                      className="rounded-[8px] p-3"
+                      style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
+                    >
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          {...register('generateSelfScheduleLink')}
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0"
+                        />
+                        <div>
+                          <span className="text-[12px] font-semibold text-amber-700">
+                            Generate self-schedule link
+                          </span>
+                          <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                            Send the candidate a link to pick their preferred time slot.
+                            The link expires in 7 days.
+                          </p>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* API error banner */}
+          {apiError && (
+            <div
+              className="mx-5 mb-2 rounded-[8px] px-3 py-2.5 text-[12px] text-red-700"
+              style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}
+            >
+              {apiError}
+            </div>
+          )}
+
+          {/* Footer */}
+          <div
+            className="shrink-0 px-5 py-4 flex items-center justify-between gap-3"
+            style={{ borderTop: '1.5px solid #F1F5F9' }}
+          >
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2.5 rounded-full text-[13px] font-bold text-gray-600 hover:bg-gray-100 transition-all"
+              style={{ border: '1.5px solid #E5E7EB' }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="flex items-center gap-2 px-6 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
+              style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
+            >
+              {isPending ? (
+                'Scheduling…'
+              ) : (
+                <>
+                  <Send size={13} />
+                  {isEvent ? 'Schedule Event' : 'Schedule Interview'}
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </>
+  );
+}
+
+// ── Shared sub-components ────────────────────────────────────────────────────
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <label className="block text-[11px] font-black text-gray-500 uppercase tracking-wide mb-2">
+      {children}
+    </label>
+  );
+}
+
+function Field({
+  label,
+  required,
+  error,
+  icon,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  error?: string | null | undefined;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label className="flex items-center gap-1 text-[11px] font-black text-gray-500 uppercase tracking-wide mb-1.5">
+        {icon}
+        {label}
+        {required && <span className="text-red-500">*</span>}
+      </label>
+      {children}
+      {error && <p className="mt-1 text-[11px] text-red-500">{error}</p>}
+    </div>
+  );
+}
+
+function CheckboxRow({
+  label,
+  ...inputProps
+}: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="flex items-center gap-2.5 cursor-pointer">
+      <input
+        type="checkbox"
+        {...inputProps}
+        className="h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0"
+      />
+      <span className="text-[12px] text-slate-700">{label}</span>
+    </label>
+  );
+}
+
+// ── Styling helpers ──────────────────────────────────────────────────────────
+
+function inputClass(hasError: boolean): string {
+  const base =
+    'w-full h-[34px] rounded-[8px] text-[13px] font-medium text-slate-700 outline-none bg-[#FAFAFA] px-3 transition-colors';
+  const border = hasError
+    ? 'border-[1.5px] border-red-400 focus:border-red-500'
+    : 'border-[1.5px] border-[#E5E7EB] focus:border-indigo-400';
+  return `${base} ${border}`;
+}
+
+function selectClass(hasError: boolean): string {
+  const base =
+    'w-full h-[34px] rounded-[8px] text-[13px] font-medium text-slate-700 outline-none bg-[#FAFAFA] px-3 transition-colors appearance-none cursor-pointer';
+  const border = hasError
+    ? 'border-[1.5px] border-red-400 focus:border-red-500'
+    : 'border-[1.5px] border-[#E5E7EB] focus:border-indigo-400';
+  return `${base} ${border}`;
+}
+
+function textareaClass(hasError: boolean): string {
+  const base =
+    'w-full rounded-[8px] text-[13px] font-medium text-slate-700 outline-none bg-[#FAFAFA] px-3 py-2 transition-colors resize-none';
+  const border = hasError
+    ? 'border-[1.5px] border-red-400 focus:border-red-500'
+    : 'border-[1.5px] border-[#E5E7EB] focus:border-indigo-400';
+  return `${base} ${border}`;
+}
