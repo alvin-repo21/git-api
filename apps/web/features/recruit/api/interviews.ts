@@ -54,6 +54,11 @@ export interface CreateInterviewRequest {
   scorecardTemplateKey?: FullInterviewType | undefined;
   notifications?: InterviewNotificationPrefs | undefined;
   generateSelfScheduleLink?: boolean | undefined;
+  // PE-155: Self-schedule availability config
+  selfScheduleAvailableFrom?: string | undefined;
+  selfScheduleAvailableUntil?: string | undefined;
+  selfScheduleAvailableDays?: string[] | undefined;
+  selfScheduleMessage?: string | undefined;
 }
 
 export interface InterviewScheduleResult {
@@ -74,6 +79,11 @@ export interface InterviewScheduleResult {
   notifications?: InterviewNotificationPrefs | null;
   selfScheduleToken?: string | null;
   selfScheduleExpiresAt?: string | null;
+  // PE-155: Self-schedule availability
+  selfScheduleAvailableFrom?: string | null;
+  selfScheduleAvailableUntil?: string | null;
+  selfScheduleAvailableDays?: string[] | null;
+  selfScheduleMessage?: string | null;
   createdAt: string;
   updatedAt: string;
 }
