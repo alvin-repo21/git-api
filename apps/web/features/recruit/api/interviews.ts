@@ -1,4 +1,4 @@
-import { type SubmitScorecard } from '@payezy/contracts';
+import { type SendReminderResponse, type SubmitScorecard } from '@payezy/contracts';
 import { apiClient } from './client';
 
 export interface PendingFeedbackItem {
@@ -24,13 +24,6 @@ export async function fetchInterviewDashboardActions(
   tenantId: string,
 ): Promise<InterviewDashboardActionsResponse> {
   return apiClient<InterviewDashboardActionsResponse>('/recruit/interviews/actions', { tenantId });
-}
-
-export interface SendReminderResponse {
-  reminderId: string;
-  sentToCount: number;
-  sentAt: string;
-  nextReminderAllowedAt: string;
 }
 
 export async function sendReminder(
