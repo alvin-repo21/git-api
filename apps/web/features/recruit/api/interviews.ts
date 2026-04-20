@@ -1,4 +1,4 @@
-import type { SubmitScorecard } from '@payezy/contracts';
+import { type SendReminderResponse, type SubmitScorecard } from '@payezy/contracts';
 import { apiClient } from './client';
 import type {
   FullInterviewType,
@@ -103,7 +103,16 @@ export async function fetchInterviewDashboardActions(
   return apiClient<InterviewDashboardActionsResponse>('/recruit/interviews/actions', { tenantId });
 }
 
-// ── Scorecards ───────────────────────────────────────────────────────────────
+export async function sendReminder(
+  tenantId: string,
+  interviewId: string,
+): Promise<SendReminderResponse> {
+  return apiClient<SendReminderResponse>(`/recruit/interviews/${interviewId}/remind`, {
+    method: 'POST',
+    body: {},
+    tenantId,
+  });
+}
 
 export async function submitScorecard(
   tenantId: string,
