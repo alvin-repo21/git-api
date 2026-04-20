@@ -10,7 +10,7 @@ import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
 import CandidateActionToolbar from './ApplicationsActionToolbar';
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
 import EmailComposePanel from './EmailComposePanel';
-import ScheduleEventPanel from './ScheduleEventPanel';
+import ScheduleInterviewPanel from '../../interviews/ScheduleInterviewPanel';
 import DisqualifyModal from './DisqualifyModal';
 import { useMoveStage } from '../../../hooks/useMoveStage';
 import { useDisqualify } from '../../../hooks/useDisqualify';
@@ -142,11 +142,19 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
         applicant={applicant}
         job={job}
       />
-      <ScheduleEventPanel
+      <ScheduleInterviewPanel
         open={scheduleOpen}
         onClose={() => setScheduleOpen(false)}
-        applicant={applicant}
-        onEventAdded={() => {}}
+        applicant={
+          applicant && job
+            ? {
+                id: applicant.id,
+                applicationId: job.applicationId,
+                first_name: applicant.first_name,
+                last_name: applicant.last_name,
+              }
+            : null
+        }
       />
 
       {backButton}
