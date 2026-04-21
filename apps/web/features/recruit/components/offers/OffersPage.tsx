@@ -16,8 +16,6 @@ interface OfferFilters {
   date: string;
 }
 
-const [open, setOpen] = useState(false);
-
 const DUMMY_OFFERS = [
   {
     id: 'offer-001',
@@ -138,7 +136,8 @@ export function OffersPage() {
     job: '',
     date: '',
   });
-
+  const [open, setOpen] = useState(false);
+  
   const loading = false;
 
   const filtered = DUMMY_OFFERS.filter((o) => {

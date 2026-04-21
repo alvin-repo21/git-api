@@ -180,8 +180,6 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
     selectedCandidate !== null &&
     selectedCandidate.rightToWork !== 'CONFIRMED';
 
-  if (!open) return null;
-
   return (
     <>
       {/* Backdrop */}
@@ -252,7 +250,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                       setPickerOpen(true);
                       if (!e.target.value) {
                         setSelectedCandidate(null);
-                        setValue('applicationId', '' as unknown as `${string}-${string}-${string}-${string}-${string}`, { shouldValidate: false });
+                        setValue('applicationId', '' as string as `${string}-${string}-${string}-${string}-${string}`, { shouldValidate: false });
                       }
                     }}
                     onFocus={() => setPickerOpen(true)}
