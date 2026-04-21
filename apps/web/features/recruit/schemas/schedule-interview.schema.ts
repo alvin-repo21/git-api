@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { WeekDaySchema } from '@payezy/contracts/schemas/recruit';
+
+export const WeekDaySchema = z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
+export type WeekDay = z.infer<typeof WeekDaySchema>;
 
 /**
  * Form schema for the Schedule Interview / Schedule Event panel.
