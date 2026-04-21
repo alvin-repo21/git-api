@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@payezy/ui';
 import { FileCheck, FilePlus } from 'lucide-react';
 import OfferCard from './OfferCard';
 import OfferCount from './OfferCount';
 import OfferFilterBar from './OfferFilterBar';
+import CreateOfferSheet from './CreateOfferSheet';
 
 interface OfferFilters {
   search: string;
@@ -134,7 +136,8 @@ export function OffersPage() {
     job: '',
     date: '',
   });
-
+  const [open, setOpen] = useState(false);
+  
   const loading = false;
 
   const filtered = DUMMY_OFFERS.filter((o) => {
@@ -162,9 +165,14 @@ export function OffersPage() {
           <h1 className="text-[22px] font-bold text-gray-900">Offers</h1>
           <p className="text-[14px] font-medium text-gray-500 mt-0.5">Manage all job offers</p>
         </div>
-        <Button className="flex items-center gap-2 rounded-[12px] text-[13px] font-bold text-white transition-all active:scale-95 hover:opacity-90">
+        <Button
+          className="flex items-center gap-2 rounded-[12px] text-[13px] font-bold text-white transition-all active:scale-95 hover:opacity-90"
+          onClick={() => setOpen(true)}
+        >
           <FilePlus size={16} /> Create Offer
         </Button>
+        {typeof window !== 'undefined' &&
+          createPortal(<CreateOfferSheet open={open} onOpenChange={setOpen} />, document.body)}
       </div>
       <div className="mb-5" style={{ animation: 'pipelineFadeUp 0.3s ease 100ms both' }}>
         {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
