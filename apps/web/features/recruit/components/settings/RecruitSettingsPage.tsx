@@ -1,8 +1,16 @@
-/** RecruitSettingsPage — TODO: implement */
+'use client';
+
+import TeamMembersSection from './TeamMembersSection';
+
 export function RecruitSettingsPage() {
   return (
-    <div className="p-6">
-      <h1 className="text-xl font-bold">Settings</h1>
+    <div className="px-6 py-6">
+      <div className="mb-6">
+        <h1 className="text-[24px] font-bold text-slate-900">Settings</h1>
+        <p className="text-[13px] text-slate-500">Configure your workspace</p>
+      </div>
+
+      <TeamMembersSection />
     </div>
   );
 }
