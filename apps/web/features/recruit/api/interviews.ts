@@ -1,30 +1,36 @@
-import { type SendReminderResponse, type SubmitScorecard } from '@payezy/contracts';
+import type {
+  SendReminderResponse,
+  SubmitScorecard,
+  PendingFeedbackItem,
+  InterviewDashboardActionsResponse,
+  InterviewDashboardKpiResponse,
+  InterviewDashboardItem,
+  InterviewDashboardScheduleResponse,
+  InterviewScheduleResponse,
+  InterviewListQuery,
+} from '@payezy/contracts';
+
+export type { InterviewListQuery };
 import { apiClient } from './client';
 import type {
   FullInterviewType,
   InterviewNotificationPrefs,
 } from '../schemas/schedule-interview.schema';
 
-// ── Types ────────────────────────────────────────────────────────────────────
+// ── Re-export contracts types for consumers of this module ───────────────────
 
-export interface PendingFeedbackItem {
-  interviewId: string;
-  applicationId: string;
-  candidateId: string;
-  candidateFirstName: string;
-  candidateLastName: string;
-  jobPostingId: string;
-  jobTitle: string;
-  interviewType: string;
-  completedAt: string;
-  durationMinutes: number;
-}
+export type {
+  SendReminderResponse,
+  SubmitScorecard,
+  PendingFeedbackItem,
+  InterviewDashboardActionsResponse,
+  InterviewDashboardKpiResponse,
+  InterviewDashboardItem,
+  InterviewDashboardScheduleResponse,
+  InterviewScheduleResponse,
+};
 
-export interface InterviewDashboardActionsResponse {
-  pendingFeedback: PendingFeedbackItem[];
-  pendingFeedbackCount: number;
-  offersAwaitingApproval: number;
-}
+// ── Local types (not in contracts) ───────────────────────────────────────────
 
 export interface TeamMember {
   id: string;
@@ -35,9 +41,7 @@ export interface TeamMember {
 
 /**
  * Request body for POST /recruit/interviews (PE-64 schema).
- *
  * Defined locally until @payezy/contracts publishes the PE-64 additions.
- * Once published, replace with `CreateInterviewSchedule` from contracts.
  */
 export interface CreateInterviewRequest {
   applicationId: string;
@@ -54,7 +58,6 @@ export interface CreateInterviewRequest {
   scorecardTemplateKey?: FullInterviewType | undefined;
   notifications?: InterviewNotificationPrefs | undefined;
   generateSelfScheduleLink?: boolean | undefined;
-  // PE-155: Self-schedule availability config
   selfScheduleAvailableFrom?: string | undefined;
   selfScheduleAvailableUntil?: string | undefined;
   selfScheduleAvailableDays?: string[] | undefined;
@@ -79,7 +82,6 @@ export interface InterviewScheduleResult {
   notifications?: InterviewNotificationPrefs | null;
   selfScheduleToken?: string | null;
   selfScheduleExpiresAt?: string | null;
-  // PE-155: Self-schedule availability
   selfScheduleAvailableFrom?: string | null;
   selfScheduleAvailableUntil?: string | null;
   selfScheduleAvailableDays?: string[] | null;
@@ -95,7 +97,25 @@ export interface ScorecardSectionDef {
   required: boolean;
 }
 
-// ── Dashboard ────────────────────────────────────────────────────────────────
+// ── Dashboard fetch functions ─────────────────────────────────────────────────
+
+export async function fetchInterviewOverview(
+  tenantId: string,
+): Promise<InterviewDashboardKpiResponse> {
+  return apiClient<InterviewDashboardKpiResponse>('/recruit/interviews/overview', { tenantId });
+}
+
+export async function fetchInterviewSchedule(
+  tenantId: string,
+): Promise<InterviewDashboardScheduleResponse> {
+  return apiClient<InterviewDashboardScheduleResponse>('/recruit/interviews/schedule', { tenantId });
+}
+
+export async function fetchInterviewActions(
+  tenantId: string,
+): Promise<InterviewDashboardActionsResponse> {
+  return apiClient<InterviewDashboardActionsResponse>('/recruit/interviews/actions', { tenantId });
+}
 
 export async function fetchInterviewDashboardActions(
   tenantId: string,
@@ -151,3 +171,22 @@ export async function createInterview(
 export async function fetchTeamMembers(tenantId: string): Promise<TeamMember[]> {
   return apiClient<TeamMember[]>('/recruit/ref/team-members', { tenantId });
 }
+
+interface InterviewListPage {
+  data: InterviewScheduleResponse[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export async function fetchAllInterviews(
+  tenantId: string,
+  params?: InterviewListQuery,
+): Promise<InterviewScheduleResponse[]> {
+  const p = params as Record<string, unknown> | undefined;
+  const qp = new URLSearchParams();
+  const set = (k: string) => { if (p?.[k] != null) qp.set(k, String(p[k])); };
+  ['limit','page','search','status','interviewType','jobPostingId','scheduledFrom','scheduledTo','applicationId'].forEach(set);
+  const path = qp.toString() ? `/recruit/interviews?${qp.toString()}` : '/recruit/interviews';
+  const res = await apiClient<InterviewListPage | InterviewScheduleResponse[]>(path, { tenantId });
+  return Array.isArray(res) ? res : res.data;
+}
+
