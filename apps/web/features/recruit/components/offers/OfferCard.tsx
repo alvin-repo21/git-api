@@ -7,12 +7,14 @@ import { formatSalaryWithPeriod, formatOfferDate, daysUntil, relativeTime } from
 
 const WORK_MODEL_LABELS = { on_site: 'On-site', remote: 'Remote', hybrid: 'Hybrid' };
 
-export default function OfferCard({ offer, index, onApprove }) {
+import type { OfferCardData } from '../../api/offers';
+
+export default function OfferCard({ offer, index, onApprove }: { offer: OfferCardData; index: number; onApprove?: (offer: OfferCardData) => void }) {
   const router = useRouter();
   const applicant = offer.applicants;
   const job = offer.jobs;
   const fullName = applicant ? `${applicant.first_name} ${applicant.last_name}` : 'Unknown';
-  const [g1, g2] = nameToColor(fullName);
+  const [g1 = '#818CF8', g2 = '#60A5FA'] = nameToColor(fullName) ?? [];
   const initials =
     `${applicant?.first_name?.[0] || ''}${applicant?.last_name?.[0] || ''}`.toUpperCase();
 
@@ -23,7 +25,7 @@ export default function OfferCard({ offer, index, onApprove }) {
   const salaryLine = formatSalaryWithPeriod(
     offer.salary_offered,
     offer.salary_currency,
-    offer.salary_period,
+    offer.salary_period ?? undefined,
   );
   const bonusLine = offer.bonus_amount
     ? ` + ${formatSalaryWithPeriod(offer.bonus_amount, offer.salary_currency)} bonus`
@@ -32,7 +34,7 @@ export default function OfferCard({ offer, index, onApprove }) {
   const detailParts = [
     offer.department,
     offer.work_location,
-    WORK_MODEL_LABELS[offer.work_model],
+    offer.work_model ? WORK_MODEL_LABELS[offer.work_model as keyof typeof WORK_MODEL_LABELS] : null,
   ].filter(Boolean);
 
   function getContextLine() {
