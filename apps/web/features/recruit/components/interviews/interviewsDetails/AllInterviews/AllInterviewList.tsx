@@ -1,0 +1,482 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import {
+  type LucideIcon,
+  Search,
+  Phone,
+  Video,
+  UserRound,
+  Code2,
+  Users,
+  CheckCircle2,
+  XCircle,
+  MinusCircle,
+  Clock,
+  AlertCircle,
+  MoreHorizontal,
+} from 'lucide-react';
+import {
+  Button,
+  Input,
+  Card,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@payezy/ui';
+import type { InterviewScheduleResponse } from '@payezy/contracts';
+import { fetchAllInterviews } from '../../../../api/interviews';
+import { fetchJobs } from '../../../../api/jobs';
+import { useAuthStore } from '../../../../stores/authStore';
+import { InterviewDetailPanel } from './InterviewDetailPanel';
+
+// ── Config maps ───────────────────────────────────────────────────────────────
+
+type Conf = { bg: string; color: string; label: string; Icon: LucideIcon };
+
+const TYPE_CONFIG: Record<string, Conf> = {
+  PHONE: { bg: '#FEF9C3', color: '#854D0E', label: 'Phone', Icon: Phone },
+  VIDEO: { bg: '#DBEAFE', color: '#1D4ED8', label: 'Video', Icon: Video },
+  IN_PERSON: { bg: '#DCFCE7', color: '#166534', label: 'In Person', Icon: UserRound },
+  TECHNICAL: { bg: '#EDE9FE', color: '#5B21B6', label: 'Technical', Icon: Code2 },
+  PANEL: { bg: '#FCE7F3', color: '#9D174D', label: 'Panel', Icon: Users },
+};
+
+const STATUS_CONFIG: Record<string, Conf> = {
+  SCHEDULED: { bg: '#EFF6FF', color: '#3B82F6', label: 'Scheduled',  Icon: Clock },
+  COMPLETED: { bg: '#F3F4F6', color: '#374151', label: 'Completed',  Icon: CheckCircle2 },
+  CANCELLED: { bg: '#FEF2F2', color: '#DC2626', label: 'Cancelled',  Icon: XCircle },
+  NO_SHOW:   { bg: '#F9FAFB', color: '#6B7280', label: 'No Show',    Icon: MinusCircle },
+};
+
+const AVATAR_COLORS = [
+  '#6366F1',
+  '#8B5CF6',
+  '#EC4899',
+  '#F59E0B',
+  '#10B981',
+  '#3B82F6',
+  '#14B8A6',
+  '#F97316',
+];
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function getAvatarColor(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = id.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length] ?? '#6366F1';
+}
+
+// ── Date range helper ─────────────────────────────────────────────────────────
+
+function dateRangeFor(filter: string): { scheduledFrom?: string; scheduledTo?: string } {
+  const now = new Date();
+  if (filter === 'today') {
+    const start = new Date(now); start.setHours(0, 0, 0, 0);
+    const end   = new Date(now); end.setHours(23, 59, 59, 999);
+    return { scheduledFrom: start.toISOString(), scheduledTo: end.toISOString() };
+  }
+  if (filter === 'week') {
+    const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const end   = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    return { scheduledFrom: start.toISOString(), scheduledTo: end.toISOString() };
+  }
+  if (filter === 'month') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    return { scheduledFrom: start.toISOString(), scheduledTo: end.toISOString() };
+  }
+  return {};
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
+
+export default function InterviewsAllInterviews() {
+  const tenantId = useAuthStore((s) => s.activeTenantId);
+
+  const [selectedInterview, setSelectedInterview] = useState<InterviewScheduleResponse | null>(null);
+  const [search, setSearch] = useState('');
+  const [jobFilter, setJobFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState('all');
+
+  const apiParams = useMemo(() => ({
+    ...(search              && { search }),
+    ...(jobFilter    !== 'all' && { jobPostingId: jobFilter }),
+    ...(statusFilter !== 'all' && { status: statusFilter }),
+    ...(typeFilter   !== 'all' && { interviewType: typeFilter }),
+    ...dateRangeFor(dateFilter),
+  }), [search, jobFilter, statusFilter, typeFilter, dateFilter]);
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['all-interviews', tenantId, apiParams],
+    queryFn: () => fetchAllInterviews(tenantId!, apiParams as Parameters<typeof fetchAllInterviews>[1]),
+    enabled: !!tenantId,
+    staleTime: 30_000,
+  });
+
+  const { data: jobsData } = useQuery({
+    queryKey: ['jobs-list-filter', tenantId],
+    queryFn: () => fetchJobs(tenantId!, { limit: 100 }),
+    enabled: !!tenantId,
+    staleTime: 30_000,
+  });
+
+  const jobOptions = jobsData?.data ?? [];
+  const allItems: InterviewScheduleResponse[] = data ?? [];
+
+  const hasActiveFilter =
+    search !== '' || jobFilter !== 'all' || statusFilter !== 'all' || typeFilter !== 'all' || dateFilter !== 'all';
+
+  function clearFilters() {
+    setSearch('');
+    setJobFilter('all');
+    setStatusFilter('all');
+    setTypeFilter('all');
+    setDateFilter('all');
+  }
+
+  return (
+    <div className="py-3">
+      {/* ── Table + Toolbar ──────────────────────────────────────────────────── */}
+      <Card className="overflow-hidden rounded-xl border border-gray-100 gap-0 py-0">
+        {/* Toolbar */}
+        <div className="flex items-center gap-3 flex-wrap px-4 py-3 border-b border-gray-100">
+          <div className="relative flex-1">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+            />
+            <Input
+              placeholder="Search by candidate name, job, or interviewer..."
+              className="pl-9 h-9 text-sm"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          <Select value={jobFilter} onValueChange={setJobFilter}>
+            <SelectTrigger className="h-9 text-sm w-36">
+              <SelectValue placeholder="All Jobs" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Jobs</SelectItem>
+              {jobOptions.map((job) => (
+                <SelectItem key={job.id} value={job.id}>
+                  {job.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="h-9 text-sm w-33">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="SCHEDULED">Scheduled</SelectItem>
+              <SelectItem value="COMPLETED">Completed</SelectItem>
+              <SelectItem value="CANCELLED">Cancelled</SelectItem>
+              <SelectItem value="NO_SHOW">No Show</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="h-9 text-sm w-30">
+              <SelectValue placeholder="All Types" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="PHONE">Phone</SelectItem>
+              <SelectItem value="VIDEO">Video</SelectItem>
+              <SelectItem value="IN_PERSON">In Person</SelectItem>
+              <SelectItem value="TECHNICAL">Technical</SelectItem>
+              <SelectItem value="PANEL">Panel</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={dateFilter} onValueChange={setDateFilter}>
+            <SelectTrigger className="h-9 text-sm w-30">
+              <SelectValue placeholder="Any Date" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any Date</SelectItem>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="week">This Week</SelectItem>
+              <SelectItem value="month">This Month</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-100 bg-gray-50/60">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-24">
+                  Date/Time
+                </th>
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                  Candidate
+                </th>
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                  Job
+                </th>
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32.5">
+                  Type
+                </th>
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-17">
+                  Round
+                </th>
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                  Interviewer
+                </th>
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32">
+                  Status
+                </th>
+                <th className="w-10" />
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading && <SkeletonRows />}
+
+              {!isLoading && isError && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-sm text-red-500">
+                    Failed to load interviews. Please try again.
+                  </td>
+                </tr>
+              )}
+
+              {!isLoading && !isError && allItems.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-16 text-center">
+                    <div className="flex flex-col items-center gap-2">
+                      <Search size={28} className="text-gray-300" />
+                      <p className="text-sm font-medium text-gray-500">No interviews found</p>
+                      <p className="text-xs text-gray-400">Try adjusting your filters</p>
+                      {hasActiveFilter && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={clearFilters}
+                          className="mt-1 text-indigo-600 hover:text-indigo-700"
+                        >
+                          Clear filters
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )}
+
+              {!isLoading &&
+                !isError &&
+                allItems.map((item, idx) => (
+                  <InterviewRow key={item.id ?? idx} item={item} onSelect={setSelectedInterview} />
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <InterviewDetailPanel interview={selectedInterview} onClose={() => setSelectedInterview(null)} />
+    </div>
+  );
+}
+
+// ── InterviewRow ──────────────────────────────────────────────────────────────
+
+function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onSelect: (item: InterviewScheduleResponse) => void }) {
+  const scheduledDate = new Date(item.scheduledAt);
+  const dateStr = format(scheduledDate, 'd MMM');
+  const timeStr = format(scheduledDate, 'HH:mm');
+
+  const typeConf = TYPE_CONFIG[item.interviewType] ?? {
+    bg: '#F9FAFB',
+    color: '#6B7280',
+    label: item.interviewType,
+    Icon: Clock,
+  };
+  const statusConf = STATUS_CONFIG[item.status] ?? {
+    bg: '#F9FAFB',
+    color: '#6B7280',
+    label: item.status,
+    Icon: MinusCircle,
+  };
+
+  const avatarColor = getAvatarColor(item.id);
+  const interviewerCount = item.interviewerIds?.length ?? 0;
+
+  const r = item as Record<string, unknown>;
+  const firstName = (r['candidateFirstName'] as string | undefined) ?? '';
+  const lastName  = (r['candidateLastName']  as string | undefined) ?? '';
+  const candidateName    = firstName || lastName ? `${firstName} ${lastName}`.trim() : '—';
+  const initials         = firstName || lastName ? `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase() : '?';
+  const jobTitle         = (r['jobTitle'] as string | undefined) ?? '—';
+  const interviewerNames = (r['interviewerNames'] as string[] | undefined) ?? [];
+  const hasScorecard     = !!item.feedback || r['scorecard'] != null || r['scorecardId'] != null;
+
+  const TypeIcon = typeConf.Icon;
+
+  return (
+    <tr
+      className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors last:border-0 cursor-pointer"
+      onClick={() => onSelect(item)}
+    >
+      {/* DATE/TIME */}
+      <td className="px-4 py-3.5 align-middle">
+        <div className="text-[13px] font-semibold text-gray-800">{dateStr}</div>
+        <div className="text-[11px] text-gray-400 mt-0.5">{timeStr}</div>
+      </td>
+
+      {/* CANDIDATE */}
+      <td className="px-4 py-3.5 align-middle">
+        <div className="flex items-center gap-2.5">
+          <div
+            className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
+            style={{ background: avatarColor }}
+          >
+            {initials}
+          </div>
+          <span className="text-[13px] text-gray-800 font-medium">{candidateName}</span>
+        </div>
+      </td>
+
+      {/* JOB */}
+      <td className="px-4 py-3.5 align-middle">
+        <span className="text-[13px] text-gray-800">{jobTitle}</span>
+      </td>
+
+      {/* TYPE */}
+      <td className="px-4 py-3.5 align-middle">
+        <span
+          className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold"
+          style={{ background: typeConf.bg, color: typeConf.color }}
+        >
+          <TypeIcon size={11} />
+          {typeConf.label}
+        </span>
+      </td>
+
+      {/* ROUND */}
+      <td className="px-4 py-3.5 align-middle">
+        <span className="text-[13px] text-gray-600">{item.round}</span>
+      </td>
+
+      {/* INTERVIEWER */}
+      <td className="px-4 py-3.5 align-middle">
+        {interviewerNames.length > 0 ? (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[13px] text-gray-700 font-medium truncate max-w-[120px]">
+              {interviewerNames[0]}
+            </span>
+            {interviewerNames.length > 1 && (
+              <span
+                className="text-[10px] font-bold rounded-full px-1.5 py-0.5 shrink-0"
+                style={{ background: '#EEF2FF', color: '#4F46E5' }}
+              >
+                +{interviewerNames.length - 1}
+              </span>
+            )}
+          </div>
+        ) : (
+          <span className="text-[13px] text-gray-400">
+            {interviewerCount === 0 ? '—' : `${interviewerCount} interviewer${interviewerCount > 1 ? 's' : ''}`}
+          </span>
+        )}
+      </td>
+
+      {/* STATUS */}
+      <td className="px-4 py-3.5 align-middle">
+        <div className="inline-flex items-center gap-1.5">
+          <span
+            className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+            style={{ background: statusConf.bg, color: statusConf.color }}
+          >
+            {statusConf.label}
+          </span>
+          {item.status === 'COMPLETED' && (
+            hasScorecard
+              ? <CheckCircle2 size={14} style={{ color: '#22C55E' }} />
+              : <AlertCircle  size={14} style={{ color: '#F59E0B' }} />
+          )}
+        </div>
+      </td>
+
+      {/* ACTIONS */}
+      <td className="pr-3 py-3.5 align-middle text-right">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
+              <MoreHorizontal size={15} className="text-gray-400" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onSelect(item); }}>
+              View Details
+            </DropdownMenuItem>
+            {item.status === 'COMPLETED' && !hasScorecard && (
+              <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
+                Submit Scorecard
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </td>
+    </tr>
+  );
+}
+
+// ── SkeletonRows ──────────────────────────────────────────────────────────────
+
+function SkeletonRows() {
+  return (
+    <>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <tr key={i} className="border-b border-gray-50">
+          <td className="px-4 py-3.5">
+            <div className="animate-pulse space-y-1.5">
+              <div className="h-3 w-12 rounded bg-gray-200" />
+              <div className="h-2.5 w-8 rounded bg-gray-100" />
+            </div>
+          </td>
+          <td className="px-4 py-3.5">
+            <div className="animate-pulse flex items-center gap-2.5">
+              <div className="h-7 w-7 rounded-full bg-gray-200 shrink-0" />
+              <div className="h-3 w-28 rounded bg-gray-200" />
+            </div>
+          </td>
+          <td className="px-4 py-3.5">
+            <div className="animate-pulse h-3 w-32 rounded bg-gray-200" />
+          </td>
+          <td className="px-4 py-3.5">
+            <div className="animate-pulse h-5 w-20 rounded-md bg-gray-200" />
+          </td>
+          <td className="px-4 py-3.5">
+            <div className="animate-pulse h-3 w-6 rounded bg-gray-200" />
+          </td>
+          <td className="px-4 py-3.5">
+            <div className="animate-pulse h-3 w-20 rounded bg-gray-200" />
+          </td>
+          <td className="px-4 py-3.5">
+            <div className="animate-pulse h-5 w-20 rounded-md bg-gray-200" />
+          </td>
+          <td className="pr-3 py-3.5">
+            <div className="animate-pulse h-6 w-6 rounded-full bg-gray-200 ml-auto" />
+          </td>
+        </tr>
+      ))}
+    </>
+  );
+}

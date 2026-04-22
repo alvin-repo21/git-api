@@ -33,7 +33,7 @@ function mapToInterview(item: PendingFeedbackItem): Interview {
     round: 1,
     status: 'completed',
     scorecard_submitted: false,
-    scheduled_at: item.completedAt,
+    scheduled_at: item.scheduledAt,
     interviewer_id: '',
     applicants: { first_name: item.candidateFirstName, last_name: item.candidateLastName },
     jobs: { title: item.jobTitle },
@@ -139,9 +139,9 @@ export default function InterviewsPendingFeedback() {
 
       <div className="space-y-3">
         {pending.map((iv: Interview, i: number) => {
-          const completedAt = iv.scheduled_at ? new Date(iv.scheduled_at) : null;
-          const deadlineAt = completedAt
-            ? new Date(completedAt.getTime() + FEEDBACK_DEADLINE_HOURS * 3600000)
+          const scheduledAt = iv.scheduled_at ? new Date(iv.scheduled_at) : null;
+          const deadlineAt = scheduledAt
+            ? new Date(scheduledAt.getTime() + FEEDBACK_DEADLINE_HOURS * 3600000)
             : null;
           const isOverdue = deadlineAt != null && nowDate > deadlineAt;
           const hoursLeft = deadlineAt
@@ -183,7 +183,7 @@ export default function InterviewsPendingFeedback() {
                       <div className="text-[12px] text-gray-500">{iv.jobs?.title}</div>
                       <div className="text-[12px] text-gray-400 mt-0.5">
                         Completed:{' '}
-                        {completedAt?.toLocaleDateString('en-GB', {
+                        {scheduledAt?.toLocaleDateString('en-GB', {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
