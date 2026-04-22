@@ -24,12 +24,14 @@ import { ACCESS_LEVEL_LABELS } from '../../lib/access-level';
 import { useUiStore } from '../../stores/uiStore';
 
 import ConfirmDialog from './ConfirmDialog';
+import EditTeamMemberSheet from './EditTeamMemberSheet';
 import InviteTeamMemberSheet from './InviteTeamMemberSheet';
 
 type StatusFilter = 'ALL' | TeamMemberStatus;
 
 export default function TeamMembersSection() {
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [editMember, setEditMember] = useState<TeamMemberResponse | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [search, setSearch] = useState('');
 
@@ -137,17 +139,30 @@ export default function TeamMembersSection() {
       {!isLoading && !error && members.length > 0 && (
         <ul className="flex flex-col gap-2">
           {members.map((member) => (
-            <TeamMemberRow key={member.id} member={member} />
+            <TeamMemberRow key={member.id} member={member} onEdit={setEditMember} />
           ))}
         </ul>
       )}
 
       <InviteTeamMemberSheet open={inviteOpen} onOpenChange={setInviteOpen} />
+      <EditTeamMemberSheet
+        open={!!editMember}
+        member={editMember}
+        onOpenChange={(next) => {
+          if (!next) setEditMember(null);
+        }}
+      />
     </div>
   );
 }
 
-function TeamMemberRow({ member }: { member: TeamMemberResponse }) {
+function TeamMemberRow({
+  member,
+  onEdit,
+}: {
+  member: TeamMemberResponse;
+  onEdit: (member: TeamMemberResponse) => void;
+}) {
   const resendMutation = useResendTeamMemberInvite();
   const deactivateMutation = useDeactivateTeamMember();
   const addToast = useUiStore((s) => s.addToast);
@@ -262,6 +277,15 @@ function TeamMemberRow({ member }: { member: TeamMemberResponse }) {
                 style={{ border: '1px solid #E5E7EB', minWidth: 160 }}
                 onMouseLeave={() => setMenuOpen(false)}
               >
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onEdit(member);
+                  }}
+                  className="w-full text-left text-[12px] text-slate-700 hover:bg-slate-50 px-3 py-2"
+                >
+                  Edit
+                </button>
                 <button
                   onClick={() => {
                     setMenuOpen(false);
