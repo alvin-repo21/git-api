@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useQueryState, parseAsString } from 'nuqs';
 import { Button } from '@payezy/ui';
 import { FileCheck, FilePlus } from 'lucide-react';
@@ -11,6 +12,8 @@ import { useOfferStats } from '../../hooks/useOfferStats';
 import { useJobs } from '../../hooks/useJobs';
 
 export function OffersPage() {
+  const [open, setOpen] = useState(false);
+
   const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''));
   const [status, setStatus] = useQueryState('status', parseAsString.withDefault(''));
   const [job, setJob] = useQueryState('job', parseAsString.withDefault(''));
@@ -68,7 +71,10 @@ export function OffersPage() {
           <h1 className="text-[22px] font-bold text-gray-900">Offers</h1>
           <p className="text-[14px] font-medium text-gray-500 mt-0.5">Manage all job offers</p>
         </div>
-        <Button className="flex items-center gap-2 rounded-[12px] text-[13px] font-bold text-white transition-all active:scale-95 hover:opacity-90">
+        <Button
+          className="flex items-center gap-2 rounded-[12px] text-[13px] font-bold text-white transition-all active:scale-95 hover:opacity-90"
+          onClick={() => setOpen(true)}
+        >
           <FilePlus size={16} /> Create Offer
         </Button>
       </div>
@@ -105,9 +111,7 @@ export function OffersPage() {
             <FileCheck size={28} style={{ color: '#1D4ED8' }} />
           </div>
           <div className="text-[17px] font-bold text-gray-700 mb-1">
-            {search || status || job
-              ? 'No offers match your filters'
-              : 'No offers yet'}
+            {search || status || job ? 'No offers match your filters' : 'No offers yet'}
           </div>
           <div className="text-[13px] text-gray-400 mb-5">
             {search || status || job
