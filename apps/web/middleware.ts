@@ -28,7 +28,8 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     pathname.startsWith('/login') ||
     pathname.startsWith('/forgot-password') ||
     pathname.startsWith('/reset-password') ||
-    pathname.startsWith('/careers')
+    pathname.startsWith('/careers') ||
+    pathname.startsWith('/accept-invite')
   ) {
     return NextResponse.next();
   }

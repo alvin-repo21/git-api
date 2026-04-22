@@ -80,6 +80,20 @@ async function authFetch<T>(endpoint: string, options: RequestInit = {}): Promis
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
+/** Register a new user against a specific tenant + branch. Returns the new userId.
+ * The caller must call login() afterwards to obtain a JWT. */
+export function register(params: {
+  email: string;
+  password: string;
+  tenantId: string;
+  branchId: string;
+}): Promise<{ userId: string }> {
+  return authFetch<{ userId: string }>('/register', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
 /** Login with email and password. Returns JWT, MFA challenge, or tenant picker. */
 export function login(email: string, password: string): Promise<LoginResponse> {
   return authFetch<LoginResponse>('/login', {
