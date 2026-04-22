@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useQueryState, parseAsString } from 'nuqs';
 import { Button } from '@payezy/ui';
 import { FileCheck, FilePlus } from 'lucide-react';
 import OfferCard from './OfferCard';
@@ -8,47 +8,49 @@ import OfferCount from './OfferCount';
 import OfferFilterBar from './OfferFilterBar';
 import { useOffers } from '../../hooks/useOffers';
 import { useOfferStats } from '../../hooks/useOfferStats';
-
-interface OfferFilters {
-  search: string;
-  status: string;
-  job: string;
-  date: string;
-}
+import { useJobs } from '../../hooks/useJobs';
 
 export function OffersPage() {
-  const [filters, setFilters] = useState<OfferFilters>({
-    search: '',
-    status: '',
-    job: '',
-    date: '',
-  });
+  const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''));
+  const [status, setStatus] = useQueryState('status', parseAsString.withDefault(''));
+  const [job, setJob] = useQueryState('job', parseAsString.withDefault(''));
+  const [date, setDate] = useQueryState('date', parseAsString.withDefault(''));
 
-  const { data, isLoading: loading } = useOffers();
+  const filters = { search, status, job, date };
+
+  function setFilters(f: typeof filters) {
+    void setSearch(f.search);
+    void setStatus(f.status);
+    void setJob(f.job);
+    void setDate(f.date);
+  }
+
+  const { data, isLoading: loading } = useOffers({
+    ...(status && { status }),
+    ...(search && { search }),
+  });
   const offers = data?.data ?? [];
   const { data: offerStats } = useOfferStats();
-
-  const uniqueJobs = Array.from(
-    new Map(
-      offers
-        .filter((o) => o.jobs?.title)
-        .map((o) => [o.jobs!.title, { id: o.jobs!.title, title: o.jobs!.title }]),
-    ).values(),
-  );
+  const { data: jobsData } = useJobs({ limit: 100 });
+  const jobOptions = (jobsData?.data ?? []).map((j) => ({ id: j.id, title: j.title }));
 
   const filtered = offers.filter((o) => {
-    if (filters.search) {
-      const name =
-        `${o.applicants?.first_name ?? ''} ${o.applicants?.last_name ?? ''}`.toLowerCase();
-      const title = (o.jobs?.title ?? o.job_title_offered).toLowerCase();
-      if (
-        !name.includes(filters.search.toLowerCase()) &&
-        !title.includes(filters.search.toLowerCase())
-      )
-        return false;
+    if (job && o.jobTitle.toLowerCase() !== job.toLowerCase()) return false;
+    if (date) {
+      const created = new Date(o.createdAt).getTime();
+      const now = Date.now();
+      if (date === 'week' && now - created > 7 * 86_400_000) return false;
+      if (date === 'month' && now - created > 30 * 86_400_000) return false;
+      if (date === 'last_month') {
+        const start = new Date();
+        start.setMonth(start.getMonth() - 1, 1);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date();
+        end.setDate(1);
+        end.setHours(0, 0, 0, 0);
+        if (created < start.getTime() || created >= end.getTime()) return false;
+      }
     }
-    if (filters.status && o.status !== filters.status) return false;
-    if (filters.job && o.jobs?.title.toLowerCase() !== filters.job.toLowerCase()) return false;
     return true;
   });
 
@@ -71,7 +73,6 @@ export function OffersPage() {
         </Button>
       </div>
       <div className="mb-5" style={{ animation: 'pipelineFadeUp 0.3s ease 100ms both' }}>
-        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
         {offerStats && <OfferCount stats={offerStats} />}
       </div>
       <div
@@ -82,7 +83,7 @@ export function OffersPage() {
           animation: 'pipelineFadeUp 0.3s ease 150ms both',
         }}
       >
-        <OfferFilterBar filters={filters} onChange={setFilters} jobs={uniqueJobs} />
+        <OfferFilterBar filters={filters} onChange={setFilters} jobs={jobOptions} />
       </div>
       {loading ? (
         <div className="flex items-center justify-center py-20">
@@ -104,16 +105,16 @@ export function OffersPage() {
             <FileCheck size={28} style={{ color: '#1D4ED8' }} />
           </div>
           <div className="text-[17px] font-bold text-gray-700 mb-1">
-            {filters.search || filters.status || filters.job
+            {search || status || job
               ? 'No offers match your filters'
               : 'No offers yet'}
           </div>
           <div className="text-[13px] text-gray-400 mb-5">
-            {filters.search || filters.status || filters.job
+            {search || status || job
               ? 'Try adjusting your search or filters'
               : 'Create your first offer to get started'}
           </div>
-          {!filters.search && !filters.status && !filters.job && (
+          {!search && !status && !job && (
             <Button
               className="px-5 py-2.5 rounded-[12px] text-[13px] font-bold text-white transition-all active:scale-95"
               style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}

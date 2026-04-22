@@ -2,9 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/authStore';
-import { fetchOfferStats, type OfferStatsResponse } from '../api/offers';
-
-export type { OfferStatsResponse };
+import { fetchOfferStats } from '../api/offers';
 
 export function useOfferStats() {
   const tenantId = useAuthStore((s) => s.activeTenantId);
