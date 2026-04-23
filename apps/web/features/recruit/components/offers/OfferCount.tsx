@@ -1,12 +1,27 @@
-import { FileEdit, Clock, Send, CheckCircle } from 'lucide-react';
+import { FileEdit, Clock, Send, CheckCircle, type LucideIcon } from 'lucide-react';
 
-export default function OfferCount({ offers = [] }) {
-  const draft = offers.filter((o) => o.status === 'draft').length;
-  const pending = offers.filter((o) => o.status === 'pending_approval').length;
-  const sent = offers.filter((o) => o.status === 'sent').length;
-  const accepted = offers.filter((o) => o.status === 'accepted').length;
+interface OfferStats {
+  draft: number;
+  pendingApproval: number;
+  sent: number;
+  accepted: number;
+}
 
-  const stats = [
+interface StatRow {
+  icon: LucideIcon;
+  label: string;
+  value: number;
+  color: string;
+  iconBg: string;
+}
+
+export default function OfferCount({ stats }: { stats?: OfferStats }) {
+  const draft = stats?.draft ?? 0;
+  const pending = stats?.pendingApproval ?? 0;
+  const sent = stats?.sent ?? 0;
+  const accepted = stats?.accepted ?? 0;
+
+  const rows: StatRow[] = [
     {
       icon: FileEdit,
       label: 'Draft',
@@ -20,7 +35,6 @@ export default function OfferCount({ offers = [] }) {
       value: pending,
       color: '#B45309',
       iconBg: 'linear-gradient(135deg,#FFFBEB,#FEF3C7)',
-      warn: pending > 0,
     },
     {
       icon: Send,
@@ -40,7 +54,7 @@ export default function OfferCount({ offers = [] }) {
 
   return (
     <div className="grid grid-cols-4 gap-3">
-      {stats.map(({ icon: Icon, label, value, color, iconBg }, i) => (
+      {rows.map(({ icon: Icon, label, value, color, iconBg }, i) => (
         <div
           key={label}
           className="rounded-[14px] p-4 flex items-center gap-3"

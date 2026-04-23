@@ -2,156 +2,64 @@
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useQueryState, parseAsString } from 'nuqs';
 import { Button } from '@payezy/ui';
 import { FileCheck, FilePlus } from 'lucide-react';
 import OfferCard from './OfferCard';
 import OfferCount from './OfferCount';
 import OfferFilterBar from './OfferFilterBar';
 import CreateOfferSheet from './CreateOfferSheet';
-
-interface OfferFilters {
-  search: string;
-  status: string;
-  job: string;
-  date: string;
-}
-
-const DUMMY_OFFERS = [
-  {
-    id: 'offer-001',
-    status: 'sent',
-    applicants: { id: 'app-001', first_name: 'Sarah', last_name: 'Mitchell' },
-    jobs: { title: 'Senior Software Engineer' },
-    job_title_offered: 'Senior Software Engineer',
-    salary_offered: 85000,
-    salary_currency: 'GBP',
-    salary_period: 'annual',
-    bonus_amount: 5000,
-    department: 'Engineering',
-    work_location: 'London',
-    work_model: 'hybrid',
-    start_date: '2026-05-01',
-    sent_at: '2026-04-10T10:00:00Z',
-    expires_at: '2026-04-19T10:00:00Z',
-    created_at: '2026-04-08T10:00:00Z',
-    responded_at: null,
-    decline_reason: null,
-    approver_profile: null,
-    creator_profile: { full_name: 'James Harrington' },
-  },
-  {
-    id: 'offer-002',
-    status: 'pending_approval',
-    applicants: { id: 'app-002', first_name: 'Marcus', last_name: 'Thompson' },
-    jobs: { title: 'Product Manager' },
-    job_title_offered: 'Product Manager',
-    salary_offered: 75000,
-    salary_currency: 'GBP',
-    salary_period: 'annual',
-    bonus_amount: null,
-    department: 'Product',
-    work_location: 'Manchester',
-    work_model: 'remote',
-    start_date: '2026-05-15',
-    sent_at: null,
-    expires_at: null,
-    created_at: '2026-04-12T09:00:00Z',
-    responded_at: null,
-    decline_reason: null,
-    approver_profile: { full_name: 'Emma Clarke' },
-    creator_profile: { full_name: 'James Harrington' },
-  },
-  {
-    id: 'offer-003',
-    status: 'accepted',
-    applicants: { id: 'app-003', first_name: 'Priya', last_name: 'Sharma' },
-    jobs: { title: 'UX Designer' },
-    job_title_offered: 'UX Designer',
-    salary_offered: 65000,
-    salary_currency: 'GBP',
-    salary_period: 'annual',
-    bonus_amount: null,
-    department: 'Design',
-    work_location: 'London',
-    work_model: 'hybrid',
-    start_date: '2026-04-28',
-    sent_at: '2026-04-05T14:00:00Z',
-    expires_at: '2026-04-15T14:00:00Z',
-    created_at: '2026-04-03T14:00:00Z',
-    responded_at: '2026-04-13T11:00:00Z',
-    decline_reason: null,
-    approver_profile: null,
-    creator_profile: { full_name: 'Sophie Wright' },
-  },
-  {
-    id: 'offer-004',
-    status: 'draft',
-    applicants: { id: 'app-004', first_name: 'Daniel', last_name: 'Foster' },
-    jobs: { title: 'DevOps Engineer' },
-    job_title_offered: 'DevOps Engineer',
-    salary_offered: 80000,
-    salary_currency: 'GBP',
-    salary_period: 'annual',
-    bonus_amount: 3000,
-    department: 'Infrastructure',
-    work_location: 'Birmingham',
-    work_model: 'on_site',
-    start_date: '2026-06-01',
-    sent_at: null,
-    expires_at: null,
-    created_at: '2026-04-14T08:00:00Z',
-    responded_at: null,
-    decline_reason: null,
-    approver_profile: null,
-    creator_profile: { full_name: 'James Harrington' },
-  },
-  {
-    id: 'offer-005',
-    status: 'declined',
-    applicants: { id: 'app-005', first_name: 'Olivia', last_name: 'Patel' },
-    jobs: { title: 'Data Analyst' },
-    job_title_offered: 'Data Analyst',
-    salary_offered: 55000,
-    salary_currency: 'GBP',
-    salary_period: 'annual',
-    bonus_amount: null,
-    department: 'Analytics',
-    work_location: 'London',
-    work_model: 'remote',
-    start_date: '2026-05-01',
-    sent_at: '2026-04-01T10:00:00Z',
-    expires_at: '2026-04-11T10:00:00Z',
-    created_at: '2026-03-29T10:00:00Z',
-    responded_at: '2026-04-08T15:00:00Z',
-    decline_reason: 'Accepted a competing offer with higher compensation.',
-    approver_profile: null,
-    creator_profile: { full_name: 'Sophie Wright' },
-  },
-];
+import { useOffers } from '../../hooks/useOffers';
+import { useOfferStats } from '../../hooks/useOfferStats';
+import { useJobs } from '../../hooks/useJobs';
 
 export function OffersPage() {
-  const [filters, setFilters] = useState<OfferFilters>({
-    search: '',
-    status: '',
-    job: '',
-    date: '',
-  });
   const [open, setOpen] = useState(false);
-  
-  const loading = false;
 
-  const filtered = DUMMY_OFFERS.filter((o) => {
-    if (filters.search) {
-      const name = `${o.applicants?.first_name ?? ''} ${o.applicants?.last_name ?? ''}`.toLowerCase();
-      const title = (o.jobs?.title ?? o.job_title_offered).toLowerCase();
-      if (!name.includes(filters.search.toLowerCase()) && !title.includes(filters.search.toLowerCase())) return false;
+  const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''));
+  const [status, setStatus] = useQueryState('status', parseAsString.withDefault(''));
+  const [job, setJob] = useQueryState('job', parseAsString.withDefault(''));
+  const [date, setDate] = useQueryState('date', parseAsString.withDefault(''));
+
+  const filters = { search, status, job, date };
+
+  function setFilters(f: typeof filters) {
+    void setSearch(f.search);
+    void setStatus(f.status);
+    void setJob(f.job);
+    void setDate(f.date);
+  }
+
+  const { data, isLoading: loading } = useOffers({
+    ...(status && { status }),
+    ...(search && { search }),
+  });
+  const offers = data?.data ?? [];
+  const { data: offerStats } = useOfferStats();
+  const { data: jobsData } = useJobs({ limit: 100 });
+  const jobOptions = (jobsData?.data ?? []).map((j) => ({ id: j.id, title: j.title }));
+
+  const filtered = offers.filter((o) => {
+    if (job && o.jobTitle.toLowerCase() !== job.toLowerCase()) return false;
+    if (date) {
+      const created = new Date(o.createdAt).getTime();
+      const now = Date.now();
+      if (date === 'week' && now - created > 7 * 86_400_000) return false;
+      if (date === 'month' && now - created > 30 * 86_400_000) return false;
+      if (date === 'last_month') {
+        const start = new Date();
+        start.setMonth(start.getMonth() - 1, 1);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date();
+        end.setDate(1);
+        end.setHours(0, 0, 0, 0);
+        if (created < start.getTime() || created >= end.getTime()) return false;
+      }
     }
-    if (filters.status && o.status !== filters.status) return false;
-    if (filters.job && o.jobs?.title.toLowerCase() !== filters.job.toLowerCase()) return false;
     return true;
   });
 
-  function handleApprove(_id: string) {
+  function handleApprove(_offer: unknown) {
     // TODO: wire up approve mutation
   }
 
@@ -175,8 +83,7 @@ export function OffersPage() {
           createPortal(<CreateOfferSheet open={open} onOpenChange={setOpen} />, document.body)}
       </div>
       <div className="mb-5" style={{ animation: 'pipelineFadeUp 0.3s ease 100ms both' }}>
-        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-        <OfferCount offers={DUMMY_OFFERS as any} />
+        {offerStats && <OfferCount stats={offerStats} />}
       </div>
       <div
         className="mb-5 rounded-[14px] p-3"
@@ -186,7 +93,7 @@ export function OffersPage() {
           animation: 'pipelineFadeUp 0.3s ease 150ms both',
         }}
       >
-        <OfferFilterBar filters={filters} onChange={setFilters} />
+        <OfferFilterBar filters={filters} onChange={setFilters} jobs={jobOptions} />
       </div>
       {loading ? (
         <div className="flex items-center justify-center py-20">
@@ -208,19 +115,18 @@ export function OffersPage() {
             <FileCheck size={28} style={{ color: '#1D4ED8' }} />
           </div>
           <div className="text-[17px] font-bold text-gray-700 mb-1">
-            {filters.search || filters.status || filters.job
-              ? 'No offers match your filters'
-              : 'No offers yet'}
+            {search || status || job ? 'No offers match your filters' : 'No offers yet'}
           </div>
           <div className="text-[13px] text-gray-400 mb-5">
-            {filters.search || filters.status || filters.job
+            {search || status || job
               ? 'Try adjusting your search or filters'
               : 'Create your first offer to get started'}
           </div>
-          {!filters.search && !filters.status && !filters.job && (
+          {!search && !status && !job && (
             <Button
               className="px-5 py-2.5 rounded-[12px] text-[13px] font-bold text-white transition-all active:scale-95"
               style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
+              onClick={() => setOpen(true)}
             >
               Create Offer
             </Button>
