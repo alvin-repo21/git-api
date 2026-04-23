@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQueryState, parseAsString } from 'nuqs';
 import { Button } from '@payezy/ui';
 import { FileCheck, FilePlus } from 'lucide-react';
 import OfferCard from './OfferCard';
 import OfferCount from './OfferCount';
 import OfferFilterBar from './OfferFilterBar';
+import CreateOfferSheet from './CreateOfferSheet';
 import { useOffers } from '../../hooks/useOffers';
 import { useOfferStats } from '../../hooks/useOfferStats';
 import { useJobs } from '../../hooks/useJobs';
@@ -77,6 +79,8 @@ export function OffersPage() {
         >
           <FilePlus size={16} /> Create Offer
         </Button>
+        {typeof window !== 'undefined' &&
+          createPortal(<CreateOfferSheet open={open} onOpenChange={setOpen} />, document.body)}
       </div>
       <div className="mb-5" style={{ animation: 'pipelineFadeUp 0.3s ease 100ms both' }}>
         {offerStats && <OfferCount stats={offerStats} />}
