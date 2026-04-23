@@ -112,7 +112,6 @@ export function AcceptInvitePage({ token }: Props) {
             noValidate
           >
             <ReadOnlyField label="Email" value={invite.email} />
-            {invite.title && <ReadOnlyField label="Job title" value={invite.title} />}
             <ReadOnlyField
               label="Access level"
               value={ACCESS_LEVEL_LABELS[invite.accessLevel] ?? invite.accessLevel}

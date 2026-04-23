@@ -3,51 +3,63 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle, ChevronRight, Edit2 } from 'lucide-react';
 import { nameToColor } from '../applicants/applicantsDetails/applicantUtils';
 import OfferStatusBadge from './OfferStatusBadge';
-import { formatSalaryWithPeriod, formatOfferDate, daysUntil, relativeTime } from './offerUtils';
+import { formatSalaryWithPeriod, formatOfferDate, relativeTime } from './offerUtils';
+import type { OfferSummaryResponse } from '../../api/offers';
 
-const WORK_MODEL_LABELS = { on_site: 'On-site', remote: 'Remote', hybrid: 'Hybrid' };
+const WORK_MODEL_LABELS: Record<string, string> = {
+  ON_SITE: 'On-site',
+  REMOTE: 'Remote',
+  HYBRID: 'Hybrid',
+};
 
-export default function OfferCard({ offer, index, onApprove }) {
+export default function OfferCard({
+  offer,
+  index,
+  onApprove,
+}: {
+  offer: OfferSummaryResponse;
+  index: number;
+  onApprove?: (offer: OfferSummaryResponse) => void;
+}) {
   const router = useRouter();
-  const applicant = offer.applicants;
-  const job = offer.jobs;
-  const fullName = applicant ? `${applicant.first_name} ${applicant.last_name}` : 'Unknown';
-  const [g1, g2] = nameToColor(fullName);
-  const initials =
-    `${applicant?.first_name?.[0] || ''}${applicant?.last_name?.[0] || ''}`.toUpperCase();
+  const fullName = offer.candidateName || 'Unknown';
+  const [g1 = '#818CF8', g2 = '#60A5FA'] = nameToColor(fullName) ?? [];
 
-  const expiresInDays = offer.status === 'sent' ? daysUntil(offer.expires_at) : null;
-  const expiringSoon = expiresInDays !== null && expiresInDays <= 3;
-  const approver = offer.approver_profile;
+  const nameParts = fullName.trim().split(/\s+/);
+  const firstInitial = nameParts[0]?.[0] ?? '';
+  const lastInitial = nameParts.length > 1 ? (nameParts[nameParts.length - 1]?.[0] ?? '') : '';
+  const initials = (firstInitial + lastInitial).toUpperCase();
+
+  const expiresInDays = offer.status === 'SENT' ? offer.daysUntilExpiry : null;
+  const expiringSoon = offer.isExpiringSoon;
 
   const salaryLine = formatSalaryWithPeriod(
-    offer.salary_offered,
-    offer.salary_currency,
-    offer.salary_period,
+    offer.salary,
+    offer.currency,
+    offer.salaryPeriod?.toLowerCase() ?? undefined,
   );
-  const bonusLine = offer.bonus_amount
-    ? ` + ${formatSalaryWithPeriod(offer.bonus_amount, offer.salary_currency)} bonus`
+  const bonusLine = offer.bonusAmount
+    ? ` + ${formatSalaryWithPeriod(offer.bonusAmount, offer.currency)} bonus`
     : '';
 
   const detailParts = [
-    offer.department,
-    offer.work_location,
-    WORK_MODEL_LABELS[offer.work_model],
+    offer.location,
+    offer.workModel ? WORK_MODEL_LABELS[offer.workModel] : null,
   ].filter(Boolean);
 
   function getContextLine() {
     switch (offer.status) {
-      case 'accepted':
+      case 'ACCEPTED':
         return (
           <span className="text-[12px] text-green-600 font-medium">
-            Accepted {relativeTime(offer.responded_at)}
+            Accepted {relativeTime(offer.respondedAt)}
           </span>
         );
-      case 'sent':
+      case 'SENT':
         return (
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[12px] text-gray-500">
-              Response due by {formatOfferDate(offer.expires_at)}
+              Response due by {formatOfferDate(offer.expiresAt)}
             </span>
             {expiringSoon && (
               <span
@@ -59,23 +71,12 @@ export default function OfferCard({ offer, index, onApprove }) {
             )}
           </div>
         );
-      case 'pending_approval':
-        return (
-          <span className="text-[12px] text-amber-600 font-medium">
-            Awaiting approval from {approver?.full_name || 'approver'}
-          </span>
-        );
-      case 'declined':
-        return offer.decline_reason ? (
-          <span className="text-[12px] text-red-500 font-medium">
-            Reason: {offer.decline_reason.slice(0, 60)}
-            {offer.decline_reason.length > 60 ? '…' : ''}
-          </span>
-        ) : null;
-      case 'draft':
+      case 'PENDING_APPROVAL':
+        return <span className="text-[12px] text-amber-600 font-medium">Awaiting approval</span>;
+      case 'DRAFT':
         return (
           <span className="text-[12px] text-gray-400">
-            Created by {offer.creator_profile?.full_name || 'team member'}
+            Created by {offer.createdByName || 'team member'}
           </span>
         );
       default:
@@ -92,7 +93,7 @@ export default function OfferCard({ offer, index, onApprove }) {
         boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
         animation: `pipelineFadeUp 0.35s ease ${index * 60}ms both`,
       }}
-      onClick={() => router.push(`/offers/${offer.id}`)}
+      onClick={() => router.push(`/recruit/offers/${offer.id}`)}
       onMouseEnter={(e) => {
         e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.08)';
         e.currentTarget.style.border = '1px solid #BFDBFE';
@@ -117,13 +118,13 @@ export default function OfferCard({ offer, index, onApprove }) {
                 className="text-[14px] font-bold text-gray-900 hover:text-blue-700 transition-colors text-left truncate"
                 onClick={(e) => {
                   e.stopPropagation();
-                  router.push(`/applicants/${applicant?.id}`);
+                  router.push(`/applicants/${offer.applicationId}`);
                 }}
               >
                 {fullName}
               </button>
               <span className="text-[14px] font-semibold text-blue-700 whitespace-nowrap shrink-0">
-                {job?.title || offer.job_title_offered}
+                {offer.jobTitle}
               </span>
             </div>
 
@@ -137,9 +138,9 @@ export default function OfferCard({ offer, index, onApprove }) {
             </div>
 
             <div className="text-[12px] text-gray-400">
-              {offer.start_date && `Start: ${formatOfferDate(offer.start_date)}`}
-              {offer.sent_at && ` · Sent ${relativeTime(offer.sent_at)}`}
-              {!offer.sent_at && offer.created_at && ` · Created ${relativeTime(offer.created_at)}`}
+              {offer.startDate && `Start: ${formatOfferDate(offer.startDate)}`}
+              {offer.sentAt && ` · Sent ${relativeTime(offer.sentAt)}`}
+              {!offer.sentAt && offer.createdAt && ` · Created ${relativeTime(offer.createdAt)}`}
             </div>
           </div>
         </div>
@@ -154,11 +155,11 @@ export default function OfferCard({ offer, index, onApprove }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0 ml-2">
-            {offer.status === 'pending_approval' && (
+            {offer.status === 'PENDING_APPROVAL' && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onApprove && onApprove(offer);
+                  onApprove?.(offer);
                 }}
                 className="px-3 py-1.5 rounded-[8px] text-[12px] font-bold text-white transition-all active:scale-95"
                 style={{ background: 'linear-gradient(135deg,#22C55E,#16A34A)' }}
@@ -166,11 +167,11 @@ export default function OfferCard({ offer, index, onApprove }) {
                 Approve
               </button>
             )}
-            {offer.status === 'draft' && (
+            {offer.status === 'DRAFT' && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  router.push(`/offers/${offer.id}`);
+                  router.push(`/recruit/offers/${offer.id}`);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[12px] font-bold transition-colors hover:bg-gray-100"
                 style={{ color: '#374151', border: '1.5px solid #E5E7EB' }}
@@ -183,7 +184,7 @@ export default function OfferCard({ offer, index, onApprove }) {
               style={{ color: '#1D4ED8', border: '1.5px solid #BFDBFE' }}
               onClick={(e) => {
                 e.stopPropagation();
-                  router.push(`/offers/${offer.id}`);
+                router.push(`/recruit/offers/${offer.id}`);
               }}
             >
               View Offer <ChevronRight size={12} />

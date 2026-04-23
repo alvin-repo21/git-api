@@ -25,8 +25,9 @@ const DATE_OPTIONS = [
 const TRIGGER_CLASS =
   'h-[38px] rounded-[10px]! border-[1.5px] border-[#E5E7EB] bg-white text-[13px] font-semibold text-[#374151] min-w-[140px]';
 
-export default function OfferFilterBar({ filters = {}, onChange, jobs = [] }) {
-  function update(key, val) {
+interface Filters { search: string; status: string; job: string; date: string; }
+export default function OfferFilterBar({ filters = { search: '', status: '', job: '', date: '' }, onChange, jobs = [] }: { filters?: Filters; onChange: (f: Filters) => void; jobs?: { id: string; title: string }[] }) {
+  function update(key: string, val: string) {
     onChange({ ...filters, [key]: val === '__all__' ? '' : val });
   }
 
@@ -67,9 +68,8 @@ export default function OfferFilterBar({ filters = {}, onChange, jobs = [] }) {
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="__all__">All Jobs</SelectItem>
-          <SelectItem value="senior-software-developer">Senior Software Developer</SelectItem>
           {jobs.map((j) => (
-            <SelectItem key={j.id} value={j.id}>
+            <SelectItem key={j.id} value={j.title}>
               {j.title}
             </SelectItem>
           ))}

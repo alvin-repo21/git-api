@@ -170,7 +170,7 @@ function TeamMemberRow({
   const [confirmMode, setConfirmMode] = useState<'cancel' | 'deactivate' | null>(null);
 
   const initials = getInitials(member.fullName ?? member.email);
-  const subtitle = [member.title, member.department].filter(Boolean).join(' · ');
+  const subtitle = [member.department].filter(Boolean).join(' · ');
   const isPending = member.status === 'PENDING';
   const isDeactivated = member.status === 'DEACTIVATED';
 

@@ -53,7 +53,7 @@ export default function EditTeamMemberSheet({ open, member, onOpenChange }: Prop
     if (open && member) {
       reset({
         fullName: member.fullName ?? '',
-        title: member.title ?? '',
+        title: '',
         department: member.department ?? '',
         accessLevel: member.accessLevel,
       });
@@ -71,7 +71,6 @@ export default function EditTeamMemberSheet({ open, member, onOpenChange }: Prop
     // Build a diff-only payload — only send fields the user actually touched
     const body: UpdateTeamMember = {}
     if (dirtyFields.fullName) body.fullName = values.fullName || undefined
-    if (dirtyFields.title) body.title = values.title ? values.title : null
     if (dirtyFields.department) body.department = values.department ? values.department : null
     if (dirtyFields.accessLevel) body.accessLevel = values.accessLevel
 
