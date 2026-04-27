@@ -1,8 +1,12 @@
 'use client';
-import { Video, Building2, Phone, Users, ExternalLink, Clock } from 'lucide-react';
+import { Video, Building2, Phone, Users, ExternalLink, Clock, CalendarX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import type { InterviewDashboardItem } from '@payezy/contracts';
 
-const TYPE_CONFIG = {
+const TYPE_CONFIG: Record<
+  string,
+  { icon: typeof Video; color: string; bg: string; label: string; border: string }
+> = {
   video: { icon: Video, color: '#0EA5E9', bg: '#EFF6FF', label: 'Video', border: '#0EA5E9' },
   in_person: {
     icon: Building2,
@@ -20,6 +24,15 @@ const TYPE_CONFIG = {
     label: 'Technical',
     border: '#EF4444',
   },
+  assessment: {
+    icon: Users,
+    color: '#0369A1',
+    bg: '#F0F9FF',
+    label: 'Assessment',
+    border: '#0EA5E9',
+  },
+  task: { icon: Clock, color: '#6B7280', bg: '#F9FAFB', label: 'Task', border: '#9CA3AF' },
+  reminder: { icon: Clock, color: '#6B7280', bg: '#F9FAFB', label: 'Reminder', border: '#9CA3AF' },
 };
 
 function formatTime(isoStr: string) {
@@ -40,67 +53,14 @@ function isPast(isoStr: string) {
   return new Date(isoStr).getTime() < Date.now();
 }
 
-function buildSampleInterviews() {
-  const today = new Date();
-  const d = (h: number, m: number) =>
-    new Date(today.getFullYear(), today.getMonth(), today.getDate(), h, m).toISOString();
-  return [
-    {
-      id: 's1',
-      interview_type: 'video',
-      scheduled_at: d(9, 30),
-      duration_minutes: 45,
-      applicants: { first_name: 'Sarah', last_name: 'Mitchell' },
-      jobs: { title: 'Senior Frontend Engineer' },
-    },
-    {
-      id: 's2',
-      interview_type: 'phone',
-      scheduled_at: d(11, 0),
-      duration_minutes: 30,
-      applicants: { first_name: 'James', last_name: 'Carter' },
-      jobs: { title: 'Product Manager' },
-    },
-    {
-      id: 's3',
-      interview_type: 'panel',
-      scheduled_at: d(14, 0),
-      duration_minutes: 90,
-      applicants: { first_name: 'Priya', last_name: 'Sharma' },
-      jobs: { title: 'Engineering Manager' },
-    },
-    {
-      id: 's4',
-      interview_type: 'technical',
-      scheduled_at: d(15, 30),
-      duration_minutes: 60,
-      applicants: { first_name: 'Marcus', last_name: 'Lee' },
-      jobs: { title: 'Backend Engineer' },
-    },
-    {
-      id: 's5',
-      interview_type: 'in_person',
-      scheduled_at: d(17, 0),
-      duration_minutes: 60,
-      applicants: { first_name: 'Olivia', last_name: 'Brooks' },
-      jobs: { title: 'UX Designer' },
-    },
-  ];
-}
-
-interface Interview {
-  id: string;
-  interview_type: string;
-  scheduled_at: string;
-  duration_minutes: number;
-  applicants: { first_name: string; last_name: string } | null;
-  jobs?: { title: string };
-}
-
-export default function TodaySchedule({ todayInterviews = [], tomorrowInterviews = [], loading }: { todayInterviews?: Interview[]; tomorrowInterviews?: Interview[]; loading: boolean }) {
+export default function TodaySchedule({
+  todayInterviews = [],
+  loading,
+}: {
+  todayInterviews?: InterviewDashboardItem[];
+  loading: boolean;
+}) {
   const router = useRouter();
-  const isSample = todayInterviews.length === 0 && !loading;
-  const displayInterviews = isSample ? buildSampleInterviews() : todayInterviews;
 
   return (
     <div
@@ -109,13 +69,13 @@ export default function TodaySchedule({ todayInterviews = [], tomorrowInterviews
     >
       <div className="flex items-center gap-2 px-5 pt-5 pb-0 mb-3">
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center"
+          className="w-9 h-9 rounded-full flex items-center justify-center"
           style={{ background: 'linear-gradient(135deg,#EFF6FF,#DBEAFE)' }}
         >
           <Clock size={15} style={{ color: '#1D4ED8' }} />
         </div>
         <div className="flex-1 min-w-0">
-          <span className="text-[14px] font-black text-gray-800">Today's Schedule</span>
+          <span className="text-[15px] font-bold text-gray-800">Today's Schedule</span>
           <p className="text-[11px] font-medium text-gray-400 mt-0.5">
             {new Date().toLocaleDateString('en-GB', {
               weekday: 'long',
@@ -124,26 +84,17 @@ export default function TodaySchedule({ todayInterviews = [], tomorrowInterviews
             })}
           </p>
         </div>
-        {isSample ? (
+        {!loading && todayInterviews.length > 0 && (
           <span
             className="text-[11px] font-bold px-2 py-0.5 rounded-full"
-            style={{ background: '#FEF3C7', color: '#92400E' }}
+            style={{ background: '#EFF6FF', color: '#1D4ED8' }}
           >
-            Sample
+            {todayInterviews.length} today
           </span>
-        ) : (
-          displayInterviews.length > 0 && (
-            <span
-              className="text-[11px] font-bold px-2 py-0.5 rounded-full"
-              style={{ background: '#EFF6FF', color: '#1D4ED8' }}
-            >
-              {displayInterviews.length} today
-            </span>
-          )
         )}
       </div>
 
-      <div className="px-5 pt-3 pb-3" style={{ background: 'white' }}>
+      <div className="px-5 pt-3 pb-3">
         {loading ? (
           <div className="space-y-3 py-2">
             {[0, 1, 2].map((i) => (
@@ -153,29 +104,30 @@ export default function TodaySchedule({ todayInterviews = [], tomorrowInterviews
               </div>
             ))}
           </div>
+        ) : todayInterviews.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-10 text-center">
+            <div
+              className="w-12 h-12 rounded-xl flex items-center justify-center mb-3"
+              style={{ background: 'linear-gradient(135deg,#F8FAFF,#EFF6FF)' }}
+            >
+              <CalendarX size={22} style={{ color: '#93C5FD' }} />
+            </div>
+            <p className="text-[13px] font-semibold text-gray-500">No interviews today</p>
+            <p className="text-[11px] text-gray-400 mt-0.5">Your schedule is clear for today</p>
+          </div>
         ) : (
           <div className="space-y-2">
-            {isSample && (
-              <p className="text-[11px] text-amber-600 font-medium mb-1 px-1">
-                No interviews scheduled — here's what your day could look like:
-              </p>
-            )}
-            {displayInterviews.map((iv) => {
-              const cfg = TYPE_CONFIG[iv.interview_type as keyof typeof TYPE_CONFIG] || TYPE_CONFIG.video;
+            {todayInterviews.map((iv) => {
+              const cfg = TYPE_CONFIG[iv.interviewType.toLowerCase()] ?? TYPE_CONFIG['video']!;
               const Icon = cfg.icon;
-              const active = isNowBetween(iv.scheduled_at, iv.duration_minutes || 60);
-              const past = isPast(iv.scheduled_at);
-              const candidateName = iv.applicants
-                ? `${iv.applicants.first_name} ${iv.applicants.last_name}`
-                : 'Candidate';
-              const initials = iv.applicants
-                ? `${iv.applicants.first_name[0]}${iv.applicants.last_name[0]}`
-                : '?';
-              const duration = iv.duration_minutes ? `${iv.duration_minutes}m` : '60m';
+              const active = isNowBetween(iv.scheduledAt, iv.durationMinutes);
+              const past = isPast(iv.scheduledAt);
+              const candidateName = `${iv.candidateFirstName} ${iv.candidateLastName}`;
+              const initials = `${iv.candidateFirstName[0] ?? ''}${iv.candidateLastName[0] ?? ''}`;
 
               return (
                 <div
-                  key={iv.id}
+                  key={iv.interviewId}
                   className="flex items-center gap-3 rounded-xl cursor-pointer transition-all duration-200 overflow-hidden"
                   style={{
                     background: past ? '#FAFAFA' : 'white',
@@ -206,10 +158,10 @@ export default function TodaySchedule({ todayInterviews = [], tomorrowInterviews
                       className="text-[13px] font-black"
                       style={{ color: past ? '#9CA3AF' : '#1E293B' }}
                     >
-                      {formatTime(iv.scheduled_at)}
+                      {formatTime(iv.scheduledAt)}
                     </div>
                     <div className="text-[10px] font-semibold mt-0.5" style={{ color: cfg.color }}>
-                      {duration}
+                      {iv.durationMinutes}m
                     </div>
                   </div>
                   <div
@@ -227,7 +179,7 @@ export default function TodaySchedule({ todayInterviews = [], tomorrowInterviews
                       {candidateName}
                     </div>
                     <div className="text-[11px] truncate mt-0.5" style={{ color: '#64748B' }}>
-                      {iv.jobs?.title || 'Interview'}
+                      {iv.jobTitle}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 pr-3">
@@ -265,46 +217,6 @@ export default function TodaySchedule({ todayInterviews = [], tomorrowInterviews
           </div>
         )}
       </div>
-
-      {tomorrowInterviews.length > 0 && !loading && (
-        <div
-          className="px-5 pb-4"
-          style={{
-            borderTop: '1px solid #DBEAFE',
-            paddingTop: 12,
-            marginTop: 4,
-            background: '#F8FAFF',
-          }}
-        >
-          <div className="text-[11px] font-black text-gray-400 uppercase tracking-wide mb-2">
-            Tomorrow
-          </div>
-          <div className="space-y-1.5">
-            {tomorrowInterviews.slice(0, 2).map((iv) => {
-              const cfg = TYPE_CONFIG[iv.interview_type as keyof typeof TYPE_CONFIG] || TYPE_CONFIG.video;
-              const candidateName = iv.applicants
-                ? `${iv.applicants.first_name} ${iv.applicants.last_name}`
-                : 'Candidate';
-              return (
-                <div
-                  key={iv.id}
-                  className="flex items-center gap-2 text-[12px] text-gray-500 cursor-pointer hover:text-gray-700 transition-colors"
-                  onClick={() => router.push('/recruit/interviews')}
-                >
-                  <span className="font-bold text-gray-400">{formatTime(iv.scheduled_at)}</span>
-                  <span className="truncate">{candidateName}</span>
-                  <span
-                    className="text-[10px] px-1.5 py-0.5 rounded ml-auto shrink-0"
-                    style={{ background: cfg.bg, color: cfg.color }}
-                  >
-                    {cfg.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       <div className="px-5 py-3 border-t border-gray-100">
         <button

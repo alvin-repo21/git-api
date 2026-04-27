@@ -2,8 +2,9 @@
 import { Briefcase, Plus, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@payezy/ui';
+import type { DashboardActiveJobItem } from '@payezy/contracts';
 
-const DEPT_COLORS = {
+const DEPT_COLORS: Record<string, string> = {
   Engineering: 'linear-gradient(135deg, #1D4ED8, #3B82F6)',
   Finance: 'linear-gradient(135deg, #22C55E, #16A34A)',
   'Human Resources': 'linear-gradient(135deg, #3B82F6, #0EA5E9)',
@@ -14,11 +15,11 @@ const DEPT_COLORS = {
 };
 
 const STATUS_STYLES = {
-  OPEN:     { bg: '#F0FDF4', color: '#15803D', dot: '#22C55E',  label: 'Active'   },
-  DRAFT:    { bg: '#F8FAFC', color: '#64748B', dot: '#94A3B8',  label: 'Draft'    },
-  PAUSED:   { bg: '#FFFBEB', color: '#B45309', dot: '#F59E0B',  label: 'Paused'   },
-  CLOSED:   { bg: '#FEF2F2', color: '#DC2626', dot: '#EF4444',  label: 'Closed'   },
-  ARCHIVED: { bg: '#F3F4F6', color: '#6B7280', dot: '#9CA3AF',  label: 'Archived' },
+  PUBLISHED: { bg: '#F0FDF4', color: '#15803D', dot: '#22C55E', label: 'Active' },
+  DRAFT: { bg: '#F8FAFC', color: '#64748B', dot: '#94A3B8', label: 'Draft' },
+  PAUSED: { bg: '#FFFBEB', color: '#B45309', dot: '#F59E0B', label: 'Paused' },
+  CLOSED: { bg: '#FEF2F2', color: '#DC2626', dot: '#EF4444', label: 'Closed' },
+  ARCHIVED: { bg: '#F3F4F6', color: '#6B7280', dot: '#9CA3AF', label: 'Archived' },
 };
 
 const TYPE_STYLES = {
@@ -30,7 +31,6 @@ const TYPE_STYLES = {
 };
 
 function timeAgo(dateStr: string) {
-  if (!dateStr) return '—';
   const diff = Date.now() - new Date(dateStr).getTime();
   const days = Math.floor(diff / 86400000);
   if (days === 0) return 'Today';
@@ -39,19 +39,13 @@ function timeAgo(dateStr: string) {
   return `${Math.floor(days / 30)}mo ago`;
 }
 
-interface Job {
-  id: string;
-  title: string;
-  department: string;
-  location: string;
-  employment_type: string;
-  status: string;
-  applicant_count?: number;
-  new_count?: number;
-  posted_at?: string;
-}
-
-export default function ActiveJobsTable({ jobs = [], loading }: { jobs?: Job[]; loading: boolean }) {
+export default function ActiveJobsTable({
+  jobs = [],
+  loading,
+}: {
+  jobs?: DashboardActiveJobItem[];
+  loading: boolean;
+}) {
   const router = useRouter();
 
   return (
@@ -60,16 +54,16 @@ export default function ActiveJobsTable({ jobs = [], loading }: { jobs?: Job[]; 
       style={{ background: 'white', border: '1.5px solid #F1F5F9' }}
     >
       <div
-        className="flex items-center gap-3 px-5 py-4"
+        className="flex items-center gap-3 px-6 py-5"
         style={{ borderBottom: '1px solid #F1F5F9' }}
       >
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center"
+          className="w-9 h-9 rounded-full flex items-center justify-center"
           style={{ background: 'linear-gradient(135deg,#EFF6FF,#DBEAFE)' }}
         >
           <Briefcase size={15} style={{ color: '#1D4ED8' }} />
         </div>
-        <span className="text-[14px] font-black text-gray-800 flex-1">Active Jobs</span>
+        <span className="text-[15px] font-bold text-gray-800 flex-1">Active Jobs</span>
         <Button
           variant="outline"
           onClick={() => router.push('/recruit/jobs')}
@@ -98,12 +92,17 @@ export default function ActiveJobsTable({ jobs = [], loading }: { jobs?: Job[]; 
         <div>
           <div className="divide-y" style={{ borderColor: 'rgba(0,0,0,0.04)' }}>
             {jobs.map((job) => {
-              const gradient = DEPT_COLORS[job.department as keyof typeof DEPT_COLORS] || DEPT_COLORS.Engineering;
+              const gradient =
+                (job.department ? DEPT_COLORS[job.department] : undefined) ??
+                DEPT_COLORS['Engineering']!;
               const letter = (job.department ?? 'J').charAt(0).toUpperCase();
-              const progress = Math.min(((job.applicant_count ?? 0) / 20) * 100, 100);
-              const newCount = job.new_count || 0;
-              const statusStyle = STATUS_STYLES[job.status as keyof typeof STATUS_STYLES] ?? STATUS_STYLES.OPEN;
-              const typeStyle = TYPE_STYLES[job.employment_type as keyof typeof TYPE_STYLES] ?? TYPE_STYLES.FULL_TIME;
+              const progress = Math.min((job.applicants / 20) * 100, 100);
+              const statusStyle =
+                STATUS_STYLES[job.status as keyof typeof STATUS_STYLES] ?? STATUS_STYLES.PUBLISHED;
+              const typeStyle = job.employment_type
+                ? (TYPE_STYLES[job.employment_type as keyof typeof TYPE_STYLES] ??
+                  TYPE_STYLES.FULL_TIME)
+                : TYPE_STYLES.FULL_TIME;
 
               return (
                 <div
@@ -127,19 +126,9 @@ export default function ActiveJobsTable({ jobs = [], loading }: { jobs?: Job[]; 
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-[14px] font-bold text-gray-900 truncate">{job.title}</p>
-                      {newCount > 0 && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                          <span className="text-[11px] font-bold text-green-600">
-                            {newCount} new
-                          </span>
-                        </div>
-                      )}
-                    </div>
+                    <p className="text-[14px] font-bold text-gray-900 truncate">{job.title}</p>
                     <p className="text-[12px] text-gray-500 truncate">
-                      {job.department} · {job.location}
+                      {job.department ?? '—'} · {job.location ?? '—'}
                     </p>
                   </div>
 
@@ -152,7 +141,7 @@ export default function ActiveJobsTable({ jobs = [], loading }: { jobs?: Job[]; 
 
                   <div className="hidden md:flex flex-col gap-1 w-24 shrink-0">
                     <span className="text-[12px] font-semibold text-gray-700">
-                      {job.applicant_count ?? 0}
+                      {job.applicants}
                     </span>
                     <div className="h-1.5 rounded-full overflow-hidden bg-gray-100">
                       <div
@@ -166,7 +155,10 @@ export default function ActiveJobsTable({ jobs = [], loading }: { jobs?: Job[]; 
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
                     style={{ background: statusStyle.bg, color: statusStyle.color }}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: statusStyle.dot }} />
+                    <span
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ background: statusStyle.dot }}
+                    />
                     {statusStyle.label}
                   </span>
 

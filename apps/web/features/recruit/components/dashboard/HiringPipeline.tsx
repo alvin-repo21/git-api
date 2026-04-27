@@ -2,6 +2,15 @@
 import { RefreshCw, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@payezy/ui';
+import type { DashboardPipelineStage } from '@payezy/contracts';
+
+const STAGE_KEY_MAP: Record<string, string> = {
+  APPLIED: 'new',
+  SCREENING: 'screening',
+  PANEL_INTERVIEW: 'interview',
+  OFFER: 'offer',
+  HIRED: 'hired',
+};
 
 const STAGES = [
   {
@@ -36,9 +45,18 @@ const STAGES = [
   },
 ];
 
-export default function HiringPipeline({ stageCounts = {}, loading }: { stageCounts?: Record<string, number>; loading: boolean }) {
+export default function HiringPipeline({
+  pipeline = [],
+  loading,
+}: {
+  pipeline?: DashboardPipelineStage[];
+  loading: boolean;
+}) {
   const router = useRouter();
-  const total = Object.values(stageCounts).reduce((s, v) => s + v, 0) || 1;
+  const stageCounts = Object.fromEntries(
+    pipeline.map((p) => [STAGE_KEY_MAP[p.stage] ?? p.stage.toLowerCase(), p.count]),
+  );
+  const total = pipeline.reduce((s, p) => s + p.count, 0) || 1;
 
   return (
     <div
@@ -46,20 +64,20 @@ export default function HiringPipeline({ stageCounts = {}, loading }: { stageCou
       style={{ background: 'white', border: '1.5px solid #F1F5F9' }}
     >
       <div
-        className="flex items-center gap-3 px-5 py-4"
+        className="flex items-center gap-3 px-6 py-5"
         style={{ borderBottom: '1px solid #F1F5F9' }}
       >
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center"
+          className="w-9 h-9 rounded-full flex items-center justify-center"
           style={{ background: 'linear-gradient(135deg,#EEF2FF,#E0E7FF)' }}
         >
           <RefreshCw size={15} style={{ color: '#6366F1' }} />
         </div>
-        <span className="text-[14px] font-black text-gray-800 flex-1">Hiring Pipeline</span>
+        <span className="text-[15px] font-bold text-gray-800 flex-1">Hiring Pipeline</span>
         <Button
           variant="outline"
           onClick={() => router.push('/recruit/applicants')}
-          className="text-[12px] font-semibold transition-colors     h-8 rounded-full"
+          className="text-[12px] font-semibold transition-colors h-8 rounded-full"
         >
           View Detail
         </Button>
@@ -79,7 +97,7 @@ export default function HiringPipeline({ stageCounts = {}, loading }: { stageCou
         <div className="p-6">
           <div className="flex items-stretch gap-0">
             {STAGES.map((stage, i) => {
-              const count = stageCounts[stage.key] || 0;
+              const count = stageCounts[stage.key] ?? 0;
               const pct = Math.round((count / total) * 100);
               return (
                 <div key={stage.key} className="flex items-center flex-1">
