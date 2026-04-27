@@ -51,11 +51,9 @@ function timeAgo(dateStr: string) {
 
 export default function RecentApplicants({
   applicants = [],
-  totalCount = 0,
   loading,
 }: {
   applicants?: DashboardRecentApplicant[];
-  totalCount?: number;
   loading: boolean;
 }) {
   const router = useRouter();
@@ -151,18 +149,12 @@ export default function RecentApplicants({
             })}
           </div>
 
-          <div
-            className="px-5 py-3.5 flex items-center justify-between"
-            style={{ borderTop: '1px solid rgba(0,0,0,0.04)' }}
-          >
-            <span className="text-[12px] text-gray-400">
-              Showing {applicants.length} of {totalCount}
-            </span>
+          <div className="px-5 py-3.5" style={{ borderTop: '1px solid rgba(0,0,0,0.04)' }}>
             <button
               onClick={() => router.push('/recruit/applicants')}
               className="flex items-center gap-1.5 text-[13px] font-semibold text-blue-600 hover:text-blue-700 transition-colors"
             >
-              View All {totalCount} Applicants <ArrowRight size={13} />
+              View all applicants <ArrowRight size={13} />
             </button>
           </div>
         </div>

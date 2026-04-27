@@ -10,16 +10,26 @@ import RecentApplicants from './RecentApplicants';
 import { useRouter } from 'next/navigation';
 import { useDashboard } from '../../hooks/useDashboard';
 
+function timeGreeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
 export function PersonalGreeting() {
   const router = useRouter();
-  const { data, isLoading: loading } = useDashboard();
+  const { data, isLoading: loading, error } = useDashboard();
 
   return (
     <>
+      {error && (
+        <div className="mb-4 px-4 py-3 rounded-xl text-[13px] font-medium text-red-700 bg-red-50 border border-red-200">
+          Failed to load dashboard data. Please refresh the page.
+        </div>
+      )}
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-[26px] font-extrabold text-gray-900 leading-tight">
-            {data ? `Good afternoon, ${data.greeting.first_name}` : 'Good afternoon'}
+            {data ? `${timeGreeting()}, ${data.greeting.first_name}` : timeGreeting()}
           </h1>
           <p className="text-[14px] text-gray-500 mt-1">
             {data
@@ -51,7 +61,6 @@ export function PersonalGreeting() {
           <YourActions actions={data?.your_actions ?? []} loading={loading} />
           <RecentApplicants
             applicants={data?.recent_applicants ?? []}
-            totalCount={data?.recent_applicants?.length ?? 0}
             loading={loading}
           />
         </div>

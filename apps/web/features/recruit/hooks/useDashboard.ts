@@ -9,7 +9,10 @@ export function useDashboard() {
 
   return useQuery({
     queryKey: ['dashboard', tenantId],
-    queryFn: () => fetchDashboard(tenantId!),
+    queryFn: () => {
+      if (!tenantId) throw new Error('No tenantId — user not authenticated');
+      return fetchDashboard(tenantId);
+    },
     enabled: !!tenantId,
     staleTime: 30_000,
   });
