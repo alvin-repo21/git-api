@@ -4,13 +4,14 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@payezy/ui';
 import type { DashboardPipelineStage } from '@payezy/contracts';
 
-const STAGE_KEY_MAP: Record<string, string> = {
-  APPLIED: 'new',
-  SCREENING: 'screening',
-  PANEL_INTERVIEW: 'interview',
-  OFFER: 'offer',
-  HIRED: 'hired',
-};
+function toDisplayKey(stage: string): string {
+  if (stage === 'APPLIED') return 'new';
+  if (stage === 'SCREENING') return 'screening';
+  if (stage === 'OFFER') return 'offer';
+  if (stage === 'HIRED') return 'hired';
+  // ASSESSMENT, PANEL_INTERVIEW, STAKEHOLDER_REVIEW, REFERENCE_CHECK → interview
+  return 'interview';
+}
 
 const STAGES = [
   {
@@ -53,10 +54,15 @@ export default function HiringPipeline({
   loading: boolean;
 }) {
   const router = useRouter();
-  const stageCounts = Object.fromEntries(
-    pipeline.map((p) => [STAGE_KEY_MAP[p.stage] ?? p.stage.toLowerCase(), p.count]),
+  const { stageCounts, stagePcts } = pipeline.reduce(
+    (acc, p) => {
+      const key = toDisplayKey(p.stage);
+      acc.stageCounts[key] = (acc.stageCounts[key] ?? 0) + p.count;
+      acc.stagePcts[key] = (acc.stagePcts[key] ?? 0) + p.pct;
+      return acc;
+    },
+    { stageCounts: {} as Record<string, number>, stagePcts: {} as Record<string, number> },
   );
-  const total = pipeline.reduce((s, p) => s + p.count, 0) || 1;
 
   return (
     <div
@@ -98,7 +104,7 @@ export default function HiringPipeline({
           <div className="flex items-stretch gap-0">
             {STAGES.map((stage, i) => {
               const count = stageCounts[stage.key] ?? 0;
-              const pct = Math.round((count / total) * 100);
+              const pct = Math.round(stagePcts[stage.key] ?? 0);
               return (
                 <div key={stage.key} className="flex items-center flex-1">
                   <button
