@@ -19,7 +19,7 @@ import type { JwtPayload } from '@payezy/contracts';
 
 import { decodeJwtPayload } from '../../../lib/auth/token';
 
-interface AuthState {
+export interface AuthState {
   // In-memory access token — never persisted
   accessToken: string | null;
 

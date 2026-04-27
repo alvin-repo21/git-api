@@ -107,7 +107,7 @@ function renderPanel(opts: RenderOptions = {}) {
         open={open}
         onClose={onClose}
         interview={interview}
-        onSubmitted={onSubmitted}
+        {...(onSubmitted !== undefined ? { onSubmitted } : {})}
       />
     </QueryClientProvider>,
   );

@@ -2,43 +2,42 @@
 import { RefreshCw, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@payezy/ui';
+import type { DashboardPipelineStage } from '@payezy/contracts';
+
+function toDisplayKey(stage: string): string {
+  if (stage === 'APPLIED') return 'new';
+  if (stage === 'SCREENING') return 'screening';
+  if (stage === 'OFFER') return 'offer';
+  if (stage === 'HIRED') return 'hired';
+  // ASSESSMENT, PANEL_INTERVIEW, STAKEHOLDER_REVIEW, REFERENCE_CHECK → interview
+  return 'interview';
+}
 
 const STAGES = [
-  {
-    key: 'new',
-    label: 'New',
-    gradient: 'linear-gradient(90deg, #6366F1, #A78BFA)',
-    bg: 'rgba(99,102,241,0.08)',
-  },
-  {
-    key: 'screening',
-    label: 'Screening',
-    gradient: 'linear-gradient(90deg, #3B82F6, #60A5FA)',
-    bg: 'rgba(59,130,246,0.08)',
-  },
-  {
-    key: 'interview',
-    label: 'Interview',
-    gradient: 'linear-gradient(90deg, #F59E0B, #FBBF24)',
-    bg: 'rgba(245,158,11,0.08)',
-  },
-  {
-    key: 'offer',
-    label: 'Offer',
-    gradient: 'linear-gradient(90deg, #22C55E, #4ADE80)',
-    bg: 'rgba(34,197,94,0.08)',
-  },
-  {
-    key: 'hired',
-    label: 'Hired',
-    gradient: 'linear-gradient(90deg, #10B981, #34D399)',
-    bg: 'rgba(16,185,129,0.08)',
-  },
+  { key: 'new',       backendStage: 'APPLIED',   label: 'New',       gradient: 'linear-gradient(90deg, #6366F1, #A78BFA)', bg: 'rgba(99,102,241,0.08)'  },
+  { key: 'screening', backendStage: 'SCREENING',  label: 'Screening', gradient: 'linear-gradient(90deg, #3B82F6, #60A5FA)', bg: 'rgba(59,130,246,0.08)'  },
+  { key: 'interview', backendStage: null,          label: 'Interview', gradient: 'linear-gradient(90deg, #F59E0B, #FBBF24)', bg: 'rgba(245,158,11,0.08)'  },
+  { key: 'offer',     backendStage: 'OFFER',       label: 'Offer',     gradient: 'linear-gradient(90deg, #22C55E, #4ADE80)', bg: 'rgba(34,197,94,0.08)'   },
+  { key: 'hired',     backendStage: 'HIRED',       label: 'Hired',     gradient: 'linear-gradient(90deg, #10B981, #34D399)', bg: 'rgba(16,185,129,0.08)'  },
 ];
 
-export default function HiringPipeline({ stageCounts = {}, loading }: { stageCounts?: Record<string, number>; loading: boolean }) {
+export default function HiringPipeline({
+  pipeline = [],
+  loading,
+}: {
+  pipeline?: DashboardPipelineStage[];
+  loading: boolean;
+}) {
   const router = useRouter();
-  const total = Object.values(stageCounts).reduce((s, v) => s + v, 0) || 1;
+  const { stageCounts, stagePcts } = pipeline.reduce(
+    (acc, p) => {
+      const key = toDisplayKey(p.stage);
+      acc.stageCounts[key] = (acc.stageCounts[key] ?? 0) + p.count;
+      acc.stagePcts[key] = (acc.stagePcts[key] ?? 0) + p.pct;
+      return acc;
+    },
+    { stageCounts: {} as Record<string, number>, stagePcts: {} as Record<string, number> },
+  );
 
   return (
     <div
@@ -46,20 +45,20 @@ export default function HiringPipeline({ stageCounts = {}, loading }: { stageCou
       style={{ background: 'white', border: '1.5px solid #F1F5F9' }}
     >
       <div
-        className="flex items-center gap-3 px-5 py-4"
+        className="flex items-center gap-3 px-6 py-5"
         style={{ borderBottom: '1px solid #F1F5F9' }}
       >
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center"
+          className="w-9 h-9 rounded-full flex items-center justify-center"
           style={{ background: 'linear-gradient(135deg,#EEF2FF,#E0E7FF)' }}
         >
           <RefreshCw size={15} style={{ color: '#6366F1' }} />
         </div>
-        <span className="text-[14px] font-black text-gray-800 flex-1">Hiring Pipeline</span>
+        <span className="text-[15px] font-bold text-gray-800 flex-1">Hiring Pipeline</span>
         <Button
           variant="outline"
           onClick={() => router.push('/recruit/applicants')}
-          className="text-[12px] font-semibold transition-colors     h-8 rounded-full"
+          className="text-[12px] font-semibold transition-colors h-8 rounded-full"
         >
           View Detail
         </Button>
@@ -79,12 +78,12 @@ export default function HiringPipeline({ stageCounts = {}, loading }: { stageCou
         <div className="p-6">
           <div className="flex items-stretch gap-0">
             {STAGES.map((stage, i) => {
-              const count = stageCounts[stage.key] || 0;
-              const pct = Math.round((count / total) * 100);
+              const count = stageCounts[stage.key] ?? 0;
+              const pct = Math.round(stagePcts[stage.key] ?? 0);
               return (
                 <div key={stage.key} className="flex items-center flex-1">
                   <button
-                    onClick={() => router.push(`/recruit/applicants?stage=${stage.key}`)}
+                    onClick={() => router.push(stage.backendStage ? `/recruit/applicants?stage=${stage.backendStage}` : '/recruit/applicants')}
                     className="flex-1 rounded-2xl p-4 transition-all duration-300 text-center hover:scale-105 hover:shadow-lg"
                     style={{ background: stage.bg }}
                   >

@@ -1,116 +1,60 @@
+'use client';
 import {
   ClipboardList,
-  AlertTriangle,
-  Clock,
   FileText,
   Calendar,
   ChevronRight,
   CheckCircle,
+  Clock,
   Send,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import type { DashboardActionItem } from '@payezy/contracts';
 
-type UrgencyKey = 'urgent' | 'action' | 'warning' | 'normal' | 'low';
-
-const URGENCY: Record<UrgencyKey, { label: string; color: string; bg: string }> = {
+const URGENCY = {
   urgent: { label: 'Urgent', color: '#DC2626', bg: '#FEF2F2' },
-  action: { label: 'Action', color: '#1D4ED8', bg: '#EFF6FF' },
-  warning: { label: 'Warning', color: '#B45309', bg: '#FFFBEB' },
-  normal: { label: 'Review', color: '#4B5563', bg: '#F3F4F6' },
-  low: { label: 'Draft', color: '#6B7280', bg: '#F9FAFB' },
+  review: { label: 'Review', color: '#1D4ED8', bg: '#EFF6FF' },
+  draft: { label: 'Draft', color: '#6B7280', bg: '#F9FAFB' },
 };
 
-function buildActions(pendingActions: PendingActions) {
-  const items = [];
+const TYPE_CONFIG: Record<
+  string,
+  { icon: typeof ClipboardList; iconBg: string; iconColor: string; to: string }
+> = {
+  overdue_scorecards: {
+    icon: ClipboardList,
+    iconBg: 'linear-gradient(135deg,#FEF2F2,#FFE4E6)',
+    iconColor: '#DC2626',
+    to: '/interviews',
+  },
+  unreviewed_cvs: {
+    icon: FileText,
+    iconBg: 'linear-gradient(135deg,#EFF6FF,#DBEAFE)',
+    iconColor: '#1D4ED8',
+    to: '/applicants',
+  },
+  schedule_interviews: {
+    icon: Calendar,
+    iconBg: 'linear-gradient(135deg,#FFFBEB,#FEF3C7)',
+    iconColor: '#B45309',
+    to: '/interviews',
+  },
+  draft_offers: {
+    icon: Send,
+    iconBg: 'linear-gradient(135deg,#F0FDF4,#DCFCE7)',
+    iconColor: '#15803D',
+    to: '/offers',
+  },
+};
 
-  if (pendingActions?.missingFeedback > 0) {
-    items.push({
-      urgency: 'urgent',
-      icon: ClipboardList,
-      iconBg: 'linear-gradient(135deg,#FEF2F2,#FFE4E6)',
-      iconColor: '#DC2626',
-      title: `Submit ${pendingActions.missingFeedback} overdue scorecard${pendingActions.missingFeedback > 1 ? 's' : ''}`,
-      subtitle: 'Completed interviews without feedback',
-      to: '/interviews',
-    });
-  }
-
-  if (pendingActions?.pendingOfferApprovals > 0) {
-    items.push({
-      urgency: 'action',
-      icon: CheckCircle,
-      iconBg: 'linear-gradient(135deg,#EFF6FF,#DBEAFE)',
-      iconColor: '#1D4ED8',
-      title: `Approve ${pendingActions.pendingOfferApprovals} pending offer${pendingActions.pendingOfferApprovals > 1 ? 's' : ''}`,
-      subtitle: 'Offers waiting for your sign-off',
-      to: '/offers',
-    });
-  }
-
-  if (pendingActions?.expiringOffers > 0) {
-    items.push({
-      urgency: 'warning',
-      icon: AlertTriangle,
-      iconBg: 'linear-gradient(135deg,#FFFBEB,#FEF3C7)',
-      iconColor: '#B45309',
-      title: `${pendingActions.expiringOffers} offer${pendingActions.expiringOffers > 1 ? 's' : ''} expiring soon`,
-      subtitle: 'Offers expiring within 48 hours',
-      to: '/offers',
-    });
-  }
-
-  if (pendingActions?.unreviewedCVs > 0) {
-    items.push({
-      urgency: 'normal',
-      icon: FileText,
-      iconBg: 'linear-gradient(135deg,#F3F4F6,#E5E7EB)',
-      iconColor: '#374151',
-      title: `Review ${pendingActions.unreviewedCVs} unreviewed CV${pendingActions.unreviewedCVs > 1 ? 's' : ''}`,
-      subtitle: 'New applicants awaiting screening',
-      to: '/applicants',
-    });
-  }
-
-  if (pendingActions?.unscheduledInterviews > 0) {
-    items.push({
-      urgency: 'normal',
-      icon: Calendar,
-      iconBg: 'linear-gradient(135deg,#F3F4F6,#E5E7EB)',
-      iconColor: '#374151',
-      title: `Schedule ${pendingActions.unscheduledInterviews} interview${pendingActions.unscheduledInterviews > 1 ? 's' : ''}`,
-      subtitle: 'Candidates in interview stage without a booking',
-      to: '/interviews',
-    });
-  }
-
-  if (pendingActions?.draftOffers > 0) {
-    items.push({
-      urgency: 'low',
-      icon: Send,
-      iconBg: 'linear-gradient(135deg,#F9FAFB,#F3F4F6)',
-      iconColor: '#6B7280',
-      title: `${pendingActions.draftOffers} draft offer${pendingActions.draftOffers > 1 ? 's' : ''} ready to send`,
-      subtitle: 'Complete and send pending offers',
-      to: '/offers',
-    });
-  }
-
-  return items;
-}
-
-interface PendingActions {
-  missingFeedback: number;
-  pendingOfferApprovals: number;
-  expiringOffers: number;
-  unreviewedCVs: number;
-  unscheduledInterviews: number;
-  draftOffers: number;
-}
-
-export default function YourActions({ pendingActions, loading }: { pendingActions: PendingActions | null; loading: boolean }) {
+export default function YourActions({
+  actions = [],
+  loading,
+}: {
+  actions?: DashboardActionItem[];
+  loading: boolean;
+}) {
   const router = useRouter();
-  const actions = pendingActions ? buildActions(pendingActions) : [];
-  const totalCount = actions.length;
 
   return (
     <div
@@ -119,18 +63,18 @@ export default function YourActions({ pendingActions, loading }: { pendingAction
     >
       <div className="flex items-center gap-2 px-5 pt-5 pb-3">
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center"
+          className="w-9 h-9 rounded-full flex items-center justify-center"
           style={{ background: 'linear-gradient(135deg,#FEF2F2,#FFE4E6)' }}
         >
           <Clock size={15} style={{ color: '#DC2626' }} />
         </div>
-        <span className="text-[14px] font-black text-gray-800">Your Actions</span>
-        {totalCount > 0 && (
+        <span className="text-[15px] font-bold text-gray-800">Your Actions</span>
+        {actions.length > 0 && (
           <span
             className="ml-auto w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black text-white"
             style={{ background: '#DC2626' }}
           >
-            {totalCount}
+            {actions.length}
           </span>
         )}
       </div>
@@ -163,13 +107,14 @@ export default function YourActions({ pendingActions, loading }: { pendingAction
           </div>
         ) : (
           actions.map((action, i) => {
-            const Icon = action.icon;
-            const urg = URGENCY[action.urgency as UrgencyKey];
+            const cfg = TYPE_CONFIG[action.type] ?? TYPE_CONFIG['unreviewed_cvs']!;
+            const Icon = cfg.icon;
+            const urg = URGENCY[action.urgency] ?? URGENCY.review;
             return (
               <button
                 key={i}
-                onClick={() => router.push(`/recruit${action.to}`)}
-                className="w-full flex items-center gap-3 p-3 rounded-xl text-left group transition-all duration-200"
+                onClick={() => router.push(`/recruit${cfg.to}`)}
+                className="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all duration-200"
                 style={{ background: 'transparent' }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = '#F9FAFB';
@@ -182,15 +127,15 @@ export default function YourActions({ pendingActions, loading }: { pendingAction
               >
                 <div
                   className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-                  style={{ background: action.iconBg }}
+                  style={{ background: cfg.iconBg }}
                 >
-                  <Icon size={16} style={{ color: action.iconColor }} />
+                  <Icon size={16} style={{ color: cfg.iconColor }} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-semibold text-gray-900 truncate">
-                    {action.title}
+                    {action.label}
                   </div>
-                  <div className="text-[11px] text-gray-500 truncate">{action.subtitle}</div>
+                  <div className="text-[11px] text-gray-500 truncate">{action.sub}</div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span

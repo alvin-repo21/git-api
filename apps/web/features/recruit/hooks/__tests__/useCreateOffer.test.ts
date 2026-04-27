@@ -15,6 +15,7 @@ import { createElement } from 'react';
 import type { OfferLetterResponse } from '@payezy/contracts';
 import { useCreateOffer } from '../useCreateOffer';
 import type { CreateOfferFormValues } from '../../schemas/create-offer.schema';
+import type { AuthState } from '../../stores/authStore';
 
 // ── vi.hoisted ─────────────────────────────────────────────────────────────────
 
@@ -27,8 +28,8 @@ vi.mock('../../api/offers', () => ({
 }));
 
 vi.mock('../../stores/authStore', () => ({
-  useAuthStore: vi.fn((selector: (s: { activeTenantId: string }) => unknown) =>
-    selector({ activeTenantId: 'tenant-001' }),
+  useAuthStore: vi.fn((selector: (s: AuthState) => unknown) =>
+    selector({ activeTenantId: 'tenant-001' } as AuthState),
   ),
 }));
 
@@ -184,8 +185,7 @@ describe('useCreateOffer', () => {
     // Override the authStore mock to return null tenantId for this test
     const { useAuthStore } = await import('../../stores/authStore');
     vi.mocked(useAuthStore).mockImplementation(
-      (selector: (s: { activeTenantId: string | null }) => unknown) =>
-        selector({ activeTenantId: null }),
+      (selector) => selector({ activeTenantId: null } as AuthState),
     );
 
     const { wrapper } = makeWrapper();
@@ -199,8 +199,7 @@ describe('useCreateOffer', () => {
 
     // Restore
     vi.mocked(useAuthStore).mockImplementation(
-      (selector: (s: { activeTenantId: string }) => unknown) =>
-        selector({ activeTenantId: 'tenant-001' }),
+      (selector) => selector({ activeTenantId: 'tenant-001' } as AuthState),
     );
   });
 

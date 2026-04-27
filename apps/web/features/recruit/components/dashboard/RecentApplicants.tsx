@@ -2,18 +2,20 @@
 import { Users, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@payezy/ui';
+import type { DashboardRecentApplicant } from '@payezy/contracts';
 
-const SOURCE_LABELS = {
-  indeed: 'Indeed',
-  linkedin: 'LinkedIn',
-  reed: 'Reed',
-  cv_library: 'CV Library',
-  direct: 'Direct',
-  referral: 'Referral',
-  agency: 'Agency',
+const SOURCE_LABELS: Record<string, string> = {
+  DIRECT: 'Direct',
+  LINKEDIN: 'LinkedIn',
+  REED: 'Reed',
+  INDEED: 'Indeed',
+  REFERRAL: 'Referral',
+  CV_LIBRARY: 'CV Library',
+  AGENCY: 'Agency',
+  OTHER: 'Other',
 };
 
-const STAGE_STYLES = {
+const STAGE_STYLES: Record<string, { label: string; bg: string; color: string }> = {
   APPLIED: { label: 'Applied', bg: '#F3F4F6', color: '#4B5563' },
   SCREENING: { label: 'Screening', bg: '#EFF6FF', color: '#1D4ED8' },
   ASSESSMENT: { label: 'Assessment', bg: '#F5F3FF', color: '#7C3AED' },
@@ -33,8 +35,12 @@ const AVATAR_GRADIENTS = [
   'linear-gradient(135deg,#DC2626,#F87171)',
 ];
 
+function getInitials(name: string) {
+  const parts = name.trim().split(' ');
+  return `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase();
+}
+
 function timeAgo(dateStr: string) {
-  if (!dateStr) return '';
   const diff = Date.now() - new Date(dateStr).getTime();
   const days = Math.floor(diff / 86400000);
   if (days === 0) return 'Today';
@@ -43,21 +49,13 @@ function timeAgo(dateStr: string) {
   return `${Math.floor(days / 30)}mo ago`;
 }
 
-function getInitials(first: string, last: string) {
-  return `${first?.[0] ?? ''}${last?.[0] ?? ''}`.toUpperCase();
-}
-
-interface Applicant {
-  id: string;
-  first_name: string;
-  last_name: string;
-  source: string;
-  pipeline_stage: string;
-  applied_at: string;
-  jobs?: { title: string };
-}
-
-export default function RecentApplicants({ applicants = [], totalCount = 0, loading }: { applicants?: Applicant[]; totalCount?: number; loading: boolean }) {
+export default function RecentApplicants({
+  applicants = [],
+  loading,
+}: {
+  applicants?: DashboardRecentApplicant[];
+  loading: boolean;
+}) {
   const router = useRouter();
 
   return (
@@ -70,12 +68,12 @@ export default function RecentApplicants({ applicants = [], totalCount = 0, load
         style={{ borderBottom: '1px solid #F1F5F9' }}
       >
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center"
+          className="w-9 h-9 rounded-full flex items-center justify-center"
           style={{ background: 'linear-gradient(135deg,#EFF6FF,#DBEAFE)' }}
         >
           <Users size={15} style={{ color: '#1D4ED8' }} />
         </div>
-        <span className="text-[14px] font-black text-gray-800 flex-1">Recent Applicants</span>
+        <span className="text-[15px] font-bold text-gray-800 flex-1">Recent Applicants</span>
         <Button
           variant="outline"
           onClick={() => router.push('/recruit/applicants')}
@@ -102,10 +100,10 @@ export default function RecentApplicants({ applicants = [], totalCount = 0, load
         <div>
           <div className="divide-y" style={{ borderColor: 'rgba(0,0,0,0.04)' }}>
             {applicants.map((applicant, i) => {
-              const initials = getInitials(applicant.first_name, applicant.last_name);
-              const gradient = AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length];
-              const sourceLabel = SOURCE_LABELS[applicant.source as keyof typeof SOURCE_LABELS] || applicant.source;
-              const stage = STAGE_STYLES[applicant.pipeline_stage as keyof typeof STAGE_STYLES] ?? STAGE_STYLES.APPLIED;
+              const initials = getInitials(applicant.name);
+              const gradient = AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length]!;
+              const sourceLabel = SOURCE_LABELS[applicant.source] ?? applicant.source;
+              const stage = STAGE_STYLES[applicant.stage] ?? STAGE_STYLES['APPLIED']!;
 
               return (
                 <div
@@ -130,11 +128,9 @@ export default function RecentApplicants({ applicants = [], totalCount = 0, load
                     {initials}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-bold text-gray-900 truncate">
-                      {applicant.first_name} {applicant.last_name}
-                    </p>
-                    <p className="text-[11px] text-gray-500 truncate">
-                      {applicant.jobs?.title} · via {sourceLabel}
+                    <p className="text-[14px] font-bold text-gray-900 truncate">{applicant.name}</p>
+                    <p className="text-[12px] text-gray-500 truncate">
+                      {applicant.role} · via {sourceLabel}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
@@ -145,7 +141,7 @@ export default function RecentApplicants({ applicants = [], totalCount = 0, load
                       {stage.label}
                     </span>
                     <span className="text-[11px] text-gray-400">
-                      {timeAgo(applicant.applied_at)}
+                      {timeAgo(applicant.created_at)}
                     </span>
                   </div>
                 </div>
@@ -153,19 +149,12 @@ export default function RecentApplicants({ applicants = [], totalCount = 0, load
             })}
           </div>
 
-          <div
-            className="px-5 py-3.5 flex items-center justify-between"
-            style={{ borderTop: '1px solid rgba(0,0,0,0.04)' }}
-          >
-            <span className="text-[12px] text-gray-400">
-              Showing {applicants.length} of {totalCount}
-            </span>
+          <div className="px-5 py-3.5" style={{ borderTop: '1px solid rgba(0,0,0,0.04)' }}>
             <button
               onClick={() => router.push('/recruit/applicants')}
               className="flex items-center gap-1.5 text-[13px] font-semibold text-blue-600 hover:text-blue-700 transition-colors"
             >
-              View All {totalCount} Applicants
-              <ArrowRight size={13} />
+              View all applicants <ArrowRight size={13} />
             </button>
           </div>
         </div>
