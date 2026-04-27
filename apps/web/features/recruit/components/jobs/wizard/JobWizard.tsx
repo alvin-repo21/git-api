@@ -94,9 +94,22 @@ const FIELD_TO_STEP: Record<string, number> = {
  * and tries to resolve a step index to navigate to.
  */
 function extractPublishError(error: unknown): { message: string; stepIndex?: number } {
-  // ApiError: plain object thrown by apiClient — { statusCode, message, code }
+  // ApiError: plain object thrown by apiClient — { statusCode, code, message }
   if (error !== null && typeof error === 'object' && 'statusCode' in error && 'message' in error) {
     const apiErr = error as ApiError & { message: string | string[] };
+
+    // 401 — session expired
+    if (apiErr.statusCode === 401) {
+      return { message: 'Your session has expired. Please log in again.' };
+    }
+    // 403 — caller's role lacks the required permission
+    if (apiErr.statusCode === 403) {
+      return {
+        message:
+          "You don't have permission to publish jobs. Ask your admin to enable the Publish job permission for your role.",
+      };
+    }
+
     const raw = apiErr.message;
     // NestJS ValidationPipe can return message as string[]
     const lines: string[] = Array.isArray(raw) ? raw : [String(raw)];

@@ -76,13 +76,31 @@ async function attemptFetch<T>(endpoint: string, params: FetchParams, isRetry = 
   }
 
   if (!response.ok) {
-    const errorData = (await response.json().catch(() => ({
-      statusCode: response.status,
-      message: response.statusText,
-      code: 'UNKNOWN_ERROR',
-    }))) as ApiError;
+    // Backend returns { success: false, error: { code, message }, meta: {...} }
+    // (recruit-service ResponseInterceptor envelope). Older/external errors fall
+    // through to a synthesized shape. We always attach the HTTP `statusCode` so
+    // callers can branch on 401 / 403 / 422 etc.
+    const raw = (await response.json().catch(() => null)) as unknown;
+    let code = 'UNKNOWN_ERROR';
+    let message: string = response.statusText;
 
-    throw errorData;
+    function applyFrom(obj: Record<string, unknown>): void {
+      if (typeof obj['code'] === 'string') code = obj['code'] as string;
+      if (typeof obj['message'] === 'string') message = obj['message'] as string;
+      else if (Array.isArray(obj['message'])) message = (obj['message'] as string[]).join(' · ');
+    }
+
+    if (raw !== null && typeof raw === 'object') {
+      const obj = raw as Record<string, unknown>;
+      const envelope = obj['error'];
+      if (envelope !== null && typeof envelope === 'object') {
+        applyFrom(envelope as Record<string, unknown>);
+      } else {
+        applyFrom(obj);
+      }
+    }
+
+    throw { statusCode: response.status, code, message } satisfies ApiError;
   }
 
   // 204 No Content — return empty object
