@@ -3,84 +3,92 @@
 import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Mail, X } from 'lucide-react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@payezy/ui';
+import { PencilLine, X } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
 
-import type { InviteTeamMember } from '@payezy/contracts';
+import type { TeamMemberResponse, UpdateTeamMember } from '@payezy/contracts';
 
-import { useInviteTeamMember } from '../../hooks/useInviteTeamMember';
-import { ACCESS_LEVEL_LABELS, ACCESS_LEVEL_OPTIONS } from '../../lib/access-level';
+import { useUpdateTeamMember } from '@/features/recruit/hooks/useUpdateTeamMember';
+import { ACCESS_LEVEL_LABELS, ACCESS_LEVEL_OPTIONS } from '@/features/recruit/lib/access-level';
 import {
-  inviteTeamMemberFormSchema,
-  type InviteTeamMemberFormValues,
-} from '../../schemas/invite-team-member.schema';
-import { useUiStore } from '../../stores/uiStore';
+  editTeamMemberFormSchema,
+  type EditTeamMemberFormValues,
+} from '@/features/recruit/schemas/edit-team-member.schema';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
 
 interface Props {
   open: boolean;
+  member: TeamMemberResponse | null;
   onOpenChange: (open: boolean) => void;
 }
 
-export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
+export default function EditTeamMemberSheet({ open, member, onOpenChange }: Props) {
+  const addToast = useUiStore((s) => s.addToast);
+  const { mutateAsync, error: mutationError, reset: resetMutation } = useUpdateTeamMember();
+
   const {
     register,
     handleSubmit,
     control,
     reset,
-    formState: { errors, isSubmitting },
-  } = useForm<InviteTeamMemberFormValues>({
-    resolver: zodResolver(inviteTeamMemberFormSchema),
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
+  } = useForm<EditTeamMemberFormValues>({
+    resolver: zodResolver(editTeamMemberFormSchema),
     defaultValues: {
       fullName: '',
-      email: '',
       title: '',
       department: '',
       accessLevel: 'RECRUITER',
     },
   });
 
-  const { mutateAsync, error: mutationError, reset: resetMutation } = useInviteTeamMember();
-  const addToast = useUiStore((s) => s.addToast);
-
+  // Re-seed defaults whenever the sheet opens for a new member
   useEffect(() => {
-    if (!open) {
-      reset();
+    if (open && member) {
+      reset({
+        fullName: member.fullName ?? '',
+        title: '',
+        department: member.department ?? '',
+        accessLevel: member.accessLevel,
+      });
       resetMutation();
     }
-  }, [open, reset, resetMutation]);
+  }, [open, member, reset, resetMutation]);
+
+  if (!open || !member) return null;
 
   const apiError = extractApiError(mutationError);
+  const displayName = member.fullName ?? member.email;
 
-  async function onSubmit(values: InviteTeamMemberFormValues) {
-    const payload: InviteTeamMember = {
-      email: values.email,
-      accessLevel: values.accessLevel,
-      ...(values.fullName ? { fullName: values.fullName } : {}),
-      ...(values.title ? { title: values.title } : {}),
-      ...(values.department ? { department: values.department } : {}),
-    };
-    await mutateAsync(payload);
+  async function onSubmit(values: EditTeamMemberFormValues) {
+    if (!member) return;
+    // Build a diff-only payload — only send fields the user actually touched
+    const body: UpdateTeamMember = {};
+    if (dirtyFields.fullName) body.fullName = values.fullName || undefined;
+    if (dirtyFields.department) body.department = values.department ? values.department : null;
+    if (dirtyFields.accessLevel) body.accessLevel = values.accessLevel;
+
+    if (Object.keys(body).length === 0) {
+      onOpenChange(false);
+      return;
+    }
+
+    await mutateAsync({ id: member.id, body });
+
+    const roleChanged = dirtyFields.accessLevel && values.accessLevel !== member.accessLevel;
     addToast({
       type: 'success',
-      title: 'Invitation sent',
-      description: `${values.email} has been invited as ${ACCESS_LEVEL_LABELS[values.accessLevel]}.`,
+      title: roleChanged
+        ? `${displayName}'s role updated to ${ACCESS_LEVEL_LABELS[values.accessLevel]}`
+        : `${displayName} updated`,
     });
-    reset();
     onOpenChange(false);
   }
 
   function handleClose() {
-    reset();
+    resetMutation();
     onOpenChange(false);
   }
-
-  if (!open) return null;
 
   return (
     <>
@@ -100,11 +108,15 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
           <div className="flex items-center gap-2.5">
             <div
               className="flex items-center justify-center rounded-lg"
-              style={{ width: 32, height: 32, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
+              style={{
+                width: 32,
+                height: 32,
+                background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+              }}
             >
-              <Mail size={15} color="white" />
+              <PencilLine size={15} color="white" />
             </div>
-            <span className="text-[15px] font-semibold text-slate-800">Invite Team Member</span>
+            <span className="text-[15px] font-semibold text-slate-800">Edit team member</span>
           </div>
           <button
             onClick={handleClose}
@@ -122,24 +134,17 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
           noValidate
         >
           <div className="flex flex-col gap-4 px-6 py-5">
-            <Field label="Full Name" error={errors.fullName?.message}>
+            <Field label="Full name" error={errors.fullName?.message}>
               <input
                 {...register('fullName')}
-                placeholder="Optional — they can set it when they accept"
+                placeholder="e.g. Jane Doe"
                 className={inputClass(!!errors.fullName)}
               />
             </Field>
 
-            <Field label="Email Address" required error={errors.email?.message}>
-              <input
-                {...register('email')}
-                type="email"
-                placeholder="jane.smith@example.com"
-                className={inputClass(!!errors.email)}
-              />
-            </Field>
+            <ReadOnlyField label="Email address" value={member.email} />
 
-            <Field label="Job Title" error={errors.title?.message}>
+            <Field label="Job title" error={errors.title?.message}>
               <input
                 {...register('title')}
                 placeholder="e.g. Senior Recruiter"
@@ -147,7 +152,7 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
               />
             </Field>
 
-            <Field label="Access Level" required error={errors.accessLevel?.message}>
+            <Field label="Access level" required error={errors.accessLevel?.message}>
               <Controller
                 name="accessLevel"
                 control={control}
@@ -175,14 +180,6 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
                 className={inputClass(!!errors.department)}
               />
             </Field>
-
-            <div
-              className="rounded-[8px] p-3 text-[12px] text-slate-700 leading-relaxed"
-              style={{ background: '#EFF6FF', border: '1px solid #BFDBFE' }}
-            >
-              The invited member will receive an email with a link to set up their account. The
-              invitation expires in 7 days.
-            </div>
           </div>
 
           {apiError && (
@@ -208,11 +205,11 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !isDirty}
               className="text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60"
               style={{ height: 36, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
             >
-              {isSubmitting ? 'Sending…' : 'Send Invitation'}
+              {isSubmitting ? 'Saving…' : 'Save changes'}
             </button>
           </div>
         </form>
@@ -240,6 +237,20 @@ function Field({
       </label>
       {children}
       {error && <p className="mt-1 text-[11px] text-red-500">{error}</p>}
+    </div>
+  );
+}
+
+function ReadOnlyField({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <label className="block text-[12px] font-medium text-slate-600 mb-1">{label}</label>
+      <div
+        className="h-8.5 rounded-[8px] px-3 text-[13px] text-slate-700 font-medium flex items-center"
+        style={{ background: '#F8FAFC', border: '1px solid #E5E7EB' }}
+      >
+        {value}
+      </div>
     </div>
   );
 }

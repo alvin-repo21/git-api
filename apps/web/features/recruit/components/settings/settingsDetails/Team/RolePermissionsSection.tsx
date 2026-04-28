@@ -18,11 +18,14 @@ import {
   type RecruitPermissionDescriptorDto,
 } from '@payezy/contracts';
 
-import { useResetRolePermissions } from '../../hooks/useResetRolePermissions';
-import { useRolePermissions } from '../../hooks/useRolePermissions';
-import { useUpdateRolePermissions } from '../../hooks/useUpdateRolePermissions';
-import { ACCESS_LEVEL_DESCRIPTIONS, ACCESS_LEVEL_LABELS } from '../../lib/access-level';
-import { useUiStore } from '../../stores/uiStore';
+import { useResetRolePermissions } from '@/features/recruit/hooks/useResetRolePermissions';
+import { useRolePermissions } from '@/features/recruit/hooks/useRolePermissions';
+import { useUpdateRolePermissions } from '@/features/recruit/hooks/useUpdateRolePermissions';
+import {
+  ACCESS_LEVEL_DESCRIPTIONS,
+  ACCESS_LEVEL_LABELS,
+} from '@/features/recruit/lib/access-level';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
 
 import ConfirmDialog from './ConfirmDialog';
 
@@ -66,10 +69,7 @@ const ROLE_THEME: Record<
 type Draft = Record<RecruitAccessLevel, Set<string>>;
 
 function buildDraftFromData(rows: { role: RecruitAccessLevel; permissions: string[] }[]): Draft {
-  const draft = ROLES.reduce(
-    (acc, role) => ({ ...acc, [role]: new Set<string>() }),
-    {} as Draft,
-  );
+  const draft = ROLES.reduce((acc, role) => ({ ...acc, [role]: new Set<string>() }), {} as Draft);
   for (const row of rows) {
     draft[row.role] = new Set(row.permissions);
   }
@@ -87,9 +87,7 @@ interface DescriptorByGroup {
   items: RecruitPermissionDescriptorDto[];
 }
 
-function groupDescriptors(
-  descriptors: RecruitPermissionDescriptorDto[],
-): DescriptorByGroup[] {
+function groupDescriptors(descriptors: RecruitPermissionDescriptorDto[]): DescriptorByGroup[] {
   const groupOrder: string[] = [];
   const byGroup = new Map<string, RecruitPermissionDescriptorDto[]>();
   for (const d of descriptors) {
@@ -117,10 +115,7 @@ export default function RolePermissionsSection() {
     if (data) setDraft(buildDraftFromData(data.roles));
   }, [data]);
 
-  const groups = useMemo(
-    () => (data ? groupDescriptors(data.availablePermissions) : []),
-    [data],
-  );
+  const groups = useMemo(() => (data ? groupDescriptors(data.availablePermissions) : []), [data]);
 
   const baseline = useMemo(() => (data ? buildDraftFromData(data.roles) : null), [data]);
 
@@ -212,8 +207,8 @@ export default function RolePermissionsSection() {
         <div>
           <h2 className="text-[20px] font-semibold text-slate-800">Role permissions</h2>
           <p className="text-[13px] text-slate-500">
-            Configure what each role can do across the recruitment workflow. Changes apply
-            instantly on the next API request for any user in that role.
+            Configure what each role can do across the recruitment workflow. Changes apply instantly
+            on the next API request for any user in that role.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
