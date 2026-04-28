@@ -20,12 +20,39 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search, Bell, Menu, X, LogOut } from 'lucide-react';
+import { Search, Bell, Menu, X, LogOut, Settings as SettingsIcon } from 'lucide-react';
 
 import { useLogout } from '../../features/recruit/hooks/useLogout';
+import { useTeamMembers } from '../../features/recruit/hooks/useScheduleInterview';
+import { useAuthStore } from '../../features/recruit/stores/authStore';
+
+// Module-role → human-readable label. Mirrors the access-level labels in
+// `features/recruit/lib/access-level.ts` but keyed by the lowercase module-role
+// value carried in `activeRole.role`.
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Admin',
+  manager: 'HR Manager',
+  recruiter: 'Recruiter',
+  hiring_manager: 'Hiring Manager',
+  viewer: 'Viewer',
+};
+
+function getInitials(source: string): string {
+  const parts = source.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) {
+    const word = parts[0]!;
+    return (word.length >= 2 ? word.slice(0, 2) : word).toUpperCase();
+  }
+  return parts
+    .slice(0, 2)
+    .map((w) => w[0] ?? '')
+    .join('')
+    .toUpperCase();
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -68,6 +95,29 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const logout = useLogout();
+
+  // Resolve current user identity for the avatar/dropdown. fullName lives in
+  // team_members (tenant DB) and isn't in the JWT, so we look it up from the
+  // already-cached /recruit/ref/team-members response by matching userId.
+  const userId = useAuthStore((s) => s.userId);
+  const email = useAuthStore((s) => s.email);
+  const activeRole = useAuthStore((s) => s.activeRole);
+  const isCompanyAdmin = useAuthStore((s) => s.isCompanyAdmin);
+  const { data: teamMembers } = useTeamMembers();
+
+  const currentUser = useMemo(() => {
+    const tm = teamMembers?.find((m) => m.id === userId);
+    const displayName = tm?.fullName?.trim() || email || '';
+    const roleLabel = isCompanyAdmin
+      ? 'Company Admin'
+      : (activeRole && ROLE_LABELS[activeRole.role]) ?? '';
+    return {
+      displayName,
+      email: email ?? tm?.email ?? '',
+      roleLabel,
+      initials: getInitials(displayName || email || '?'),
+    };
+  }, [teamMembers, userId, email, activeRole, isCompanyAdmin]);
 
   // Close user menu on outside click
   useEffect(() => {
@@ -178,18 +228,46 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
               aria-label="User menu"
               onClick={() => setUserMenuOpen((prev) => !prev)}
             >
-              AT
+              {currentUser.initials}
             </button>
 
             {userMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-border bg-surface shadow-card-hover py-1 z-50">
+              <div className="absolute right-0 top-full mt-2 w-64 rounded-xl border border-border bg-surface shadow-card-hover z-50 overflow-hidden">
+                {/* Identity block — name, email, role */}
+                <div className="px-4 py-3 border-b border-border">
+                  <div className="text-sm font-semibold text-foreground truncate">
+                    {currentUser.displayName || '—'}
+                  </div>
+                  {currentUser.email && (
+                    <div className="text-xs text-muted truncate mt-0.5">
+                      {currentUser.email}
+                    </div>
+                  )}
+                  {currentUser.roleLabel && (
+                    <div className="mt-1.5 inline-flex items-center rounded-full bg-primary/[0.08] px-2 py-0.5 text-[11px] font-semibold text-primary">
+                      {currentUser.roleLabel}
+                    </div>
+                  )}
+                </div>
+
+                {/* Settings link */}
+                <Link
+                  href="/recruit/settings"
+                  onClick={() => setUserMenuOpen(false)}
+                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
+                >
+                  <SettingsIcon size={16} strokeWidth={1.8} />
+                  Settings
+                </Link>
+
+                {/* Sign out */}
                 <button
                   type="button"
                   onClick={() => {
                     setUserMenuOpen(false);
                     void logout();
                   }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-danger hover:bg-subtle transition-colors"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-danger hover:bg-subtle transition-colors border-t border-border"
                 >
                   <LogOut size={16} strokeWidth={1.8} />
                   Sign out
