@@ -50,6 +50,9 @@ export {
   CardContent,
 } from './primitives/card';
 
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+export { Tabs, TabsList, TabsTrigger, TabsContent } from './primitives/tabs';
+
 // ── Dropdown Menu ─────────────────────────────────────────────────────────────
 export {
   DropdownMenu,
