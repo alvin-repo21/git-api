@@ -14,6 +14,7 @@ import type {
   JobListItemResponse,
   JobPostingResponse,
   JobStatsResponse,
+  SalaryPeriod,
   UpdateJobPosting,
   WorkModel,
 } from '@payezy/contracts';
@@ -35,6 +36,7 @@ interface ApiJobPosting {
   salaryMin: string;
   salaryMax: string;
   currency: string;
+  salaryPeriod: string | null;
   status: string;
   vacancies: number;
   headcount: number;
@@ -65,11 +67,6 @@ interface ApiPaginatedResponse<T> {
     limit: number;
     totalPages: number;
   };
-}
-
-interface ApiEnvelope<T> {
-  success: boolean;
-  data: T;
 }
 
 // ── Status normalisation ──────────────────────────────────────────────────────
@@ -153,6 +150,7 @@ function mapJob(raw: ApiJobPosting, applicationCount = 0, department = ''): JobP
     departmentId: raw.departmentId,
     workModel: raw.workModel as WorkModel | null,
     experienceLevel: raw.experienceLevel as ExperienceLevel | null,
+    salaryPeriod: raw.salaryPeriod as SalaryPeriod | null,
     headcount: raw.headcount ?? 1,
     isConfidential: raw.isConfidential ?? false,
     ...(raw.benefits != null ? { benefits: raw.benefits } : {}),
@@ -174,13 +172,6 @@ function mapPaginated(raw: ApiPaginatedResponse<ApiJobListItem>): PaginatedRespo
     pageSize: raw.meta.limit,
     totalPages: raw.meta.totalPages,
   };
-}
-
-// ── API envelope (ResponseInterceptor wraps every response) ──────────────────
-
-interface ApiEnvelope<T> {
-  success: boolean;
-  data: T;
 }
 
 // ── Public API functions ──────────────────────────────────────────────────────

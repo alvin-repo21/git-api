@@ -13,12 +13,18 @@ import {
   SelectValue,
 } from '@payezy/ui';
 import { Building2, Wifi, MapPin } from 'lucide-react';
+import { SalaryPeriodSchema } from '@payezy/contracts';
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
 import { useDepartments, useLocations } from '../../../../hooks/useRefData';
 
 interface Props {
   form: UseFormReturn<JobWizardFormData>;
 }
+
+const SALARY_PERIOD_OPTIONS = SalaryPeriodSchema.options.map((value) => ({
+  value,
+  label: { ANNUAL: 'Yearly', MONTHLY: 'Monthly', DAILY: 'Daily', HOURLY: 'Hourly' }[value],
+}));
 
 const EMPLOYMENT_TYPES = [
   { value: 'FULL_TIME', label: 'Full Time' },
@@ -262,8 +268,8 @@ export function JobDetailsStep({ form }: Props) {
         </div>
       </div>
 
-      {/* Salary Min + Max */}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Salary Min + Max + Type */}
+      <div className="grid grid-cols-3 gap-4">
         <div id="salaryMin" className="space-y-1.5">
           <Label className="text-sm font-semibold text-gray-700">Salary Min (£)</Label>
           <Input
@@ -290,6 +296,32 @@ export function JobDetailsStep({ form }: Props) {
           {errors.salaryMax && (
             <p className="text-xs text-red-500 font-medium">{errors.salaryMax.message}</p>
           )}
+        </div>
+
+        <div id="salaryPeriod" className="space-y-1.5">
+          <Label className="text-sm font-semibold text-gray-700">Salary Type</Label>
+          <Controller
+            control={control}
+            name="salaryPeriod"
+            render={({ field }) => (
+              <Select
+                value={field.value ?? '__none__'}
+                onValueChange={(v) => field.onChange(v === '__none__' ? undefined : v)}
+              >
+                <SelectTrigger className="h-11 w-full rounded-xl">
+                  <SelectValue placeholder="Select salary type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Select salary type</SelectItem>
+                  {SALARY_PERIOD_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </div>
       </div>
 

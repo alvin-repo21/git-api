@@ -148,6 +148,19 @@ describe('Rendering', () => {
     renderStep();
     expect(screen.getByText('Confidential posting')).toBeInTheDocument();
   });
+
+  it('renders the Salary Type label', () => {
+    renderStep();
+    expect(screen.getByText('Salary Type')).toBeInTheDocument();
+  });
+
+  it('renders all four salary type options', () => {
+    renderStep();
+    expect(screen.getByText('Yearly')).toBeInTheDocument();
+    expect(screen.getByText('Monthly')).toBeInTheDocument();
+    expect(screen.getByText('Daily')).toBeInTheDocument();
+    expect(screen.getByText('Hourly')).toBeInTheDocument();
+  });
 });
 
 // ── Title validation ──────────────────────────────────────────────────────
@@ -216,6 +229,63 @@ describe('Work Model Cards', () => {
     // The asterisk span should not be present for remote
     const labelContainer = screen.getByText('Office Location').closest('.space-y-1\\.5');
     expect(labelContainer?.querySelector('.text-red-500')).toBeNull();
+  });
+});
+
+// ── Salary Type ───────────────────────────────────────────────────────────
+describe('Salary Type', () => {
+  it('selecting "ANNUAL" sets salaryPeriod in the form', async () => {
+    const user = userEvent.setup();
+    let capturedValue: string | undefined;
+
+    function Wrapper() {
+      const form = useForm<JobWizardFormData>({
+        resolver: zodResolver(jobWizardSchema),
+        defaultValues: DEFAULTS,
+      });
+      capturedValue = form.watch('salaryPeriod');
+      return <JobDetailsStep form={form} />;
+    }
+    render(<Wrapper />);
+
+    // The Salary Type <select> contains the placeholder option
+    const selects = screen.getAllByRole('combobox');
+    // Find the one that contains 'Yearly'
+    const salaryTypeSelect = selects.find((s) =>
+      Array.from(s.querySelectorAll('option')).some((o) => o.textContent === 'Yearly'),
+    )!;
+
+    await user.selectOptions(salaryTypeSelect, 'ANNUAL');
+
+    await waitFor(() => {
+      expect(capturedValue).toBe('ANNUAL');
+    });
+  });
+
+  it('selecting "HOURLY" sets salaryPeriod in the form', async () => {
+    const user = userEvent.setup();
+    let capturedValue: string | undefined;
+
+    function Wrapper() {
+      const form = useForm<JobWizardFormData>({
+        resolver: zodResolver(jobWizardSchema),
+        defaultValues: DEFAULTS,
+      });
+      capturedValue = form.watch('salaryPeriod');
+      return <JobDetailsStep form={form} />;
+    }
+    render(<Wrapper />);
+
+    const selects = screen.getAllByRole('combobox');
+    const salaryTypeSelect = selects.find((s) =>
+      Array.from(s.querySelectorAll('option')).some((o) => o.textContent === 'Hourly'),
+    )!;
+
+    await user.selectOptions(salaryTypeSelect, 'HOURLY');
+
+    await waitFor(() => {
+      expect(capturedValue).toBe('HOURLY');
+    });
   });
 });
 

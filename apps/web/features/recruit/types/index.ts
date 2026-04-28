@@ -7,8 +7,7 @@
  * Rule: Never use `any`. Use `unknown` and narrow. Use these types everywhere.
  */
 
-import type { WorkModel, ExperienceLevel, JobType } from '@payezy/contracts';
-export type { WorkModel, ExperienceLevel, JobType };
+import type { WorkModel, ExperienceLevel, JobType, SalaryPeriod } from '@payezy/contracts';
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
@@ -52,6 +51,7 @@ export interface JobPosting {
   salaryMin?: number;
   salaryMax?: number;
   salaryCurrency: 'GBP' | 'EUR' | 'USD';
+  salaryPeriod?: SalaryPeriod | null;
   requireCoverLetter?: boolean;
   rightToWorkCheck?: boolean;
   gdprConsent?: boolean;

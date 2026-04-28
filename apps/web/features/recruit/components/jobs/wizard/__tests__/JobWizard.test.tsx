@@ -136,6 +136,17 @@ vi.mock('../steps/JobDetailsStep', () => ({
           placeholder="e.g. 60000"
         />
         {errors.salaryMin && <p role="alert">{errors.salaryMin.message}</p>}
+
+        <select
+          aria-label="Salary type"
+          {...register('salaryPeriod', { setValueAs: (v: string) => v === '' ? undefined : v })}
+        >
+          <option value="">Select salary type</option>
+          <option value="ANNUAL">Yearly</option>
+          <option value="MONTHLY">Monthly</option>
+          <option value="DAILY">Daily</option>
+          <option value="HOURLY">Hourly</option>
+        </select>
       </div>
     );
   },
@@ -336,6 +347,40 @@ describe('AC3 — Publish requires at least one job board', () => {
 
     expect(mockPublishJob).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
+// ── PE-188: Salary Type passthrough ──────────────────────────────────────
+describe('PE-188 — Salary Type', () => {
+  it('includes salaryPeriod in the createJob payload when selected', async () => {
+    const user = userEvent.setup();
+    renderWizard();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /work model/i }), 'REMOTE');
+    await user.type(screen.getByPlaceholderText('Job title'), 'Senior Engineer');
+    await user.selectOptions(screen.getByRole('combobox', { name: /salary type/i }), 'ANNUAL');
+
+    await user.click(screen.getByRole('button', { name: /save draft/i }));
+
+    await waitFor(() => {
+      expect(mockCreateJob).toHaveBeenCalledWith(
+        expect.objectContaining({ salaryPeriod: 'ANNUAL' }),
+      );
+    });
+  });
+
+  it('omits salaryPeriod from the payload when not selected', async () => {
+    const user = userEvent.setup();
+    renderWizard();
+
+    await user.type(screen.getByPlaceholderText('Job title'), 'Junior Developer');
+
+    await user.click(screen.getByRole('button', { name: /save draft/i }));
+
+    await waitFor(() => expect(mockCreateJob).toHaveBeenCalledTimes(1));
+
+    const payload = mockCreateJob.mock.calls[0]![0] as Record<string, unknown>;
+    expect(payload.salaryPeriod).toBeUndefined();
   });
 });
 
