@@ -74,12 +74,15 @@ export function AcceptInvitePage({ token }: Props) {
   const acceptError = extractApiError(acceptMutation.error);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center px-4 py-10">
+    <div className="min-h-screen bg-linear-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center px-4 py-10">
       <div
         className="w-full bg-white rounded-2xl shadow-xl flex flex-col"
         style={{ maxWidth: 480 }}
       >
-        <div className="flex items-center gap-3 px-8 py-6" style={{ borderBottom: '1px solid #F1F5F9' }}>
+        <div
+          className="flex items-center gap-3 px-8 py-6"
+          style={{ borderBottom: '1px solid #F1F5F9' }}
+        >
           <div
             className="flex items-center justify-center rounded-xl"
             style={{
@@ -92,7 +95,9 @@ export function AcceptInvitePage({ token }: Props) {
           </div>
           <div>
             <h1 className="text-[18px] font-semibold text-slate-900">Accept your invitation</h1>
-            <p className="text-[12px] text-slate-500">Complete your account to join the workspace</p>
+            <p className="text-[12px] text-slate-500">
+              Complete your account to join the workspace
+            </p>
           </div>
         </div>
 
@@ -207,7 +212,7 @@ function TokenError({ error }: { error: unknown }) {
         <ShieldAlert size={26} color="#DC2626" />
       </div>
       <h2 className="text-[15px] font-semibold text-slate-800">{title}</h2>
-      <p className="text-[13px] text-slate-600 max-w-[340px] leading-relaxed">{body}</p>
+      <p className="text-[13px] text-slate-600 max-w-85 leading-relaxed">{body}</p>
     </div>
   );
 }
@@ -217,7 +222,7 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
     <div>
       <label className="block text-[12px] font-medium text-slate-600 mb-1">{label}</label>
       <div
-        className="h-[34px] rounded-[8px] px-3 text-[13px] text-slate-700 font-medium flex items-center"
+        className="h-8.5 rounded-[8px] px-3 text-[13px] text-slate-700 font-medium flex items-center"
         style={{ background: '#F8FAFC', border: '1px solid #E5E7EB' }}
       >
         {value}

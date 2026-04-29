@@ -17,15 +17,15 @@ import {
 
 import type { TeamMemberResponse, TeamMemberStatus } from '@payezy/contracts';
 
-import { useDeactivateTeamMember } from '../../hooks/useDeactivateTeamMember';
-import { useResendTeamMemberInvite } from '../../hooks/useResendTeamMemberInvite';
-import { useTeamMembers } from '../../hooks/useTeamMembers';
-import { ACCESS_LEVEL_LABELS } from '../../lib/access-level';
-import { useUiStore } from '../../stores/uiStore';
+import { useResendTeamMemberInvite } from '@/features/recruit/hooks/useResendTeamMemberInvite';
+import { useTeamMembers } from '@/features/recruit/hooks/useTeamMembers';
+import { ACCESS_LEVEL_LABELS } from '@/features/recruit/lib/access-level';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
 
 import ConfirmDialog from './ConfirmDialog';
 import EditTeamMemberSheet from './EditTeamMemberSheet';
 import InviteTeamMemberSheet from './InviteTeamMemberSheet';
+import { useDeactivateTeamMember } from '@/features/recruit/hooks/useDeactivateTeamMember';
 
 type StatusFilter = 'ALL' | TeamMemberStatus;
 
@@ -57,7 +57,7 @@ export default function TeamMembersSection() {
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-[20px] font-semibold text-slate-800">Team &amp; Permissions</h2>
+            <h2 className="text-[20px] font-semibold text-slate-800">Team & Permissions</h2>
             <p className="text-[13px] text-slate-500">
               Manage team members, roles, and access levels for your workspace
             </p>
@@ -97,16 +97,13 @@ export default function TeamMembersSection() {
         />
 
         <div className="ml-auto relative">
-          <Search
-            size={13}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-          />
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name or email…"
-            className="h-[34px] pl-8 pr-3 rounded-[8px] text-[13px] text-slate-700 bg-[#FAFAFA] border-[1.5px] border-[#E5E7EB] focus:border-indigo-400 outline-none"
+            className="h-8.5 pl-8 pr-3 rounded-[8px] text-[13px] text-slate-700 bg-[#FAFAFA] border-[1.5px] border-[#E5E7EB] focus:border-indigo-400 outline-none"
             style={{ width: 240 }}
           />
         </div>
@@ -213,117 +210,117 @@ function TeamMemberRow({
 
   return (
     <>
-    <li
-      className={`flex items-center gap-3 rounded-[12px] border px-4 py-3 transition-colors ${rowStyle}`}
-    >
-      <div
-        className="flex items-center justify-center rounded-full shrink-0 text-[13px] font-semibold text-white"
-        style={{
-          width: 36,
-          height: 36,
-          background: isPending
-            ? 'linear-gradient(135deg, #FBBF24, #F59E0B)'
-            : 'linear-gradient(135deg, #6366F1, #8B5CF6)',
-        }}
+      <li
+        className={`flex items-center gap-3 rounded-[12px] border px-4 py-3 transition-colors ${rowStyle}`}
       >
-        {initials}
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <div className="text-[13px] font-semibold text-slate-800 truncate">
-          {member.fullName ?? member.email}
+        <div
+          className="flex items-center justify-center rounded-full shrink-0 text-[13px] font-semibold text-white"
+          style={{
+            width: 36,
+            height: 36,
+            background: isPending
+              ? 'linear-gradient(135deg, #FBBF24, #F59E0B)'
+              : 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+          }}
+        >
+          {initials}
         </div>
-        <div className="text-[12px] text-slate-500 truncate">{member.email}</div>
-        {subtitle && <div className="text-[12px] text-slate-500 truncate">{subtitle}</div>}
-      </div>
 
-      <div className="flex items-center gap-2 shrink-0">
-        <AccessLevelBadge accessLevel={member.accessLevel} />
-        <StatusBadge status={member.status} invitedAt={member.invitedAt} />
-
-        {isPending && (
-          <>
-            <button
-              onClick={handleResend}
-              disabled={resendMutation.isPending}
-              className="flex items-center gap-1.5 text-[12px] font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1 rounded transition-colors disabled:opacity-60"
-            >
-              <RefreshCw size={12} />
-              {resendMutation.isPending ? 'Resending…' : 'Resend'}
-            </button>
-            <button
-              onClick={() => setConfirmMode('cancel')}
-              disabled={deactivateMutation.isPending}
-              className="flex items-center gap-1.5 text-[12px] font-medium text-slate-600 hover:text-red-600 px-2 py-1 rounded transition-colors disabled:opacity-60"
-            >
-              <UserMinus size={12} />
-              {deactivateMutation.isPending ? 'Cancelling…' : 'Cancel'}
-            </button>
-          </>
-        )}
-
-        {!isPending && !isDeactivated && (
-          <div className="relative">
-            <button
-              onClick={() => setMenuOpen((v) => !v)}
-              className="text-slate-400 hover:text-slate-600 p-1 rounded transition-colors"
-              aria-label="More actions"
-            >
-              <MoreHorizontal size={16} />
-            </button>
-            {menuOpen && (
-              <div
-                className="absolute right-0 top-8 z-10 rounded-[8px] bg-white shadow-lg py-1"
-                style={{ border: '1px solid #E5E7EB', minWidth: 160 }}
-                onMouseLeave={() => setMenuOpen(false)}
-              >
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onEdit(member);
-                  }}
-                  className="w-full text-left text-[12px] text-slate-700 hover:bg-slate-50 px-3 py-2"
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setConfirmMode('deactivate');
-                  }}
-                  disabled={deactivateMutation.isPending}
-                  className="w-full text-left text-[12px] text-red-600 hover:bg-red-50 px-3 py-2 disabled:opacity-60"
-                >
-                  Deactivate
-                </button>
-              </div>
-            )}
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] font-semibold text-slate-800 truncate">
+            {member.fullName ?? member.email}
           </div>
-        )}
-      </div>
-    </li>
-    <ConfirmDialog
-      open={confirmMode === 'cancel'}
-      tone="danger"
-      title="Cancel invitation?"
-      description={`The invitation link sent to ${member.email} will stop working and will disappear from the Pending list.`}
-      confirmLabel="Cancel invitation"
-      cancelLabel="Keep invitation"
-      isPending={deactivateMutation.isPending}
-      onConfirm={confirmCancelInvitation}
-      onClose={() => setConfirmMode(null)}
-    />
-    <ConfirmDialog
-      open={confirmMode === 'deactivate'}
-      tone="danger"
-      title={`Deactivate ${displayName}?`}
-      description="They will immediately lose access to the workspace. You can reactivate them later."
-      confirmLabel="Deactivate"
-      cancelLabel="Cancel"
-      isPending={deactivateMutation.isPending}
-      onConfirm={confirmDeactivateMember}
-      onClose={() => setConfirmMode(null)}
-    />
+          <div className="text-[12px] text-slate-500 truncate">{member.email}</div>
+          {subtitle && <div className="text-[12px] text-slate-500 truncate">{subtitle}</div>}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <AccessLevelBadge accessLevel={member.accessLevel} />
+          <StatusBadge status={member.status} invitedAt={member.invitedAt} />
+
+          {isPending && (
+            <>
+              <button
+                onClick={handleResend}
+                disabled={resendMutation.isPending}
+                className="flex items-center gap-1.5 text-[12px] font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1 rounded transition-colors disabled:opacity-60"
+              >
+                <RefreshCw size={12} />
+                {resendMutation.isPending ? 'Resending…' : 'Resend'}
+              </button>
+              <button
+                onClick={() => setConfirmMode('cancel')}
+                disabled={deactivateMutation.isPending}
+                className="flex items-center gap-1.5 text-[12px] font-medium text-slate-600 hover:text-red-600 px-2 py-1 rounded transition-colors disabled:opacity-60"
+              >
+                <UserMinus size={12} />
+                {deactivateMutation.isPending ? 'Cancelling…' : 'Cancel'}
+              </button>
+            </>
+          )}
+
+          {!isPending && !isDeactivated && (
+            <div className="relative">
+              <button
+                onClick={() => setMenuOpen((v) => !v)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded transition-colors"
+                aria-label="More actions"
+              >
+                <MoreHorizontal size={16} />
+              </button>
+              {menuOpen && (
+                <div
+                  className="absolute right-0 top-8 z-10 rounded-[8px] bg-white shadow-lg py-1"
+                  style={{ border: '1px solid #E5E7EB', minWidth: 160 }}
+                  onMouseLeave={() => setMenuOpen(false)}
+                >
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onEdit(member);
+                    }}
+                    className="w-full text-left text-[12px] text-slate-700 hover:bg-slate-50 px-3 py-2"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setConfirmMode('deactivate');
+                    }}
+                    disabled={deactivateMutation.isPending}
+                    className="w-full text-left text-[12px] text-red-600 hover:bg-red-50 px-3 py-2 disabled:opacity-60"
+                  >
+                    Deactivate
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </li>
+      <ConfirmDialog
+        open={confirmMode === 'cancel'}
+        tone="danger"
+        title="Cancel invitation?"
+        description={`The invitation link sent to ${member.email} will stop working and will disappear from the Pending list.`}
+        confirmLabel="Cancel invitation"
+        cancelLabel="Keep invitation"
+        isPending={deactivateMutation.isPending}
+        onConfirm={confirmCancelInvitation}
+        onClose={() => setConfirmMode(null)}
+      />
+      <ConfirmDialog
+        open={confirmMode === 'deactivate'}
+        tone="danger"
+        title={`Deactivate ${displayName}?`}
+        description="They will immediately lose access to the workspace. You can reactivate them later."
+        confirmLabel="Deactivate"
+        cancelLabel="Cancel"
+        isPending={deactivateMutation.isPending}
+        onConfirm={confirmDeactivateMember}
+        onClose={() => setConfirmMode(null)}
+      />
     </>
   );
 }
@@ -355,7 +352,7 @@ function StatusPill({
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-1.5 h-[28px] px-3 rounded-full border text-[12px] font-medium transition-colors ${toneClass}`}
+      className={`flex items-center gap-1.5 h-7 px-3 rounded-full border text-[12px] font-medium transition-colors ${toneClass}`}
     >
       {icon}
       {label}
@@ -372,7 +369,7 @@ function AccessLevelBadge({ accessLevel }: { accessLevel: TeamMemberResponse['ac
   }[accessLevel];
   return (
     <span
-      className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[11px] font-semibold"
+      className="inline-flex items-center gap-1 h-5.5 px-2 rounded-full text-[11px] font-semibold"
       style={{ background: tone.bg, color: tone.fg }}
     >
       {tone.icon}
