@@ -10,6 +10,11 @@ import Link from 'next/link';
 import { Button } from '@payezy/ui';
 import type { InterviewScheduleResponse } from '@payezy/contracts';
 import ScorecardPanel from '../PendingFeedback/ScorecardPanel';
+import ConfirmDialog from '../../../settings/ConfirmDialog';
+import { useCompleteInterview } from '../../../../hooks/useCompleteInterview';
+
+// PE-206: Calendar entries (TASK / REMINDER) cannot be marked completed.
+const NON_INTERVIEW_TYPES: ReadonlySet<string> = new Set(['TASK', 'REMINDER']);
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -77,8 +82,16 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
   const [questionsOpen, setQuestionsOpen] = useState(false);
   const [scorecardOpen, setScorecardOpen] = useState(false);
   const [scorecardSubmitted, setScorecardSubmitted] = useState(false);
+  const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
+  const completeMutation = useCompleteInterview();
 
   if (!interview) return null;
+
+  // PE-206: only past-time SCHEDULED interviews of a real type can be marked completed.
+  const canMarkCompleted =
+    interview.status === 'SCHEDULED' &&
+    !NON_INTERVIEW_TYPES.has(interview.interviewType) &&
+    new Date(interview.scheduledAt) < new Date();
 
   const typeConf   = TYPE_CONFIG[interview.interviewType]   ?? TYPE_CONFIG['PHONE']!;
   const statusConf = STATUS_CONFIG[interview.status]        ?? STATUS_CONFIG['SCHEDULED']!;
@@ -391,6 +404,18 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                   Cancel Interview
                 </Button>
               </div>
+              {canMarkCompleted && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full text-[12px] font-semibold w-full mt-2"
+                  style={{ borderColor: '#22C55E', color: '#15803D' }}
+                  onClick={() => setCompleteConfirmOpen(true)}
+                >
+                  <CheckCircle2 size={14} className="mr-1.5" />
+                  Mark Completed
+                </Button>
+              )}
             </div>
 
           </div>
@@ -405,6 +430,23 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
           setScorecardSubmitted(true);
           setScorecardOpen(false);
         }}
+      />
+
+      <ConfirmDialog
+        open={completeConfirmOpen}
+        title="Mark this interview as completed?"
+        description="Interviewers will be reminded to submit their scorecards."
+        confirmLabel="Mark Completed"
+        isPending={completeMutation.isPending}
+        onConfirm={() =>
+          completeMutation.mutate(interview.id, {
+            onSuccess: () => {
+              setCompleteConfirmOpen(false);
+              onClose();
+            },
+          })
+        }
+        onClose={() => setCompleteConfirmOpen(false)}
       />
     </>
   );
