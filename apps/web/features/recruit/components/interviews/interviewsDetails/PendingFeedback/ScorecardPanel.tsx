@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X, Star, ChevronUp, ChevronDown } from 'lucide-react';
 import { useUiStore } from '@/features/recruit/stores/uiStore';
 import { useAuthStore } from '@/features/recruit/stores/authStore';
@@ -140,6 +140,7 @@ function CriterionRow({
 export default function ScorecardPanel({ open, onClose, interview, onSubmitted }: Props) {
   const addToast = useUiStore((s) => s.addToast);
   const tenantId = useAuthStore((s) => s.activeTenantId);
+  const queryClient = useQueryClient();
 
   const [criteriaScores, setCriteriaScores] = useState<Record<string, number>>({});
   const [criteriaNotes, setCriteriaNotes] = useState<Record<string, string>>({});
@@ -152,6 +153,15 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
     mutationFn: (payload: SubmitScorecard) =>
       submitScorecard(tenantId ?? '', interview?.id ?? '', payload),
     onSuccess: () => {
+      // PE-220: refetch every list/counter that depends on scorecard state
+      // so the row leaves Pending Feedback (and the dashboard counter ticks
+      // down) without requiring a manual page refresh.
+      void queryClient.invalidateQueries({ queryKey: ['interview-actions'] });
+      void queryClient.invalidateQueries({ queryKey: ['interview-overview'] });
+      void queryClient.invalidateQueries({ queryKey: ['interview-schedule'] });
+      void queryClient.invalidateQueries({ queryKey: ['all-interviews'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+
       addToast({
         type: 'success',
         title: 'Scorecard submitted',
