@@ -91,7 +91,7 @@ export default function ApplicantsListView({
         <div className="flex items-center gap-3">
           <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-primary" />
           <span className="text-[13px] font-semibold text-gray-500 tracking-wide uppercase">
-            {total} {total === 1 ? 'Candidate' : 'Candidates'}
+            {total} {total === 1 ? 'Applicant' : 'Applicants'}
           </span>
         </div>
         <select
@@ -110,7 +110,7 @@ export default function ApplicantsListView({
       {/* Column headers */}
       <div className="grid grid-cols-2 px-6 py-2" style={{ borderBottom: '1px solid #F3F4F6' }}>
         <span className="text-[11px] font-semibold text-gray-400 tracking-wider uppercase pl-10">
-          Candidate Information
+          Applicant Information
         </span>
         <span className="text-[11px] font-semibold text-gray-400 tracking-wider uppercase">
           Job Status

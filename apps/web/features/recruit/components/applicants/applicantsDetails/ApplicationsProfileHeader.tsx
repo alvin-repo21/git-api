@@ -1,5 +1,5 @@
 'use client';
-import { MapPin, Phone, Mail, Star } from 'lucide-react';
+import { MapPin, Phone, Mail } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { nameToColor, initials, SOURCE_LABELS, STAGE_COLORS } from './applicantUtils';
 import ApplicantTagEditor from './ApplicantsTagEditor';
@@ -29,9 +29,16 @@ interface Props {
   job?: Job | null;
   tags: string[];
   onTagsChange: (tags: string[]) => void;
+  isDisqualified?: boolean;
 }
 
-export default function ApplicationsProfileHeader({ applicant, job, tags, onTagsChange }: Props) {
+export default function ApplicationsProfileHeader({
+  applicant,
+  job,
+  tags,
+  onTagsChange,
+  isDisqualified,
+}: Props) {
   const router = useRouter();
   const name = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
   const [g1 = '#6366F1', g2 = '#818CF8'] = nameToColor(name) ?? [];
@@ -42,94 +49,93 @@ export default function ApplicationsProfileHeader({ applicant, job, tags, onTags
     ? applicant.pipeline_stage.charAt(0).toUpperCase() + applicant.pipeline_stage.slice(1)
     : 'New';
 
+  const location = [applicant.location_city, applicant.location_country]
+    .filter(Boolean)
+    .join(', ');
+  const sourceLabel = applicant.source
+    ? (SOURCE_LABELS[applicant.source as keyof typeof SOURCE_LABELS] ?? applicant.source)
+    : null;
+
   return (
-    <div className="px-8 py-6" style={{ background: 'white', borderBottom: '1.5px solid #F1F5F9' }}>
-      <div className="flex items-start gap-6">
-        <div
-          className="w-20 h-20 rounded-2xl flex items-center justify-center text-white text-[22px] font-black shrink-0"
-          style={{ background: `linear-gradient(135deg,${g1},${g2})` }}
-        >
-          {ini}
+    <div className="flex items-start gap-3">
+      <div
+        className="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-[16px] font-black shrink-0"
+        style={{ background: `linear-gradient(135deg,${g1},${g2})` }}
+      >
+        {ini}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        {/* Name */}
+        <h1 className="text-[20px] font-black text-gray-900 leading-tight">{name}</h1>
+        {applicant.current_title && (
+          <p className="text-[12px] text-gray-500 mt-0.5">{applicant.current_title}</p>
+        )}
+
+        {/* Contact info */}
+        <div className="flex items-center gap-4 mt-1.5 flex-wrap">
+          {applicant.email && (
+            <a
+              href={`mailto:${applicant.email}`}
+              className="flex items-center gap-1.5 text-[12px] text-gray-600 hover:text-blue-600 transition-colors"
+            >
+              <Mail size={12} className="text-gray-400 shrink-0" />
+              {applicant.email}
+            </a>
+          )}
+          {applicant.phone && (
+            <a
+              href={`tel:${applicant.phone}`}
+              className="flex items-center gap-1.5 text-[12px] text-gray-600 hover:text-blue-600 transition-colors"
+            >
+              <Phone size={12} className="text-gray-400 shrink-0" />
+              {applicant.phone}
+            </a>
+          )}
+          {location && (
+            <span className="flex items-center gap-1.5 text-[12px] text-gray-600">
+              <MapPin size={12} className="text-gray-400 shrink-0" />
+              {location}
+            </span>
+          )}
         </div>
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start gap-3">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-[24px] font-black text-gray-900 leading-tight">{name}</h1>
-              {applicant.education && (
-                <div className="text-[13px] text-gray-400 mt-0.5">{applicant.education}</div>
-              )}
-              <div className="flex items-center gap-4 mt-2 flex-wrap">
-                {(applicant.location_city || applicant.location_country) && (
-                  <span className="flex items-center gap-1 text-[13px] text-gray-500">
-                    <MapPin size={13} className="text-gray-400" />
-                    {[applicant.location_city, applicant.location_country]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </span>
-                )}
-                {applicant.phone && (
-                  <a
-                    href={`tel:${applicant.phone}`}
-                    className="flex items-center gap-1 text-[13px] text-gray-500 hover:text-blue-600 transition-colors"
-                  >
-                    <Phone size={13} className="text-gray-400" />
-                    {applicant.phone}
-                  </a>
-                )}
-                {applicant.email && (
-                  <a
-                    href={`mailto:${applicant.email}`}
-                    className="flex items-center gap-1 text-[13px] text-blue-600 hover:underline"
-                  >
-                    <Mail size={13} />
-                    {applicant.email}
-                  </a>
-                )}
-              </div>
-              <div className="flex items-center gap-2 mt-3 flex-wrap">
-                <ApplicantTagEditor tags={tags} onTagsChange={onTagsChange} />
-              </div>
-            </div>
-
-            <div className="shrink-0 text-right space-y-2">
-              {job && (
-                <div>
-                  <button
-                    onClick={() => router.push(`/recruit/jobs/${job.id}`)}
-                    className="text-[14px] font-semibold hover:underline transition-colors"
-                    style={{ color: '#111827' }}
-                  >
-                    {job.title}
-                  </button>
-                  <span className="text-[14px] text-gray-400 mx-1">·</span>
-                  <span className="text-[14px] font-semibold" style={{ color: stageColor }}>
-                    {stageLabel}
-                  </span>
-                </div>
-              )}
-              {applicant.source && (
-                <div className="text-[12px] text-gray-400">
-                  via{' '}
-                  {SOURCE_LABELS[applicant.source as keyof typeof SOURCE_LABELS] ??
-                    applicant.source}
-                </div>
-              )}
-              {(applicant.rating ?? 0) > 0 && (
-                <div className="flex items-center gap-0.5 justify-end">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Star
-                      key={n}
-                      size={14}
-                      fill={n <= (applicant.rating ?? 0) ? '#F59E0B' : 'none'}
-                      style={{ color: n <= (applicant.rating ?? 0) ? '#F59E0B' : '#E5E7EB' }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+        {/* Tags */}
+        <div className="mt-2">
+          <ApplicantTagEditor tags={tags} onTagsChange={onTagsChange} />
         </div>
+      </div>
+
+      {/* Right: job title + stage + source */}
+      <div className="shrink-0 flex flex-col items-end gap-1.5">
+        <div className="flex items-center gap-2">
+          {job && (
+            <button
+              onClick={() => router.push(`/recruit/jobs/${job.id}`)}
+              className="text-[13px] font-semibold text-gray-700 hover:text-blue-600 transition-colors"
+            >
+              {job.title}
+            </button>
+          )}
+          <span
+            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+            style={{ background: stageColor + '22', color: stageColor, border: `1px solid ${stageColor}40` }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: stageColor }} />
+            {stageLabel}
+          </span>
+          {isDisqualified && (
+            <span
+              className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white shrink-0"
+              style={{ background: '#DC2626' }}
+            >
+              Disqualified
+            </span>
+          )}
+        </div>
+        {sourceLabel && (
+          <span className="text-[12px] text-gray-400">via {sourceLabel}</span>
+        )}
       </div>
     </div>
   );
