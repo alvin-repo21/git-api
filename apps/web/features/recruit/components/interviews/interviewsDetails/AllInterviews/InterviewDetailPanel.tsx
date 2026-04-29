@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { Button } from '@payezy/ui';
 import type { InterviewScheduleResponse } from '@payezy/contracts';
 import ScorecardPanel from '../PendingFeedback/ScorecardPanel';
-import ConfirmDialog from '../../../settings/ConfirmDialog';
+import ConfirmDialog from '../../../settings/settingsDetails/Team/ConfirmDialog';
 import { useCompleteInterview } from '../../../../hooks/useCompleteInterview';
 
 // PE-206: Calendar entries (TASK / REMINDER) cannot be marked completed.
@@ -387,36 +387,39 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
             </div>
 
             {/* ── Actions ──────────────────────────────────────────────── */}
-            <div className="pb-2">
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
-                Actions
-              </p>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" className="rounded-full text-[12px] font-semibold flex-1">
-                  Reschedule
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full text-[12px] font-semibold flex-1"
-                  style={{ borderColor: '#DC2626', color: '#DC2626' }}
-                >
-                  Cancel Interview
-                </Button>
+            {/* PE-215: Reschedule, Cancel and Mark Completed only apply while the interview is still SCHEDULED. */}
+            {interview.status === 'SCHEDULED' && (
+              <div className="pb-2">
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                  Actions
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" className="rounded-full text-[12px] font-semibold flex-1">
+                    Reschedule
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full text-[12px] font-semibold flex-1"
+                    style={{ borderColor: '#DC2626', color: '#DC2626' }}
+                  >
+                    Cancel Interview
+                  </Button>
+                </div>
+                {canMarkCompleted && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full text-[12px] font-semibold w-full mt-2"
+                    style={{ borderColor: '#22C55E', color: '#15803D' }}
+                    onClick={() => setCompleteConfirmOpen(true)}
+                  >
+                    <CheckCircle2 size={14} className="mr-1.5" />
+                    Mark Completed
+                  </Button>
+                )}
               </div>
-              {canMarkCompleted && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full text-[12px] font-semibold w-full mt-2"
-                  style={{ borderColor: '#22C55E', color: '#15803D' }}
-                  onClick={() => setCompleteConfirmOpen(true)}
-                >
-                  <CheckCircle2 size={14} className="mr-1.5" />
-                  Mark Completed
-                </Button>
-              )}
-            </div>
+            )}
 
           </div>
         </div>

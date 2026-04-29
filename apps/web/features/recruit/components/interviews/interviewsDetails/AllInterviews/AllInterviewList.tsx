@@ -37,7 +37,7 @@ import { fetchAllInterviews } from '../../../../api/interviews';
 import { fetchJobs } from '../../../../api/jobs';
 import { useAuthStore } from '../../../../stores/authStore';
 import { useCompleteInterview } from '../../../../hooks/useCompleteInterview';
-import ConfirmDialog from '../../../settings/ConfirmDialog';
+import ConfirmDialog from '../../../settings/settingsDetails/Team/ConfirmDialog';
 import { InterviewDetailPanel } from './InterviewDetailPanel';
 
 // PE-206: Calendar entries (TASK / REMINDER) cannot be marked completed.
