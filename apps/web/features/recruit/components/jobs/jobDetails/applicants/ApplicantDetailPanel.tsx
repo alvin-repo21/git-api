@@ -34,8 +34,24 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 const TABS = ['Profile', 'Timeline', 'Communication', 'Review', 'Comments'];
 
+interface ApplicantSummary {
+  id: string;
+  first_name: string;
+  last_name: string;
+  current_title?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  pipeline_stage?: string | null;
+  source?: string | null;
+  rating?: number;
+  cover_letter_text?: string | null;
+  applied_at?: string | null;
+  right_to_work?: boolean | null;
+}
+
 interface Props {
-  applicant: any;
+  applicant: ApplicantSummary | null;
   currentUser?: any;
 }
 
@@ -67,7 +83,7 @@ export default function ApplicantDetailPanel({
 
   const name = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
   const [g1 = '#818CF8', g2 = '#60A5FA'] = nameToColor(name) ?? [];
-  const stageColor = STAGE_COLORS[applicant.pipeline_stage] || '#9CA3AF';
+  const stageColor = STAGE_COLORS[applicant.pipeline_stage ?? ''] || '#9CA3AF';
   const stageLabel = applicant.pipeline_stage
     ? applicant.pipeline_stage.charAt(0).toUpperCase() + applicant.pipeline_stage.slice(1)
     : 'New';
@@ -85,7 +101,7 @@ export default function ApplicantDetailPanel({
           <div className="flex-1 min-w-0">
             <Link
               href={`/recruit/applicants/${applicant.id}`}
-              className="text-[17px] font-black text-gray-900"
+              className="text-[17px] font-black text-gray-900 hover:text-blue-600 hover:underline transition-colors"
             >
               {name}
             </Link>
@@ -127,14 +143,14 @@ export default function ApplicantDetailPanel({
                   via {SOURCE_LABELS[applicant.source] || applicant.source}
                 </span>
               )}
-              {applicant.rating > 0 && (
+              {(applicant.rating ?? 0) > 0 && (
                 <span className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <Star
                       key={n}
                       size={11}
-                      fill={n <= applicant.rating ? '#F59E0B' : 'none'}
-                      style={{ color: n <= applicant.rating ? '#F59E0B' : '#D1D5DB' }}
+                      fill={n <= (applicant.rating ?? 0) ? '#F59E0B' : 'none'}
+                      style={{ color: n <= (applicant.rating ?? 0) ? '#F59E0B' : '#D1D5DB' }}
                     />
                   ))}
                 </span>
@@ -180,7 +196,7 @@ export default function ApplicantDetailPanel({
   );
 }
 
-function ProfileTab({ applicant }: { applicant: any }) {
+function ProfileTab({ applicant }: { applicant: ApplicantSummary }) {
   return (
     <div className="p-5 space-y-4">
       <div
@@ -242,7 +258,7 @@ function ProfileTab({ applicant }: { applicant: any }) {
   );
 }
 
-function TimelineTab({ applicant }: { applicant: any }) {
+function TimelineTab({ applicant }: { applicant: ApplicantSummary }) {
   return (
     <div className="p-5">
       <div className="relative">
@@ -283,7 +299,7 @@ function CommunicationTab() {
   );
 }
 
-function ReviewTab({ applicant }: { applicant: any }) {
+function ReviewTab({ applicant }: { applicant: ApplicantSummary }) {
   return (
     <div className="p-5 space-y-4">
       <div

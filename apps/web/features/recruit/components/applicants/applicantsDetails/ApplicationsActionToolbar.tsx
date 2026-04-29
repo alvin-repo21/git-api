@@ -40,11 +40,10 @@ interface Props {
   onComment?: () => void;
   onDisqualify?: () => void;
   onRestore?: () => void;
-  onStar?: () => void;
   isPending?: boolean;
 }
 
-export default function CandidateActionToolbar({
+export default function ApplicationsActionToolbar({
   applicant,
   stages,
   onAction,

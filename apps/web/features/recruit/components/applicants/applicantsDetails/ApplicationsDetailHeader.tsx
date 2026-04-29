@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ApplicationStatusSchema, type ApplicationStatus } from '@payezy/contracts';
 
 import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
-import CandidateActionToolbar from './ApplicationsActionToolbar';
+import ApplicationsActionToolbar from './ApplicationsActionToolbar';
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
 import EmailComposePanel from './EmailComposePanel';
 import ScheduleInterviewPanel from '../../interviews/ScheduleInterviewPanel';
@@ -165,11 +165,11 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
               isDisqualified={applicant.is_disqualified}
             />
           </div>
-          <CandidateActionToolbar
+          <ApplicationsActionToolbar
             applicant={applicant}
             stages={PIPELINE_STAGES}
             onAction={() => {}}
-            onMoveStage={(stage) =>
+            onMoveStage={(stage: string) =>
               moveStage(
                 {
                   candidateId: data!.candidate.id,
@@ -185,7 +185,6 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
             onEmail={() => setEmailOpen(true)}
             onSchedule={() => setScheduleOpen(true)}
             onComment={() => {}}
-            onStar={() => {}}
           />
         </div>
       </div>

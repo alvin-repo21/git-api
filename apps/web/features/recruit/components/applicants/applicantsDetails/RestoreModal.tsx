@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 
 interface Props {
@@ -10,6 +11,13 @@ interface Props {
 }
 
 export default function RestoreModal({ open, onClose, onConfirm, isPending = false }: Props) {
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
@@ -19,6 +27,9 @@ export default function RestoreModal({ open, onClose, onConfirm, isPending = fal
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="restore-modal-title"
         className="relative w-full max-w-sm rounded-2xl p-6 shadow-xl"
         style={{ background: 'white' }}
         onClick={(e) => e.stopPropagation()}
@@ -32,7 +43,7 @@ export default function RestoreModal({ open, onClose, onConfirm, isPending = fal
             <RotateCcw size={16} style={{ color: '#16A34A' }} />
           </div>
           <div className="flex-1">
-            <h2 className="text-[15px] font-bold text-gray-900">Restore Applicant</h2>
+            <h2 id="restore-modal-title" className="text-[15px] font-bold text-gray-900">Restore Applicant</h2>
             <p className="text-[12px] text-gray-400 mt-0.5">
               This will return the applicant to the Applied stage.
             </p>
