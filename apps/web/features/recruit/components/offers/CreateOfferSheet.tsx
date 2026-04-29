@@ -21,6 +21,7 @@ import {
   createOfferDefaults,
   type CreateOfferFormValues,
 } from '../../schemas/create-offer.schema';
+import { SalaryPeriodSchema } from '@payezy/contracts';
 import type { CandidatePickerItem } from '@payezy/contracts';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -36,11 +37,10 @@ const OFFER_TYPE_OPTIONS = [
   { value: 'PART_TIME', label: 'Part Time' },
 ] as const;
 
-const SALARY_PERIOD_OPTIONS = [
-  { value: 'ANNUAL', label: 'per year' },
-  { value: 'MONTHLY', label: 'per month' },
-  { value: 'HOURLY', label: 'per hour' },
-] as const;
+const SALARY_PERIOD_OPTIONS = SalaryPeriodSchema.options.map((value) => ({
+  value,
+  label: { ANNUAL: 'per year', MONTHLY: 'per month', DAILY: 'per day', HOURLY: 'per hour' }[value],
+}));
 
 const WORK_MODEL_OPTIONS = [
   { value: 'ON_SITE', label: 'On-site' },

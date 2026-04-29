@@ -32,6 +32,7 @@ import { useJob } from '@/features/recruit/hooks/useJob';
 import { useJobActions } from '@/features/recruit/hooks/useJobActions';
 import { useJobApplicantsCount } from '@/features/recruit/hooks/useJobApplicantsCount';
 import { getInitials } from '@/features/recruit/lib/format';
+import type { SalaryPeriod } from '@payezy/contracts';
 import type { JobPosting, JobStatus } from '@/features/recruit/types';
 import { useState } from 'react';
 
@@ -68,6 +69,13 @@ const CURRENCY_SYMBOLS: Record<JobPosting['salaryCurrency'], string> = {
   USD: '$',
 };
 
+const SALARY_PERIOD_LABELS: Partial<Record<SalaryPeriod, string>> = {
+  ANNUAL: 'Yearly',
+  MONTHLY: 'Monthly',
+  DAILY: 'Daily',
+  HOURLY: 'Hourly',
+};
+
 function formatSalary(job: JobPosting): string | null {
   if (!job.salaryMin && !job.salaryMax) return null;
   const sym = CURRENCY_SYMBOLS[job.salaryCurrency];
@@ -78,7 +86,7 @@ function formatSalary(job: JobPosting): string | null {
   return `Up to ${fmt(job.salaryMax!)}`;
 }
 
-function JobDetailHeaderContent({
+export function JobDetailHeaderContent({
   job,
   applicantCount,
 }: {
@@ -115,6 +123,7 @@ function JobDetailHeaderContent({
       ? { type: 'text', value: EXPERIENCE_LEVEL_LABELS[job.experienceLevel] ?? job.experienceLevel }
       : null,
     salary ? { type: 'text', value: salary } : null,
+    job.salaryPeriod ? { type: 'text', value: SALARY_PERIOD_LABELS[job.salaryPeriod] ?? job.salaryPeriod } : null,
   ].filter(Boolean) as MetaItem[];
 
   return (

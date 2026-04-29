@@ -171,6 +171,25 @@ describe('Salary Min / Max', () => {
   });
 });
 
+// ── Salary Type ───────────────────────────────────────────────────────────
+describe('Salary Type', () => {
+  const periods = ['ANNUAL', 'MONTHLY', 'DAILY', 'HOURLY'] as const;
+
+  periods.forEach((p) => {
+    it(`accepts "${p}"`, () => {
+      expect(jobWizardSchema.safeParse({ ...VALID, salaryPeriod: p }).success).toBe(true);
+    });
+  });
+
+  it('passes when salaryPeriod is omitted (optional field)', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID }).success).toBe(true);
+  });
+
+  it('rejects an unknown salary period', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, salaryPeriod: 'WEEKLY' }).success).toBe(false);
+  });
+});
+
 // ── Application Deadline ──────────────────────────────────────────────────
 describe('Application Deadline', () => {
   function dateString(offsetDays: number) {
@@ -241,6 +260,7 @@ describe('Full valid payload', () => {
       headcount: 2,
       salaryMin: 70000,
       salaryMax: 90000,
+      salaryPeriod: 'ANNUAL',
       closingDate: tomorrow.toISOString().split('T')[0],
       isConfidential: false,
       gdprConsent: true,
