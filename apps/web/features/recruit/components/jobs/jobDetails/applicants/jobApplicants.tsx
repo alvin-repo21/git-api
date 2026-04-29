@@ -186,12 +186,6 @@ export default function JobApplicants() {
           {applicantDetail ? (
             <ApplicantDetailPanel
               applicant={applicantDetail}
-              tags={tagsByApplicant[selectedId!] || []}
-              onTagsChange={(newTags: string[]) =>
-                selectedId && handleTagsChange(selectedId, newTags)
-              }
-              stages={STAGES}
-              onMoveStage={handleMoveStage}
             />
           ) : (
             <div className="flex items-center justify-center h-full text-slate-400 text-sm">

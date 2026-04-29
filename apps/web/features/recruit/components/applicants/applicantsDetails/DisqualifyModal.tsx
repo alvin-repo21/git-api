@@ -94,8 +94,8 @@ export default function DisqualifyModal({ open, onClose, onConfirm, isPending = 
             <Ban size={16} style={{ color: '#DC2626' }} />
           </div>
           <div className="flex-1">
-            <h2 className="text-[15px] font-bold text-gray-900">Disqualify Candidate</h2>
-            <p className="text-[12px] text-gray-400 mt-0.5">This action will move the candidate to rejected status.</p>
+            <h2 className="text-[15px] font-bold text-gray-900">Disqualify Applicant</h2>
+            <p className="text-[12px] text-gray-400 mt-0.5">This action will move the applicant to rejected status.</p>
           </div>
           <button
             onClick={handleClose}
@@ -158,7 +158,7 @@ export default function DisqualifyModal({ open, onClose, onConfirm, isPending = 
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Internal notes — not visible to the candidate"
+            placeholder="Internal notes — not visible to the applicant"
             rows={3}
             className="w-full rounded-lg px-3 py-2 text-[13px] text-gray-700 outline-none resize-none transition-colors"
             style={{ border: '1px solid #E5E7EB', background: '#F9FAFB' }}

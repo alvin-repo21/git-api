@@ -130,7 +130,7 @@ export function EventsTab({ events, onSchedule }: Props) {
         </div>
         <div className="text-[15px] font-bold text-gray-700 mb-1">No events scheduled</div>
         <div className="text-[13px] text-gray-400 mb-5 max-w-xs">
-          Schedule a call, video interview, or meeting with this candidate to move them forward.
+          Schedule a call, video interview, or meeting with this applicant to move them forward.
         </div>
         <button
           onClick={onSchedule}

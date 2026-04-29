@@ -42,7 +42,7 @@ export default function ApplicantListPanel({
           <input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search candidates..."
+            placeholder="Search applicants..."
             className="w-full pl-7 pr-3 text-[12px] font-medium rounded-[8px] outline-none"
             style={{
               height: 30,
@@ -103,7 +103,7 @@ export default function ApplicantListPanel({
       <div className="flex-1 overflow-y-auto">
         {filtered.length === 0 ? (
           <div className="flex items-center justify-center py-12">
-            <div className="text-[12px] text-gray-400">No candidates found</div>
+            <div className="text-[12px] text-gray-400">No applicants found</div>
           </div>
         ) : (
           filtered.map((a) => (

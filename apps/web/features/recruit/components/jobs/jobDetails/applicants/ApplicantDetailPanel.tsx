@@ -1,11 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   Mail,
-  Calendar,
-  ThumbsDown,
-  ChevronDown,
   MapPin,
   Phone,
   Star,
@@ -15,18 +13,7 @@ import {
 } from 'lucide-react';
 import { nameToColor, relativeTime } from './jobUtils';
 import ApplicantCommentsTab from './ApplicantCommentsTab';
-import ApplicantTagEditor from './ApplicantTagEditor';
 
-const STAGE_OPTIONS = [
-  'new',
-  'screening',
-  'interview',
-  'assessment',
-  'offer',
-  'hired',
-  'rejected',
-  'withdrawn',
-];
 const STAGE_COLORS: Record<string, string> = {
   new: '#4F46E5',
   screening: '#F59E0B',
@@ -49,23 +36,14 @@ const TABS = ['Profile', 'Timeline', 'Communication', 'Review', 'Comments'];
 
 interface Props {
   applicant: any;
-  tags: string[];
-  onTagsChange: (tags: string[]) => void;
-  stages: { id: string; name: string; color: string }[];
-  onMoveStage: (ids: string[], stage: string) => void;
   currentUser?: any;
 }
 
 export default function ApplicantDetailPanel({
   applicant,
-  tags,
-  onTagsChange,
-  stages: _stages,
-  onMoveStage,
   currentUser,
 }: Props) {
   const [activeTab, setActiveTab] = useState('Profile');
-  const [stageOpen, setStageOpen] = useState(false);
 
   if (!applicant) {
     return (
@@ -79,7 +57,7 @@ export default function ApplicantDetailPanel({
         >
           <User size={28} style={{ color: '#D1D5DB' }} />
         </div>
-        <div className="text-[14px] font-semibold text-gray-500">Select a candidate</div>
+        <div className="text-[14px] font-semibold text-gray-500">Select an applicant</div>
         <div className="text-[12px] text-gray-400 mt-1">
           Click any name on the left to view their profile
         </div>
@@ -96,74 +74,6 @@ export default function ApplicantDetailPanel({
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'white' }}>
-      <div
-        className="shrink-0 px-5 py-3 flex items-center gap-2 flex-wrap"
-        style={{ borderBottom: '1.5px solid #F1F5F9' }}
-      >
-        <button
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold text-white"
-          style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
-        >
-          <Mail size={11} /> Email
-        </button>
-        <button
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold transition-colors hover:bg-gray-50"
-          style={{ border: '1.5px solid #E5E7EB', color: '#374151' }}
-        >
-          <Calendar size={11} /> Schedule
-        </button>
-        <div className="flex-1" />
-        <button
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold"
-          style={{ border: '1.5px solid #FCA5A5', color: '#DC2626', background: '#FEF2F2' }}
-        >
-          <ThumbsDown size={11} /> Disqualify
-        </button>
-        <div className="relative">
-          <button
-            onClick={() => setStageOpen((v) => !v)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold"
-            style={{
-              background: stageColor + '18',
-              color: stageColor,
-              border: `1.5px solid ${stageColor}40`,
-            }}
-          >
-            {stageLabel} <ChevronDown size={11} />
-          </button>
-          {stageOpen && (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setStageOpen(false)} />
-              <div
-                className="absolute right-0 top-9 z-20 w-44 rounded-xl shadow-lg py-1"
-                style={{ background: 'white', border: '1px solid #F1F5F9' }}
-              >
-                {STAGE_OPTIONS.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => {
-                      setStageOpen(false);
-                      onMoveStage([applicant.id], s);
-                    }}
-                    className="w-full text-left px-4 py-2 text-[12px] font-semibold flex items-center gap-2 hover:bg-gray-50"
-                    style={{ color: STAGE_COLORS[s] || '#374151' }}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ background: STAGE_COLORS[s] || '#9CA3AF' }}
-                    />
-                    {s.charAt(0).toUpperCase() + s.slice(1)}
-                    {s === applicant.pipeline_stage && (
-                      <CheckCircle size={11} className="ml-auto" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
       <div className="shrink-0 px-5 py-4" style={{ borderBottom: '1.5px solid #F1F5F9' }}>
         <div className="flex items-start gap-4">
           <div
@@ -173,7 +83,12 @@ export default function ApplicantDetailPanel({
             {`${(applicant.first_name || '')[0] || ''}${(applicant.last_name || '')[0] || ''}`.toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[17px] font-black text-gray-900">{name}</div>
+            <Link
+              href={`/recruit/applicants/${applicant.id}`}
+              className="text-[17px] font-black text-gray-900"
+            >
+              {name}
+            </Link>
             {applicant.current_title && (
               <div className="text-[12px] text-gray-500 mt-0.5">{applicant.current_title}</div>
             )}
@@ -225,13 +140,7 @@ export default function ApplicantDetailPanel({
                 </span>
               )}
             </div>
-            <div className="mt-2">
-              <ApplicantTagEditor
-                applicantId={applicant.id}
-                tags={tags}
-                onTagsChange={onTagsChange}
-              />
-            </div>
+
           </div>
         </div>
       </div>

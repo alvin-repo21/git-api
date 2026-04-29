@@ -12,7 +12,7 @@ export default function ApplicantsHeader({ totalCount, onAddCandidate }: Applica
     <div className="flex items-start justify-between">
       <div>
         <h1 className="text-[28px] font-bold text-foreground">Applicants</h1>
-        <p className="text-[14px] text-foreground-muted mt-0.5">Manage your candidate pipeline</p>
+        <p className="text-[14px] text-foreground-muted mt-0.5">Manage your applicant pipeline</p>
       </div>
       <button
         onClick={onAddCandidate}
@@ -20,7 +20,7 @@ export default function ApplicantsHeader({ totalCount, onAddCandidate }: Applica
         style={{ background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
       >
         <UserPlus size={16} />
-        Add Candidate
+        Add Applicant
       </button>
     </div>
   );

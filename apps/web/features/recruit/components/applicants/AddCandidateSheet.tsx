@@ -121,7 +121,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
             >
               <UserPlus size={15} color="white" />
             </div>
-            <span className="text-[15px] font-semibold text-slate-800">Add Candidate</span>
+            <span className="text-[15px] font-semibold text-slate-800">Add Applicant</span>
           </div>
           <button
             onClick={handleClose}
@@ -285,7 +285,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
                 />
                 <span className="text-[12px] text-slate-700 leading-relaxed">
                   <span className="font-semibold text-amber-700">GDPR Consent Required: </span>
-                  Candidate has given explicit consent for their personal data to be collected and
+                  Applicant has given explicit consent for their personal data to be collected and
                   processed in connection with this recruitment process in accordance with GDPR
                   requirements.
                 </span>
@@ -325,7 +325,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
               className="text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60"
               style={{ height: 36, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
             >
-              {isSubmitting ? 'Adding…' : 'Add Candidate'}
+              {isSubmitting ? 'Adding…' : 'Add Applicant'}
             </button>
           </div>
         </form>

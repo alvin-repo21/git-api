@@ -104,7 +104,7 @@ export default function ApplicantsFilterBar({
             onKeyDown={(e) => {
               if (e.key === 'Enter') onSearchSubmit();
             }}
-            placeholder="Search all candidates using keywords — name, title, email, location, tags..."
+            placeholder="Search all applicants using keywords — name, title, email, location, tags..."
             className="w-full h-11 pl-11 pr-4 text-[14px] rounded-xl border border-gray-200 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
           />
         </div>

@@ -137,7 +137,7 @@ export default function ScheduleEventPanel({ open, onClose, applicant, onEventAd
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={`${EVENT_TYPES.find((t) => t.value === eventType)?.label} with ${applicant?.first_name || 'Candidate'}`}
+              placeholder={`${EVENT_TYPES.find((t) => t.value === eventType)?.label} with ${applicant?.first_name || 'Applicant'}`}
               className="w-full px-3 py-2.5 rounded-[10px] text-[13px] outline-none focus:border-blue-400 transition-all"
               style={{ border: '1.5px solid #E5E7EB', fontFamily: 'inherit', color: '#111827' }}
             />

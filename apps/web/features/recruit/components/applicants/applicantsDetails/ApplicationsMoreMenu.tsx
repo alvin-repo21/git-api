@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { MoreHorizontal, Star, Printer, Link, Archive, Trash2 } from 'lucide-react';
 
 const MENU_ITEMS = [
-  { icon: Star, label: 'Star candidate', action: 'star' },
+  { icon: Star, label: 'Star applicant', action: 'star' },
   { icon: Printer, label: 'Print profile', action: 'print' },
   { icon: Link, label: 'Copy link', action: 'copy-link' },
   { icon: Archive, label: 'Archive', action: 'archive' },
