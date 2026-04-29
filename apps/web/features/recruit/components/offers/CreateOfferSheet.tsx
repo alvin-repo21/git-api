@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X, FileText, AlertTriangle, AlertCircle } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@payezy/ui';
 
 import { useJobs } from '../../hooks/useJobs';
 import { useCandidatesForOffer } from '../../hooks/useCandidatesForOffer';
@@ -92,11 +98,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
   );
 
   // ── Mutation ─────────────────────────────────────────────────────────────────
-  const {
-    mutateAsync,
-    error: mutationError,
-    reset: resetMutation,
-  } = useCreateOffer({
+  const { mutateAsync, error: mutationError, reset: resetMutation } = useCreateOffer({
     onCleanSuccess: () => {
       addToast({ type: 'success', title: 'Offer saved successfully' });
       handleClose();
@@ -175,7 +177,8 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
   })();
 
   const rtwNotConfirmed =
-    selectedCandidate !== null && selectedCandidate.rightToWork !== 'CONFIRMED';
+    selectedCandidate !== null &&
+    selectedCandidate.rightToWork !== 'CONFIRMED';
 
   return (
     <>
@@ -232,6 +235,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
           )}
 
           <div className="flex flex-col gap-5 px-6 py-5">
+
             {/* ── Section 1: Candidate & Job ─────────────────────────────────── */}
             <Section title="Candidate & Job">
               {/* Candidate picker */}
@@ -246,11 +250,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                       setPickerOpen(true);
                       if (!e.target.value) {
                         setSelectedCandidate(null);
-                        setValue(
-                          'applicationId',
-                          '' as string as `${string}-${string}-${string}-${string}-${string}`,
-                          { shouldValidate: false },
-                        );
+                        setValue('applicationId', '' as string as `${string}-${string}-${string}-${string}-${string}`, { shouldValidate: false });
                       }
                     }}
                     onFocus={() => setPickerOpen(true)}
@@ -269,8 +269,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                       className="absolute left-0 right-0 top-full mt-1 rounded-[8px] bg-white shadow-lg z-10 overflow-hidden"
                       style={{ border: '1px solid #E5E7EB', maxHeight: 240 }}
                     >
-                      {!candidatesLoading &&
-                      (!candidateResults || candidateResults.length === 0) ? (
+                      {!candidatesLoading && (!candidateResults || candidateResults.length === 0) ? (
                         <div className="px-3 py-2.5 text-[12px] text-slate-400">
                           No candidates found
                         </div>
@@ -288,7 +287,9 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                                   <span className="text-[13px] font-medium text-slate-800">
                                     {c.firstName} {c.lastName}
                                   </span>
-                                  <span className="text-[12px] text-slate-400 ml-2">{c.email}</span>
+                                  <span className="text-[12px] text-slate-400 ml-2">
+                                    {c.email}
+                                  </span>
                                 </div>
                                 <span
                                   className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
@@ -323,8 +324,8 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                   >
                     <AlertCircle size={12} className="text-amber-600 shrink-0 mt-0.5" />
                     <p className="text-[11px] text-amber-700">
-                      Right to Work has not been confirmed for this candidate. Verify before issuing
-                      an offer (BR-013).
+                      Right to Work has not been confirmed for this candidate. Verify before
+                      issuing an offer (BR-013).
                     </p>
                   </div>
                 )}

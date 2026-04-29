@@ -69,7 +69,7 @@ const CURRENCY_SYMBOLS: Record<JobPosting['salaryCurrency'], string> = {
   USD: '$',
 };
 
-const SALARY_PERIOD_LABELS: Record<SalaryPeriod, string> = {
+const SALARY_PERIOD_LABELS: Partial<Record<SalaryPeriod, string>> = {
   ANNUAL: 'Yearly',
   MONTHLY: 'Monthly',
   DAILY: 'Daily',
@@ -86,7 +86,7 @@ function formatSalary(job: JobPosting): string | null {
   return `Up to ${fmt(job.salaryMax!)}`;
 }
 
-function JobDetailHeaderContent({
+export function JobDetailHeaderContent({
   job,
   applicantCount,
 }: {

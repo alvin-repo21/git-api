@@ -71,6 +71,9 @@ vi.mock('@payezy/ui', () => ({
   SelectItem: ({ value, children }: { value: string; children: React.ReactNode }) => (
     <option value={value}>{children}</option>
   ),
+  SELECT_NONE: '__none__',
+  toSelectValue: (v: string | undefined | null) => v ?? '__none__',
+  fromSelectValue: (v: string) => (v === '__none__' ? undefined : v),
 }));
 
 // ── Defaults ──────────────────────────────────────────────────────────────
