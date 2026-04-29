@@ -11,14 +11,23 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SELECT_NONE,
+  toSelectValue,
+  fromSelectValue,
 } from '@payezy/ui';
 import { Building2, Wifi, MapPin } from 'lucide-react';
+import { SalaryPeriodSchema } from '@payezy/contracts';
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
 import { useDepartments, useLocations } from '../../../../hooks/useRefData';
 
 interface Props {
   form: UseFormReturn<JobWizardFormData>;
 }
+
+const SALARY_PERIOD_OPTIONS = SalaryPeriodSchema.options.map((value) => ({
+  value,
+  label: { ANNUAL: 'Yearly', MONTHLY: 'Monthly', DAILY: 'Daily', HOURLY: 'Hourly' }[value],
+}));
 
 const EMPLOYMENT_TYPES = [
   { value: 'FULL_TIME', label: 'Full Time' },
@@ -80,14 +89,14 @@ export function JobDetailsStep({ form }: Props) {
             name="departmentId"
             render={({ field }) => (
               <Select
-                value={field.value ?? '__none__'}
-                onValueChange={(v) => field.onChange(v === '__none__' ? undefined : v)}
+                value={toSelectValue(field.value)}
+                onValueChange={(v) => field.onChange(fromSelectValue(v))}
               >
                 <SelectTrigger className="h-11 w-full rounded-xl">
                   <SelectValue placeholder="Select department" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Select department</SelectItem>
+                  <SelectItem value={SELECT_NONE}>Select department</SelectItem>
                   {departments
                     ?.filter((d) => d.isActive)
                     .map((d) => (
@@ -176,14 +185,14 @@ export function JobDetailsStep({ form }: Props) {
             name="officeLocation"
             render={({ field }) => (
               <Select
-                value={field.value ?? '__none__'}
-                onValueChange={(v) => field.onChange(v === '__none__' ? undefined : v)}
+                value={toSelectValue(field.value)}
+                onValueChange={(v) => field.onChange(fromSelectValue(v))}
               >
                 <SelectTrigger className="h-11 w-full rounded-xl">
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Select location</SelectItem>
+                  <SelectItem value={SELECT_NONE}>Select location</SelectItem>
                   {locations
                     ?.filter((l) => l.isActive)
                     .map((l) => (
@@ -207,14 +216,14 @@ export function JobDetailsStep({ form }: Props) {
             name="experienceLevel"
             render={({ field }) => (
               <Select
-                value={field.value ?? '__none__'}
-                onValueChange={(v) => field.onChange(v === '__none__' ? undefined : v)}
+                value={toSelectValue(field.value)}
+                onValueChange={(v) => field.onChange(fromSelectValue(v))}
               >
                 <SelectTrigger className="h-11 w-full rounded-xl">
                   <SelectValue placeholder="Select level" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Select level</SelectItem>
+                  <SelectItem value={SELECT_NONE}>Select level</SelectItem>
                   {EXPERIENCE_LEVELS.map((l) => (
                     <SelectItem key={l.value} value={l.value}>
                       {l.label}
@@ -236,14 +245,14 @@ export function JobDetailsStep({ form }: Props) {
             name="hiringManagerId"
             render={({ field }) => (
               <Select
-                value={field.value ?? '__none__'}
-                onValueChange={(v) => field.onChange(v === '__none__' ? undefined : v)}
+                value={toSelectValue(field.value)}
+                onValueChange={(v) => field.onChange(fromSelectValue(v))}
               >
                 <SelectTrigger className="h-11 w-full rounded-xl">
                   <SelectValue placeholder="Select manager" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Select manager</SelectItem>
+                  <SelectItem value={SELECT_NONE}>Select manager</SelectItem>
                   <SelectItem value="current">Current User (default)</SelectItem>
                 </SelectContent>
               </Select>
@@ -262,8 +271,8 @@ export function JobDetailsStep({ form }: Props) {
         </div>
       </div>
 
-      {/* Salary Min + Max */}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Salary Min + Max + Type */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div id="salaryMin" className="space-y-1.5">
           <Label className="text-sm font-semibold text-gray-700">Salary Min (£)</Label>
           <Input
@@ -290,6 +299,32 @@ export function JobDetailsStep({ form }: Props) {
           {errors.salaryMax && (
             <p className="text-xs text-red-500 font-medium">{errors.salaryMax.message}</p>
           )}
+        </div>
+
+        <div id="salaryPeriod" className="space-y-1.5">
+          <Label className="text-sm font-semibold text-gray-700">Salary Type</Label>
+          <Controller
+            control={control}
+            name="salaryPeriod"
+            render={({ field }) => (
+              <Select
+                value={toSelectValue(field.value)}
+                onValueChange={(v) => field.onChange(fromSelectValue(v))}
+              >
+                <SelectTrigger className="h-11 w-full rounded-xl" aria-label="Salary type">
+                  <SelectValue placeholder="Select salary type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SELECT_NONE}>Select salary type</SelectItem>
+                  {SALARY_PERIOD_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </div>
       </div>
 

@@ -1,14 +1,13 @@
 /**
  * PayEzy Recruit — TypeScript Types
  *
- * Shared types from @payezy/contracts are re-exported here so feature code
- * imports from a single location rather than mixing contracts and local imports.
+ * Feature-specific types live here. Contract types (enums, schemas, DTO shapes
+ * shared with the API) must be imported directly from `@payezy/contracts`.
  *
  * Rule: Never use `any`. Use `unknown` and narrow. Use these types everywhere.
  */
 
-import type { WorkModel, ExperienceLevel, JobType } from '@payezy/contracts';
-export type { WorkModel, ExperienceLevel, JobType };
+import type { WorkModel, ExperienceLevel, JobType, SalaryPeriod } from '@payezy/contracts';
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
@@ -52,6 +51,7 @@ export interface JobPosting {
   salaryMin?: number;
   salaryMax?: number;
   salaryCurrency: 'GBP' | 'EUR' | 'USD';
+  salaryPeriod?: SalaryPeriod | null;
   requireCoverLetter?: boolean;
   rightToWorkCheck?: boolean;
   gdprConsent?: boolean;

@@ -113,7 +113,7 @@ describe('salary', () => {
 // ── salaryPeriod ──────────────────────────────────────────────────────────────
 
 describe('salaryPeriod', () => {
-  const periods = ['ANNUAL', 'MONTHLY', 'HOURLY'] as const;
+  const periods = ['ANNUAL', 'MONTHLY', 'DAILY', 'HOURLY'] as const;
 
   periods.forEach((p) => {
     it(`accepts "${p}"`, () => {

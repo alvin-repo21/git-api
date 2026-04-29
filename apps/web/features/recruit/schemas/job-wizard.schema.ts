@@ -3,6 +3,7 @@ import {
   JobTypeSchema,
   WorkModelSchema,
   ExperienceLevelSchema,
+  SalaryPeriodSchema,
   ScreeningQuestionSchema,
   HiringTeamMemberSchema,
 } from '@payezy/contracts';
@@ -26,6 +27,7 @@ export const jobDetailsSchema = z.object({
     (val) => (val === '' || (typeof val === 'number' && isNaN(val))) ? undefined : val,
     z.number().int().positive().optional(),
   ),
+  salaryPeriod: SalaryPeriodSchema.optional(),
   closingDate: z.string().optional(),
   isConfidential: z.boolean().default(false),
 });

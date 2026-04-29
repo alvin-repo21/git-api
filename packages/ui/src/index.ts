@@ -10,6 +10,8 @@
 
 // ── Utilities ────────────────────────────────────────────────────────────────
 export { cn } from './lib/utils';
+export { SELECT_NONE, toSelectValue, fromSelectValue } from './lib/select-utils';
+export type { SelectNone } from './lib/select-utils';
 
 // ── Primitives (base UI building blocks) ─────────────────────────────────────
 export { Avatar, AvatarImage, AvatarFallback } from './primitives/avatar';
@@ -49,6 +51,9 @@ export {
   CardDescription,
   CardContent,
 } from './primitives/card';
+
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+export { Tabs, TabsList, TabsTrigger, TabsContent } from './primitives/tabs';
 
 // ── Dropdown Menu ─────────────────────────────────────────────────────────────
 export {

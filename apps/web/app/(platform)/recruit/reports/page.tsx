@@ -1,9 +1,5 @@
-import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
-import { ReportsPage } from '@/features/recruit/components/reports/ReportsPage';
-
-export const metadata: Metadata = { title: 'Reports' };
-
-export default function Page() {
-  return <ReportsPage />;
+export default function ReportsRootPage() {
+  redirect('/recruit/reports/overview');
 }

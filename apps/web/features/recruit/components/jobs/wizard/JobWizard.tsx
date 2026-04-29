@@ -56,6 +56,7 @@ function toApiPayload(data: JobWizardFormData): CreateJobPosting {
       : {}),
     ...(data.salaryMin ? { salaryMin: String(data.salaryMin) } : {}),
     ...(data.salaryMax ? { salaryMax: String(data.salaryMax) } : {}),
+    ...(data.salaryPeriod ? { salaryPeriod: data.salaryPeriod } : {}),
     ...(data.closingDate ? { closingDate: new Date(data.closingDate).toISOString() } : {}),
     ...(data.requirements ? { requirements: data.requirements } : {}),
     ...(data.benefits ? { benefits: data.benefits } : {}),
@@ -74,7 +75,7 @@ const FIELD_TO_STEP: Record<string, number> = {
   // Step 0 — Job Details
   title: 0, departmentId: 0, employmentType: 0, jobType: 0,
   workModel: 0, officeLocation: 0, experienceLevel: 0,
-  hiringManagerId: 0, headcount: 0, salaryMin: 0, salaryMax: 0,
+  hiringManagerId: 0, headcount: 0, salaryMin: 0, salaryMax: 0, salaryPeriod: 0,
   closingDate: 0, isConfidential: 0,
   // Step 1 — Description
   description: 1, requirements: 1, benefits: 1,
