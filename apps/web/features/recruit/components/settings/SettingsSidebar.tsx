@@ -59,15 +59,7 @@ function NavGroup({ title, items }: { title: string; items: NavItem[] }) {
 
 export default function SettingsSidebar() {
   return (
-    <div
-      className="w-65 shrink-0 rounded-2xl overflow-hidden sticky top-22 h-125"
-      style={{
-        background: 'rgba(255,255,255,0.9)',
-        backdropFilter: 'blur(20px)',
-        border: '1px solid rgba(0,0,0,0.04)',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.02)',
-      }}
-    >
+    <div className="w-65 shrink-0 rounded-2xl overflow-hidden sticky top-22 bg-white/90 backdrop-blur-xl border border-black/4 shadow-sm">
       <div className="py-5">
         <NavGroup title="General Settings" items={RECRUITING_ITEMS} />
         <div className="mt-6">
