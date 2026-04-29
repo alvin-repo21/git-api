@@ -36,7 +36,12 @@ import type { InterviewScheduleResponse } from '@payezy/contracts';
 import { fetchAllInterviews } from '../../../../api/interviews';
 import { fetchJobs } from '../../../../api/jobs';
 import { useAuthStore } from '../../../../stores/authStore';
+import { useCompleteInterview } from '../../../../hooks/useCompleteInterview';
+import ConfirmDialog from '../../../settings/settingsDetails/Team/ConfirmDialog';
 import { InterviewDetailPanel } from './InterviewDetailPanel';
+
+// PE-206: Calendar entries (TASK / REMINDER) cannot be marked completed.
+const NON_INTERVIEW_TYPES: ReadonlySet<string> = new Set(['TASK', 'REMINDER']);
 
 // ── Config maps ───────────────────────────────────────────────────────────────
 
@@ -298,9 +303,18 @@ export default function InterviewsAllInterviews() {
 // ── InterviewRow ──────────────────────────────────────────────────────────────
 
 function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onSelect: (item: InterviewScheduleResponse) => void }) {
+  const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
+  const completeMutation = useCompleteInterview();
+
   const scheduledDate = new Date(item.scheduledAt);
   const dateStr = format(scheduledDate, 'd MMM');
   const timeStr = format(scheduledDate, 'HH:mm');
+
+  // PE-206: only past-time SCHEDULED interviews of a real type can be marked completed.
+  const canMarkCompleted =
+    item.status === 'SCHEDULED' &&
+    !NON_INTERVIEW_TYPES.has(item.interviewType) &&
+    scheduledDate < new Date();
 
   const typeConf = TYPE_CONFIG[item.interviewType] ?? {
     bg: '#F9FAFB',
@@ -426,6 +440,16 @@ function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onS
             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onSelect(item); }}>
               View Details
             </DropdownMenuItem>
+            {canMarkCompleted && (
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCompleteConfirmOpen(true);
+                }}
+              >
+                Mark Completed
+              </DropdownMenuItem>
+            )}
             {item.status === 'COMPLETED' && !hasScorecard && (
               <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
                 Submit Scorecard
@@ -433,6 +457,19 @@ function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onS
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        <ConfirmDialog
+          open={completeConfirmOpen}
+          title="Mark this interview as completed?"
+          description="Interviewers will be reminded to submit their scorecards."
+          confirmLabel="Mark Completed"
+          isPending={completeMutation.isPending}
+          onConfirm={() =>
+            completeMutation.mutate(item.id, {
+              onSuccess: () => setCompleteConfirmOpen(false),
+            })
+          }
+          onClose={() => setCompleteConfirmOpen(false)}
+        />
       </td>
     </tr>
   );

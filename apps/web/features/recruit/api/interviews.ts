@@ -134,6 +134,19 @@ export async function sendReminder(
   });
 }
 
+// PE-206: Mark a SCHEDULED interview as COMPLETED. Returns the updated row so
+// the caller can drop it straight into TanStack Query's cache.
+export async function completeInterview(
+  tenantId: string,
+  interviewId: string,
+): Promise<InterviewScheduleResponse> {
+  return apiClient<InterviewScheduleResponse>(`/recruit/interviews/${interviewId}/complete`, {
+    method: 'POST',
+    body: {},
+    tenantId,
+  });
+}
+
 export async function submitScorecard(
   tenantId: string,
   interviewId: string,
