@@ -1,7 +1,16 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MapPin, FileText, Building2, Mail, Shield, type LucideIcon } from 'lucide-react';
+import {
+  MapPin,
+  FileText,
+  Building2,
+  Mail,
+  Shield,
+  type LucideIcon,
+  Plug,
+  BellRing,
+} from 'lucide-react';
 
 interface NavItem {
   label: string;
@@ -19,6 +28,8 @@ const RECRUITING_ITEMS: NavItem[] = [
 
 const SYSTEM_ITEMS: NavItem[] = [
   { label: 'Team & Permissions', icon: Shield, to: '/recruit/settings/team' },
+  { label: 'Integrations', icon: Plug, to: '/recruit/settings/integrations' },
+  { label: 'Notifications', icon: BellRing, to: '/recruit/settings/notifications' },
 ];
 
 function NavGroup({ title, items }: { title: string; items: NavItem[] }) {
