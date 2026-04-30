@@ -54,8 +54,7 @@ export function SourceTrend() {
       )}
 
       {data && (() => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const trend = (data as any).trend as { labels: string[]; series: { source: string; data: number[] }[] } | undefined;
+        const { trend } = data;
         if (!trend) return null;
 
         const chartData = trend.labels.map((label, i) => {
