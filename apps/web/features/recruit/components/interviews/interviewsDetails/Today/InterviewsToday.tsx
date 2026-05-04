@@ -326,7 +326,7 @@ function Sidebar({
       status: 'completed',
       scorecard_submitted: false,
       scheduled_at: p.scheduledAt,
-      interviewer_id: '',
+      interviewer_id: p.interviewerId,
       applicants: { first_name: p.candidateFirstName, last_name: p.candidateLastName },
       jobs: { title: p.jobTitle },
     });
@@ -517,7 +517,7 @@ function Sidebar({
                 const candidateName = `${p.candidateFirstName} ${p.candidateLastName}`.trim();
                 const overdueDays = calcOverdueDays(p.scheduledAt);
                 return (
-                  <div key={p.interviewId ?? idx} className="flex items-center justify-between gap-2">
+                  <div key={p.scorecardId ?? idx} className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-[13px] font-bold text-gray-800 truncate">
@@ -533,6 +533,9 @@ function Sidebar({
                       </div>
                       <div className="text-[11px] text-gray-400 mt-0.5 truncate">
                         {p.jobTitle}
+                      </div>
+                      <div className="text-[11px] text-gray-600 font-semibold mt-0.5 truncate">
+                        Feedback from: {p.interviewerName}
                       </div>
                     </div>
                     <Button
