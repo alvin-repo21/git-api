@@ -160,6 +160,7 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
       void queryClient.invalidateQueries({ queryKey: ['interview-overview'] });
       void queryClient.invalidateQueries({ queryKey: ['interview-schedule'] });
       void queryClient.invalidateQueries({ queryKey: ['all-interviews'] });
+      void queryClient.invalidateQueries({ queryKey: ['interviews'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
 
       addToast({
