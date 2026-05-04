@@ -7,11 +7,12 @@ import { useRouter } from 'next/navigation';
 import { ApplicationStatusSchema, type ApplicationStatus } from '@payezy/contracts';
 
 import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
-import CandidateActionToolbar from './ApplicationsActionToolbar';
+import ApplicationsActionToolbar from './ApplicationsActionToolbar';
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
 import EmailComposePanel from './EmailComposePanel';
 import ScheduleInterviewPanel from '../../interviews/ScheduleInterviewPanel';
 import DisqualifyModal from './DisqualifyModal';
+import RestoreModal from './RestoreModal';
 import { useMoveStage } from '../../../hooks/useMoveStage';
 import { useDisqualify } from '../../../hooks/useDisqualify';
 
@@ -37,21 +38,6 @@ const PIPELINE_STAGES = ApplicationStatusSchema.options.map((s) => ({
   name: STAGE_LABELS[s] ?? s,
 }));
 
-const GRADIENT_PAIRS = [
-  ['#1D4ED8', '#3B82F6'],
-  ['#0F766E', '#14B8A6'],
-  ['#B45309', '#F59E0B'],
-  ['#7C3AED', '#A78BFA'],
-  ['#BE185D', '#F472B6'],
-  ['#166534', '#22C55E'],
-];
-
-function getBannerGradient(name = '') {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  const [c1, c2] = GRADIENT_PAIRS[Math.abs(hash) % GRADIENT_PAIRS.length]!;
-  return `linear-gradient(135deg, ${c1}dd, ${c2}99)`;
-}
 
 export function ApplicationsDetailHeader({ candidateId }: Props) {
   const router = useRouter();
@@ -61,6 +47,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   const { mutate: disqualify, isPending: isDisqualifying } = useDisqualify();
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
 
   const { data, isLoading, isError } = useApplicantDetail(candidateId);
 
@@ -92,16 +79,13 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
 
   const tags = data?.candidate.tags?.map((t: { name: string }) => t.name) ?? [];
 
-  const fullName = applicant ? `${applicant.first_name} ${applicant.last_name}` : '';
-  const bannerGradient = getBannerGradient(fullName);
-
   const backButton = (
     <div className="max-w-360 mb-2 -mt-2">
       <button
         onClick={() => router.push('/recruit/applicants')}
         className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-400 hover:text-gray-700 transition-colors"
       >
-        <ArrowLeft size={14} /> Back to candidates
+        <ArrowLeft size={14} /> Back to applicants
       </button>
     </div>
   );
@@ -110,15 +94,23 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
     return (
       <>
         {backButton}
-        <div className="relative h-20 w-full animate-pulse" style={{ background: '#E5E7EB' }} />
-        <div className="max-w-360">
-          <div className="flex items-start gap-4 -mt-6 mb-4 px-8 py-6 bg-white">
-            <div className="w-20 h-20 rounded-2xl bg-gray-200 animate-pulse shrink-0" />
-            <div className="flex-1 space-y-3 pt-6">
-              <div className="h-6 w-52 bg-gray-200 rounded animate-pulse" />
-              <div className="h-4 w-36 bg-gray-100 rounded animate-pulse" />
-              <div className="h-4 w-64 bg-gray-100 rounded animate-pulse" />
+        <div className="max-w-360 mb-4">
+          <div
+            className="rounded-2xl overflow-hidden"
+            style={{ background: 'white', border: '1px solid #F1F5F9' }}
+          >
+            <div className="px-6 pt-5 pb-4 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-gray-200 animate-pulse shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-5 w-48 bg-gray-200 rounded animate-pulse" />
+                  <div className="h-3.5 w-64 bg-gray-100 rounded animate-pulse" />
+                </div>
+              </div>
+              <div className="h-4 w-80 bg-gray-100 rounded animate-pulse" />
+              <div className="h-4 w-32 bg-gray-100 rounded animate-pulse" />
             </div>
+            <div className="px-4 py-3 h-12" style={{ borderTop: '1.5px solid #F1F5F9' }} />
           </div>
         </div>
       </>
@@ -159,72 +151,63 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
 
       {backButton}
 
-      <div className="relative h-20 w-full" style={{ background: bannerGradient }}>
+      <div className="max-w-360 mb-4">
         <div
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 20% 50%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)',
-            backgroundSize: '40px 40px',
-          }}
-        />
-        {applicant.is_disqualified && (
-          <div className="absolute top-3 right-4">
-            <span
-              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold text-white"
-              style={{ background: '#DC2626' }}
-            >
-              Disqualified
-            </span>
-          </div>
-        )}
-      </div>
-
-      <div className="max-w-360">
-        <div className="flex items-start gap-4 -mt-6 mb-4">
-          <div className="flex-1 min-w-0">
+          className="rounded-2xl"
+          style={{ background: 'white', border: '1px solid #F1F5F9' }}
+        >
+          <div className="px-6 pt-5 pb-4">
             <ApplicationsProfileHeader
               applicant={applicant}
               job={job}
               tags={tags}
               onTagsChange={() => {}}
+              isDisqualified={applicant.is_disqualified}
             />
           </div>
-          <div className="shrink-0 pt-8">
-            <CandidateActionToolbar
-              applicant={applicant}
-              stages={PIPELINE_STAGES}
-              onAction={() => {}}
-              onMoveStage={(stage) =>
-                moveStage(
-                  {
-                    candidateId: data!.candidate.id,
-                    applicationId: data!.application.id,
-                    stage,
-                  },
-                  { onSuccess: () => setPipelineStage(stage) },
-                )
-              }
-              isPending={isPending}
-              onDisqualify={() => setDisqualifyOpen(true)}
-              onRestore={() =>
-                moveStage(
-                  {
-                    candidateId: data!.candidate.id,
-                    applicationId: data!.application.id,
-                    stage: 'applied',
-                  },
-                  { onSuccess: () => setPipelineStage('applied') },
-                )
-              }
-              onEmail={() => setEmailOpen(true)}
-              onSchedule={() => setScheduleOpen(true)}
-              onComment={() => {}}
-              onStar={() => {}}
-            />
-          </div>
+          <ApplicationsActionToolbar
+            applicant={applicant}
+            stages={PIPELINE_STAGES}
+            onAction={() => {}}
+            onMoveStage={(stage: string) =>
+              moveStage(
+                {
+                  candidateId: data!.candidate.id,
+                  applicationId: data!.application.id,
+                  stage,
+                },
+                { onSuccess: () => setPipelineStage(stage) },
+              )
+            }
+            isPending={isPending}
+            onDisqualify={() => setDisqualifyOpen(true)}
+            onRestore={() => setRestoreOpen(true)}
+            onEmail={() => setEmailOpen(true)}
+            onSchedule={() => setScheduleOpen(true)}
+            onComment={() => {}}
+          />
         </div>
       </div>
+      <RestoreModal
+        open={restoreOpen}
+        onClose={() => setRestoreOpen(false)}
+        isPending={isPending}
+        onConfirm={() =>
+          moveStage(
+            {
+              candidateId: data!.candidate.id,
+              applicationId: data!.application.id,
+              stage: 'applied',
+            },
+            {
+              onSuccess: () => {
+                setPipelineStage('applied');
+                setRestoreOpen(false);
+              },
+            },
+          )
+        }
+      />
       <DisqualifyModal
         open={disqualifyOpen}
         onClose={() => setDisqualifyOpen(false)}

@@ -42,7 +42,7 @@ export default function ApplicationsDetails({ applicant }) {
     <div>
       <div className="flex items-center justify-between mb-3">
         <div className="text-[11px] font-black text-gray-400 uppercase tracking-wide">
-          Candidate Details
+          Applicant Details
         </div>
         {applicant.updated_at && (
           <span className="flex items-center gap-1 text-[11px] text-gray-400">

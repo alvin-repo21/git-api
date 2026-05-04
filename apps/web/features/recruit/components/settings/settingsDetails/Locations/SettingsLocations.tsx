@@ -224,22 +224,21 @@ function LocationForm({
         />
       </div>
       <div className="flex items-center justify-end gap-2 pt-1">
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={onCancel}
-          className="px-4 py-1.5 rounded-full text-[12px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-all"
+          className="px-4 py-1.5 rounded-full text-[12px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-all h-8"
         >
           Cancel
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="primary"
           onClick={onSubmit}
           disabled={saving || !form.name.trim()}
-          className="px-4 py-1.5 rounded-full text-[12px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
-          style={{ background: 'linear-gradient(135deg, #4F46E5, #6366F1)' }}
+          className="px-4 py-1.5 rounded-full text-[12px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 h-8"
         >
           {saving ? 'Saving…' : submitLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -377,20 +376,73 @@ export default function SettingsLocations() {
               }`}
             >
               {editingId === loc.id ? (
-                <div className="p-5">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Pencil size={14} className="text-indigo-500" />
-                    <span className="text-[13px] font-bold text-gray-700">Edit Location</span>
+                <>
+                  <div className="flex items-center gap-4 px-5 py-4">
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                      style={{
+                        background: loc.is_headquarters
+                          ? 'linear-gradient(135deg, #EDE9FE, #DDD6FE)'
+                          : 'linear-gradient(135deg, #EFF6FF, #DBEAFE)',
+                      }}
+                    >
+                      {loc.is_headquarters ? (
+                        <Building2 size={16} style={{ color: '#7C3AED' }} />
+                      ) : (
+                        <MapPin size={16} style={{ color: '#2563EB' }} />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[14px] font-bold text-gray-900">{loc.name}</span>
+                        {loc.is_headquarters && (
+                          <span
+                            className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                            style={{ background: '#EDE9FE', color: '#7C3AED' }}
+                          >
+                            HQ
+                          </span>
+                        )}
+                        {!loc.is_active && (
+                          <span
+                            className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                            style={{ background: '#F3F4F6', color: '#6B7280' }}
+                          >
+                            Inactive
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[12px] text-gray-500 truncate mt-0.5">
+                        {[loc.address, loc.postcode].filter(Boolean).join(', ')}
+                      </p>
+                      <p className="text-[12px] text-gray-500 truncate mt-0.5">
+                        {[loc.city, loc.country].filter(Boolean).join(', ')}
+                      </p>
+                    </div>
+                    {loc.is_active && (
+                      <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
+                    )}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setEditingId(null)}
+                        className="h-8 rounded-lg flex items-center justify-center text-indigo-500 bg-indigo-50 hover:bg-indigo-100 transition-all px-3 py-1.5 text-[12px] font-semibold"
+                      >
+                        Close
+                      </Button>
+                    </div>
                   </div>
-                  <LocationForm
-                    form={editForm}
-                    onChange={(k, v) => setEditForm((f) => ({ ...f, [k]: v }))}
-                    onSubmit={handleSave}
-                    onCancel={() => setEditingId(null)}
-                    saving={false}
-                    submitLabel="Save Changes"
-                  />
-                </div>
+                  <div className="px-5 pb-5 pt-1">
+                    <LocationForm
+                      form={editForm}
+                      onChange={(k, v) => setEditForm((f) => ({ ...f, [k]: v }))}
+                      onSubmit={handleSave}
+                      onCancel={() => setEditingId(null)}
+                      saving={false}
+                      submitLabel="Save Changes"
+                    />
+                  </div>
+                </>
               ) : (
                 <div className="flex items-center gap-4 px-5 py-4">
                   <div
@@ -438,23 +490,26 @@ export default function SettingsLocations() {
                     <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
                   )}
                   <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      variant="ghost"
-                      onClick={() => startEdit(loc)}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 hover:text-indigo-600 transition-all p-0"
-                      title="Edit"
-                    >
-                      <Pencil size={14} />
-                    </Button>
                     {loc.is_active ? (
-                      <Button
-                        variant="ghost"
-                        onClick={() => setToDeactivate(loc)}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-amber-50 hover:text-amber-500 transition-all p-0"
-                        title="Set inactive"
-                      >
-                        <Ban size={14} />
-                      </Button>
+                      <>
+                        <Button
+                          variant="ghost"
+                          onClick={() => startEdit(loc)}
+                          className="h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 transition-all px-3 py-1.5 text-[12px] font-semibold"
+                          title="Edit"
+                        >
+                          <Pencil size={12} /> Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          type="button"
+                          onClick={() => setToDeactivate(loc)}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-amber-50 transition-all p-0"
+                          title="Set inactive"
+                        >
+                          <Ban size={14} className="text-amber-500" />
+                        </Button>
+                      </>
                     ) : (
                       <>
                         <Button
@@ -495,13 +550,13 @@ export default function SettingsLocations() {
               <MapPin size={13} style={{ color: '#0284C7' }} />
             </div>
             <span className="text-[13px] font-bold text-gray-700">New Location</span>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => setShowAdd(false)}
-              className="ml-auto w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-200 transition-all"
+              className="ml-auto w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-200 transition-all p-0"
             >
               <X size={13} />
-            </button>
+            </Button>
           </div>
           <LocationForm
             form={addForm}
@@ -530,10 +585,10 @@ export default function SettingsLocations() {
             <div className="flex justify-center mb-4">
               <Trash2 size={70} className="text-red-400" />
             </div>
-            <h2 className="font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
+            <h2 className="text-[18px] font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
               {toDelete.name}
             </h2>
-            <p className="text-[13px] text-gray-500 mb-5 leading-relaxed">
+            <p className="text-[14px] text-gray-500 mb-5 leading-relaxed">
               This location will be removed from the dropdown options. Existing job postings will
               not be affected.
             </p>
@@ -570,10 +625,10 @@ export default function SettingsLocations() {
             <div className="flex justify-center mb-4">
               <Ban size={70} className="text-red-400" />
             </div>
-            <h2 className="font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
+            <h2 className="text-[18px] font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
               {toDeactivate.name} to Inactive?
             </h2>
-            <p className="text-[13px] text-gray-500 mb-5 leading-relaxed">
+            <p className="text-[14px] text-gray-500 mb-5 leading-relaxed">
               This location will be marked as inactive and hidden from active job posting options.
               You can restore it at any time.
             </p>
@@ -609,10 +664,10 @@ export default function SettingsLocations() {
             <div className="flex justify-center mb-4">
               <CircleCheck size={70} className="text-green-400" />
             </div>
-            <h2 className="font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
+            <h2 className="text-[18px] font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
               {toRevert.name} to Active?
             </h2>
-            <p className="text-[13px] text-gray-500 mb-5 leading-relaxed">
+            <p className="text-[14px] text-gray-500 mb-5 leading-relaxed">
               This location will be marked as active and available again in job posting options.
             </p>
             <div className="flex gap-3">

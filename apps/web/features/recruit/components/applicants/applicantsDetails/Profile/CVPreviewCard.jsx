@@ -13,7 +13,7 @@ export default function CVPreviewCard({ applicant }) {
       >
         <FileText size={36} className="text-gray-300 mb-3" />
         <div className="text-[14px] font-bold text-gray-500 mb-1">No CV uploaded</div>
-        <div className="text-[12px] text-gray-400">This candidate hasn't uploaded a CV yet</div>
+        <div className="text-[12px] text-gray-400">This applicant hasn't uploaded a CV yet</div>
       </div>
     );
   }

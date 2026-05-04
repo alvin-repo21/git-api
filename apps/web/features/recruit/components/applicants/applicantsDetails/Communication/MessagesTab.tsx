@@ -87,7 +87,7 @@ export function MessagesTab({ emails, onEmail }: Props) {
         </div>
         <div className="text-[15px] font-bold text-gray-700 mb-1">Start the conversation</div>
         <div className="text-[13px] text-gray-400 mb-5 max-w-xs">
-          Send an email to keep this candidate engaged. All correspondence will be tracked here.
+          Send an email to keep this applicant engaged. All correspondence will be tracked here.
         </div>
         <div className="flex items-center gap-3">
           <button
