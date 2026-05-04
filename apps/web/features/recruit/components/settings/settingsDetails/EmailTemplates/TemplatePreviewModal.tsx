@@ -23,7 +23,7 @@ export default function TemplatePreviewModal({
 }: TemplatePreviewModalProps) {
   const cfg = TYPE_ICON_CONFIG[TYPE_TO_CONFIG_KEY[template.type]];
   const previewSubject = replaceMergeFields(template.subject);
-  const previewBody = replaceMergeFields(template.body).replace(/\n/g, '<br>');
+  const previewBody = replaceMergeFields(template.body);
 
   return (
     <div

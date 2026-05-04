@@ -44,10 +44,16 @@ export const SAMPLE_DATA = {
   offer_deadline: 'Friday, 24th January 2026',
 };
 
-export function replaceMergeFields(text: string): string {
-  return text.replace(/\{\{(\w+)\}\}/g, (_: string, key: string) =>
-    SAMPLE_DATA[key as keyof typeof SAMPLE_DATA] ?? `[${key}]`,
-  );
+export function replaceMergeFields(html: string): string {
+  return html
+    .replace(
+      /<span[^>]*data-field="(\w+)"[^>]*>\{\{\w+\}\}<\/span>/g,
+      (_: string, key: string) => SAMPLE_DATA[key as keyof typeof SAMPLE_DATA] ?? `[${key}]`,
+    )
+    .replace(
+      /\{\{(\w+)\}\}/g,
+      (_: string, key: string) => SAMPLE_DATA[key as keyof typeof SAMPLE_DATA] ?? `[${key}]`,
+    );
 }
 
 export function relativeTime(dateStr: string | null | undefined): string {
