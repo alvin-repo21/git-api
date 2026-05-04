@@ -43,6 +43,7 @@ export function useCompleteInterview() {
       void queryClient.invalidateQueries({ queryKey: ['interview-schedule'] });
       void queryClient.invalidateQueries({ queryKey: ['interview-actions'] });
       void queryClient.invalidateQueries({ queryKey: ['interview-overview'] });
+      void queryClient.invalidateQueries({ queryKey: ['interviews'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',
