@@ -63,6 +63,13 @@ function parseErrorToast(error: unknown): string {
   if (lower.includes('no accepted offer')) {
     return 'Cannot move to Hired: no accepted offer exists';
   }
+  // PE-205: Stakeholder Review entry guard surfaces two distinct error messages.
+  if (lower.includes('no panel interview scorecards')) {
+    return 'Cannot move to Stakeholder Review — no interview scorecards exist for this application yet';
+  }
+  if (lower.includes('scorecard') && lower.includes('pending')) {
+    return 'Cannot move to Stakeholder Review — interviewer scorecards still pending';
+  }
   if (msg.includes('404') || lower.includes('not found')) {
     return 'Candidate or application not found';
   }
