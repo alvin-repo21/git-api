@@ -83,6 +83,22 @@
   animation: shimmer 1.5s infinite;
 }
 
+/* ── Toast notification sliding up from bottom ───────────────────────────── */
+@keyframes toastSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-toast-up {
+  animation: toastSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* ── Glass morphism surface (sticky navbar, overlays) ───────────────────────── */
 .nav-glass {
   background: rgba(255, 255, 255, 0.75);

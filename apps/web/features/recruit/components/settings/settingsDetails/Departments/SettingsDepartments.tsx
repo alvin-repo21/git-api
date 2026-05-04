@@ -147,11 +147,16 @@ export default function SettingsDepartments() {
   return (
     <div>
       <div className="flex items-start justify-between mb-5">
-        <div>
-          <h2 className="text-[20px] font-semibold text-slate-800">Departments</h2>
-          <p className="text-[13px] text-slate-500 mt-0.5">
-            Manage your company departments. Used in job posting forms and filter dropdowns.
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl flex items-center justify-center bg-linear-to-br from-indigo-50 to-indigo-100 text-indigo-600">
+            <Building2 size="20" />
+          </div>
+          <div>
+            <h2 className="text-[20px] font-semibold text-slate-800">Departments</h2>
+            <p className="text-[13px] text-slate-500 mt-0.5">
+              Manage your company departments. Used in job posting forms and filter dropdowns.
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Select
