@@ -54,7 +54,17 @@ function toStageLabel(uiStage: string): string {
 }
 
 function parseErrorToast(error: unknown): string {
-  const msg = error instanceof Error ? error.message : String(error);
+  // The API client (features/recruit/api/client.ts) throws a plain object of
+  // shape `{ statusCode, code, message }` rather than an `Error` instance, so
+  // we have to read .message directly off the object — `error instanceof Error`
+  // is false for that shape and `String(error)` collapses to "[object Object]",
+  // which then matches none of the patterns below.
+  const msg =
+    typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as { message?: unknown }).message ?? '')
+      : error instanceof Error
+        ? error.message
+        : String(error);
   const lower = msg.toLowerCase();
 
   if (msg.includes('403') || lower.includes('terminal')) {
