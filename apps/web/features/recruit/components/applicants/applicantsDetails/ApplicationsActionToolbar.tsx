@@ -65,10 +65,24 @@ export default function ApplicationsActionToolbar({
   const currentColor =
     STAGE_COLORS[(applicant?.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#4F46E5';
 
+  // PE-207: Schedule Interview is only available when the application is in
+  // PANEL_INTERVIEW. The Interviews-tab schedule modal stays universally
+  // available — this guard only governs the Applicants-tab entry point.
+  const canScheduleInterview = applicant?.pipeline_stage === 'panel_interview';
+
   const iconBtns = [
     { icon: ClipboardCopy, tooltip: 'Copy to clipboard', action: 'copy' },
     { icon: Mail, tooltip: 'Send email', action: 'email', onClick: onEmail },
-    { icon: CalendarPlus, tooltip: 'Schedule event', action: 'schedule', onClick: onSchedule },
+    ...(canScheduleInterview
+      ? [
+          {
+            icon: CalendarPlus,
+            tooltip: 'Schedule interview',
+            action: 'schedule',
+            onClick: onSchedule,
+          },
+        ]
+      : []),
     { icon: MessageSquare, tooltip: 'Add comment', action: 'comment', onClick: onComment },
     { icon: Tag, tooltip: 'Manage tags', action: 'tags' },
   ];
