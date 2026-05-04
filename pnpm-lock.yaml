@@ -39,8 +39,8 @@ importers:
         specifier: ^3.10.0
         version: 3.10.0(react-hook-form@7.72.0(react@19.2.4))
       '@payezy/contracts':
-        specifier: ^0.0.40
-        version: 0.0.40
+        specifier: ^0.0.41
+        version: 0.0.41
       '@payezy/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -668,8 +668,8 @@ packages:
   '@oxc-project/types@0.122.0':
     resolution: {integrity: sha512-oLAl5kBpV4w69UtFZ9xqcmTi+GENWOcPF7FCrczTiBbmC0ibXxCwyvZGbO39rCVEuLGAZM84DH0pUIyyv/YJzA==}
 
-  '@payezy/contracts@0.0.40':
-    resolution: {integrity: sha512-2KHYZLPGt9mT1otuomn+tuj+GjB1iqqD7jmYzCQsVWscLoRh23XBNqEGQHTSMx13edeN3EnxJTY2pZL9u+N9DQ==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.40/b830f4bc0c790cc81814b82939c45c3cdddacebf}
+  '@payezy/contracts@0.0.41':
+    resolution: {integrity: sha512-OXS9Anze0K7qNM4LL+7P7igCI4in7QXimelAVG7OyMqNrPtBI9Pv2bLtBm53w3C/HNYGYX8bMLEi1ynU4niNCA==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.41/983c5113ea8b5defabaeb3d1b4eba41ab401840b}
 
   '@radix-ui/number@1.1.1':
     resolution: {integrity: sha512-MkKCwxlXTgz6CFoJx3pCwn07GKp36+aZyu/u2Ln2VrA5DcdyCZkASEDBTd8x5whTQQL5CiYf4prXKLcgQdv29g==}
@@ -4540,7 +4540,7 @@ snapshots:
 
   '@oxc-project/types@0.122.0': {}
 
-  '@payezy/contracts@0.0.40':
+  '@payezy/contracts@0.0.41':
     dependencies:
       '@casl/ability': 6.8.0
       zod: 3.25.76
