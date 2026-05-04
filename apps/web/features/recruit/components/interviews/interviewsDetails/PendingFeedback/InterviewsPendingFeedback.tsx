@@ -14,6 +14,9 @@ import { useUiStore } from '@/features/recruit/stores/uiStore';
 
 interface Interview {
   id: string;
+  scorecardId: string;
+  interviewerId: string;
+  interviewerName: string;
   title: string;
   interview_type: string;
   round: number;
@@ -28,13 +31,16 @@ interface Interview {
 function mapToInterview(item: PendingFeedbackItem): Interview {
   return {
     id: item.interviewId,
+    scorecardId: item.scorecardId,
+    interviewerId: item.interviewerId,
+    interviewerName: item.interviewerName,
     title: `${item.interviewType.charAt(0) + item.interviewType.slice(1).toLowerCase()} Interview`,
     interview_type: item.interviewType.toLowerCase(),
     round: 1,
     status: 'completed',
     scorecard_submitted: false,
     scheduled_at: item.scheduledAt,
-    interviewer_id: '',
+    interviewer_id: item.interviewerId,
     applicants: { first_name: item.candidateFirstName, last_name: item.candidateLastName },
     jobs: { title: item.jobTitle },
   };
@@ -159,7 +165,7 @@ export default function InterviewsPendingFeedback() {
 
           return (
             <div
-              key={iv.id}
+              key={iv.scorecardId}
               className="rounded-2xl p-4"
               style={{
                 background: isOverdue ? '#FFF5F5' : '#FFFBEB',
@@ -181,6 +187,9 @@ export default function InterviewsPendingFeedback() {
                         {name} — {iv.title}
                       </div>
                       <div className="text-[12px] text-gray-500">{iv.jobs?.title}</div>
+                      <div className="text-[12px] text-gray-600 font-semibold mt-0.5">
+                        Feedback from: {iv.interviewerName}
+                      </div>
                       <div className="text-[12px] text-gray-400 mt-0.5">
                         Completed:{' '}
                         {scheduledAt?.toLocaleDateString('en-GB', {

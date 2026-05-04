@@ -13,7 +13,7 @@
     "@casl/ability": "^6.8.0",
     "@casl/react": "^5.0.1",
     "@hookform/resolvers": "^3.10.0",
-    "@payezy/contracts": "^0.0.38",
+    "@payezy/contracts": "^0.0.40",
     "@payezy/ui": "workspace:*",
     "@tanstack/react-query": "^5.64.1",
     "@tanstack/react-table": "^8.21.0",
