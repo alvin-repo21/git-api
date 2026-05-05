@@ -12,11 +12,11 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Building2, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import { Building2, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 
 import { useAuthStore } from '../../stores/authStore';
 import * as authApi from '../../../../lib/auth/auth-api';
@@ -53,12 +53,16 @@ type LoginState =
 
 export function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const setFromToken = useAuthStore((s) => s.setFromToken);
 
   const [state, setState] = React.useState<LoginState>({ step: 'credentials' });
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
+
+  // ?reset=success arrives after a completed reset-password flow.
+  const showResetSuccess = searchParams.get('reset') === 'success';
 
   // Handle successful token response
   const handleSuccess = React.useCallback(
@@ -176,6 +180,16 @@ export function LoginPage() {
             {state.step === 'tenantPicker' && 'Select your organisation'}
           </p>
         </div>
+
+        {/* Reset-success banner — only on the credentials step, hide once the
+            user starts interacting (any error or step change clears the URL
+            cue's relevance). */}
+        {showResetSuccess && state.step === 'credentials' && !error && (
+          <div className="mb-4 p-3 rounded-lg bg-success/10 text-success text-sm flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>Password reset successfully. Please sign in with your new password.</span>
+          </div>
+        )}
 
         {/* Error banner */}
         {error && (
