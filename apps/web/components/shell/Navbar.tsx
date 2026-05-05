@@ -23,8 +23,9 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search, Bell, Menu, X, LogOut, Settings as SettingsIcon } from 'lucide-react';
+import { Search, Menu, X, LogOut, Settings as SettingsIcon } from 'lucide-react';
 
+import { NotificationDropdown } from '../../features/recruit/components/notifications/NotificationDropdown';
 import { useLogout } from '../../features/recruit/hooks/useLogout';
 import { useTeamMembers } from '../../features/recruit/hooks/useScheduleInterview';
 import { useAuthStore } from '../../features/recruit/stores/authStore';
@@ -210,15 +211,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
           </button>
 
           {/* Notifications */}
-          <button
-            type="button"
-            className="relative flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/[0.04] hover:text-foreground"
-            aria-label="Notifications"
-          >
-            <Bell size={20} strokeWidth={1.8} />
-            {/* Unread indicator — red dot */}
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger ring-2 ring-white" />
-          </button>
+          <NotificationDropdown />
 
           {/* Avatar + user menu dropdown */}
           <div ref={userMenuRef} className="relative">
