@@ -254,7 +254,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                       }
                     }}
                     onFocus={() => setPickerOpen(true)}
-                    placeholder="Search by name or email…"
+                    placeholder="Search candidates in Offer stage…"
                     className={inputClass(!!errors.applicationId)}
                     autoComplete="off"
                   />
@@ -271,7 +271,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     >
                       {!candidatesLoading && (!candidateResults || candidateResults.length === 0) ? (
                         <div className="px-3 py-2.5 text-[12px] text-slate-400">
-                          No candidates found
+                          No candidates in Offer stage
                         </div>
                       ) : (
                         <div className="overflow-y-auto" style={{ maxHeight: 240 }}>
