@@ -21,14 +21,21 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1';
 
 interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
+  /**
+   * Multipart payload. When set, the browser-built FormData is sent as-is and
+   * Content-Type is omitted so the browser supplies the correct boundary.
+   * Mutually exclusive with `body`.
+   */
+  formData?: FormData;
   tenantId?: string;
 }
 
 export async function apiClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { body, tenantId, headers: customHeaders, ...restOptions } = options;
+  const { body, formData, tenantId, headers: customHeaders, ...restOptions } = options;
 
   const result = await attemptFetch<T>(endpoint, {
     body,
+    formData,
     tenantId,
     customHeaders: customHeaders as Record<string, string> | undefined,
     restOptions,
@@ -39,28 +46,35 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
 
 interface FetchParams {
   body?: unknown;
+  formData?: FormData | undefined;
   tenantId?: string | undefined;
   customHeaders?: Record<string, string> | undefined;
   restOptions: Omit<RequestInit, 'body' | 'headers'>;
 }
 
 async function attemptFetch<T>(endpoint: string, params: FetchParams, isRetry = false): Promise<T> {
-  const { body, tenantId, customHeaders, restOptions } = params;
+  const { body, formData, tenantId, customHeaders, restOptions } = params;
   const store = useAuthStore.getState();
   const token = store.accessToken;
   const resolvedTenantId = tenantId ?? store.activeTenantId;
 
   const authHeader: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+  const isMultipart = formData !== undefined;
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...restOptions,
     headers: {
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      // For multipart, don't set Content-Type — the browser appends the boundary.
+      ...(!isMultipart && body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...authHeader,
       ...(resolvedTenantId ? { 'x-tenant-id': resolvedTenantId } : {}),
       ...customHeaders,
     },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(isMultipart
+      ? { body: formData }
+      : body !== undefined
+        ? { body: JSON.stringify(body) }
+        : {}),
   });
 
   // 401 — try refreshing the token once

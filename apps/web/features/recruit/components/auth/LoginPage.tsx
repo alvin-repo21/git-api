@@ -11,11 +11,12 @@
  */
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Building2, Loader2, Lock, Mail } from 'lucide-react';
+import { Building2, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 
 import { useAuthStore } from '../../stores/authStore';
 import * as authApi from '../../../../lib/auth/auth-api';
@@ -28,7 +29,10 @@ import type {
 // ── Zod schemas ───────────────────────────────────────────────────────────────
 
 const loginSchema = z.object({
-  email: z.string().email('Enter a valid email address'),
+  email: z
+    .string()
+    .min(1, 'Email is required')
+    .email('Please enter a valid email address'),
   password: z.string().min(1, 'Password is required'),
 });
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -49,11 +53,16 @@ type LoginState =
 
 export function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const setFromToken = useAuthStore((s) => s.setFromToken);
 
   const [state, setState] = React.useState<LoginState>({ step: 'credentials' });
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [showPassword, setShowPassword] = React.useState(false);
+
+  // ?reset=success arrives after a completed reset-password flow.
+  const showResetSuccess = searchParams.get('reset') === 'success';
 
   // Handle successful token response
   const handleSuccess = React.useCallback(
@@ -70,10 +79,17 @@ export function LoginPage() {
     [setFromToken, router],
   );
 
-  // Extract user-friendly error message
+  // Extract user-friendly error message.
+  // BR-003: Invalid credentials must not reveal whether email or password is wrong —
+  // surface a single generic message for any 401 on login. The API may emit either
+  // INVALID_CREDENTIALS (specific) or UNAUTHORIZED (after the global exception
+  // filter normalises it); both mean the same thing to the user on the login form.
   const getErrorMessage = (err: unknown): string => {
     if (err && typeof err === 'object' && 'error' in err) {
       const apiErr = err as AuthApiError;
+      if (apiErr.error.code === 'INVALID_CREDENTIALS' || apiErr.error.code === 'UNAUTHORIZED') {
+        return 'Invalid email or password';
+      }
       return apiErr.error.message;
     }
     return 'Something went wrong. Please try again.';
@@ -165,6 +181,16 @@ export function LoginPage() {
           </p>
         </div>
 
+        {/* Reset-success banner — only on the credentials step, hide once the
+            user starts interacting (any error or step change clears the URL
+            cue's relevance). */}
+        {showResetSuccess && state.step === 'credentials' && !error && (
+          <div className="mb-4 p-3 rounded-lg bg-success/10 text-success text-sm flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>Password reset successfully. Please sign in with your new password.</span>
+          </div>
+        )}
+
         {/* Error banner */}
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-danger/10 text-danger text-sm">
@@ -174,10 +200,10 @@ export function LoginPage() {
 
         {/* Step 1: Credentials */}
         {state.step === 'credentials' && (
-          <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+          <form noValidate onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1">
-                Email
+                Email <span aria-hidden="true" className="text-danger">*</span>
               </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
@@ -185,6 +211,8 @@ export function LoginPage() {
                   id="email"
                   type="email"
                   autoComplete="email"
+                  required
+                  aria-required="true"
                   placeholder="you@company.com"
                   className="w-full h-10 pl-10 pr-3 rounded-button border border-border bg-background text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary"
                   {...loginForm.register('email')}
@@ -197,18 +225,33 @@ export function LoginPage() {
 
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-foreground mb-1">
-                Password
+                Password <span aria-hidden="true" className="text-danger">*</span>
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
                 <input
                   id="password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
+                  required
+                  aria-required="true"
                   placeholder="Enter your password"
-                  className="w-full h-10 pl-10 pr-3 rounded-button border border-border bg-background text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full h-10 pl-10 pr-10 rounded-button border border-border bg-background text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary"
                   {...loginForm.register('password')}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground focus:outline-none focus:text-foreground"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
               </div>
               {loginForm.formState.errors.password && (
                 <p className="mt-1 text-xs text-danger">{loginForm.formState.errors.password.message}</p>
@@ -229,6 +272,15 @@ export function LoginPage() {
                 'Sign in'
               )}
             </button>
+
+            <div className="text-center">
+              <Link
+                href="/forgot-password"
+                className="text-sm text-primary hover:underline focus:outline-none focus:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </form>
         )}
 

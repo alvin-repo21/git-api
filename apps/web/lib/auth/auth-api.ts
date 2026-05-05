@@ -118,6 +118,28 @@ export function selectTenant(selectionToken: string, tenantId: string): Promise<
   });
 }
 
+/**
+ * Request a password-reset email. Always resolves on 200 — the API never
+ * reveals whether the address is registered (anti-enumeration).
+ */
+export function forgotPassword(email: string): Promise<{ success: true }> {
+  return authFetch<{ success: true }>('/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+/**
+ * Complete a password reset using the token from the email link.
+ * Throws AuthApiError on a 400 (bad/expired/used token) or validation failure.
+ */
+export function resetPassword(token: string, newPassword: string): Promise<{ success: true }> {
+  return authFetch<{ success: true }>('/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, newPassword }),
+  });
+}
+
 /** Refresh access token using HTTP-only cookie. No body required. */
 export function refresh(): Promise<TokenResponse> {
   return authFetch<TokenResponse>('/refresh', {

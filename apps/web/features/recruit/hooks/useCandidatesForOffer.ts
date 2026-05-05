@@ -6,11 +6,13 @@ import { useAuthStore } from '../stores/authStore';
 import { fetchCandidatesForOffer } from '../api/offers';
 
 /**
- * Searches candidates eligible for an offer (pipeline stages: PANEL_INTERVIEW,
- * STAKEHOLDER_REVIEW, REFERENCE_CHECK, OFFER).
+ * Searches candidates whose application is currently in the OFFER stage
+ * (PE-208 — only applications manually moved into OFFER are eligible to have
+ * an offer created against them).
  *
- * Fires whenever `enabled` is true. When `search` is empty, returns all eligible
- * candidates up to the limit. Used by the CandidatePickerField inside CreateOfferSheet.
+ * Fires whenever `enabled` is true. When `search` is empty, returns every
+ * eligible candidate up to the limit. Used by the CandidatePickerField inside
+ * CreateOfferSheet.
  */
 export function useCandidatesForOffer(search: string, enabled = true) {
   const tenantId = useAuthStore((s) => s.activeTenantId);

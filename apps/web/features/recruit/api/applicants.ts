@@ -6,7 +6,12 @@
  * ApplicantDetailResponse is defined locally — not yet in contracts.
  */
 
-import type { ApplicantListItem, ApplicantListResponse, TagResponse } from '@payezy/contracts';
+import type {
+  ApplicantListItem,
+  ApplicantListResponse,
+  CandidateForInterviewItem,
+  TagResponse,
+} from '@payezy/contracts';
 
 import { apiClient } from './client';
 
@@ -65,6 +70,12 @@ export interface ApplicantDetailResponse {
     noticePeriod?: string | null;
     gdprConsentAt?: string | null;
     linkedInUrl?: string | null;
+    /** PE-191 — present when the candidate has a CV uploaded; the FE then fetches a SAS URL. */
+    cvS3Key?: string | null;
+    /** PE-191 — free-text cover letter; rendered below the CV block on the detail page. */
+    coverLetterText?: string | null;
+    /** Reserved for the future file-based cover letter variant. */
+    coverLetterKey?: string | null;
     updatedAt?: string;
     tags?: { name: string }[];
   };
@@ -120,6 +131,29 @@ export async function fetchTags(tenantId: string): Promise<TagResponse[]> {
   return apiClient<TagResponse[]>('/recruit/tags', { tenantId });
 }
 
+// ── PE-207: Candidate picker for the Interviews-tab schedule modal ─────────
+
+export interface FetchCandidatesForInterviewParams {
+  search?: string;
+  limit?: number;
+}
+
+export async function fetchCandidatesForInterview(
+  tenantId: string,
+  params: FetchCandidatesForInterviewParams = {},
+): Promise<CandidateForInterviewItem[]> {
+  const qp = new URLSearchParams();
+  if (params.search) qp.set('search', params.search);
+  if (params.limit !== undefined) qp.set('limit', String(params.limit));
+
+  const query = qp.toString();
+  const path = query
+    ? `/recruit/applicants/candidates-for-interview?${query}`
+    : '/recruit/applicants/candidates-for-interview';
+
+  return apiClient<CandidateForInterviewItem[]>(path, { tenantId });
+}
+
 // ── Re-export contract types for feature code convenience ───────────────────
 
-export type { ApplicantListItem, ApplicantListResponse, TagResponse };
+export type { ApplicantListItem, ApplicantListResponse, CandidateForInterviewItem, TagResponse };

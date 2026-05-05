@@ -21,11 +21,9 @@ import {
   ChevronUp,
   Search,
 } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { useAuthStore } from '../../stores/authStore';
+import type { CandidateForInterviewItem } from '@payezy/contracts';
 import { useUiStore } from '../../stores/uiStore';
-import { fetchApplicants } from '../../api/applicants';
-import type { ApplicantListItem } from '../../api/applicants';
+import { useCandidatesForInterview } from '../../hooks/useCandidatesForInterview';
 import {
   useCreateInterview,
   useTeamMembers,
@@ -132,31 +130,24 @@ export default function ScheduleInterviewPanel({
 }: ScheduleInterviewPanelProps) {
   const { mutateAsync, isPending, error: mutationError } = useCreateInterview();
   const { data: teamMembers = [] } = useTeamMembers();
-  const tenantId = useAuthStore((state) => state.activeTenantId);
   const addToast = useUiStore((s) => s.addToast);
 
   const [interviewerSearch, setInterviewerSearch] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   // ── Candidate search (when no applicant pre-selected) ──
+  // PE-207: Picker now returns one entry per candidate carrying the list of
+  // their PANEL_INTERVIEW applications. Auto-bind when there is exactly one;
+  // require a secondary job pick when there are several.
   const [candidateSearch, setCandidateSearch] = useState('');
-  const [selectedCandidate, setSelectedCandidate] = useState<{
-    id: string;
-    applicationId: string;
-    firstName: string;
-    lastName: string;
-    jobTitle: string;
-  } | null>(null);
+  const [selectedCandidate, setSelectedCandidate] = useState<CandidateForInterviewItem | null>(
+    null,
+  );
 
-  const { data: candidateResults } = useQuery({
-    queryKey: ['applicants', 'schedule-search', tenantId, candidateSearch],
-    queryFn: () => {
-      if (!tenantId) throw new Error('No tenantId');
-      return fetchApplicants(tenantId, { search: candidateSearch, limit: 10 });
-    },
-    enabled: !!tenantId && !applicant && candidateSearch.length >= 2,
-    staleTime: 15_000,
-  });
+  const { data: candidateResults } = useCandidatesForInterview(
+    candidateSearch,
+    !applicant && candidateSearch.length >= 2,
+  );
 
   const {
     register,
@@ -235,17 +226,17 @@ export default function ScheduleInterviewPanel({
     }
   }, [open, applicant?.applicationId, reset]);
 
-  // When a candidate is selected from search, set the applicationId
-  function handleSelectCandidate(item: ApplicantListItem) {
-    setSelectedCandidate({
-      id: item.candidateId,
-      applicationId: item.applicationId,
-      firstName: item.firstName,
-      lastName: item.lastName,
-      jobTitle: item.jobTitle ?? '',
-    });
-    setValue('applicationId', item.applicationId, { shouldValidate: true });
+  // When a candidate is selected from search, capture the row and auto-bind
+  // when there is a single PANEL_INTERVIEW application; otherwise force the
+  // recruiter to pick which job this interview is for via the sub-picker.
+  function handleSelectCandidate(item: CandidateForInterviewItem) {
+    setSelectedCandidate(item);
     setCandidateSearch('');
+    if (item.applications.length === 1) {
+      setValue('applicationId', item.applications[0]!.applicationId, { shouldValidate: true });
+    } else {
+      setValue('applicationId', '', { shouldValidate: true });
+    }
   }
 
   // Filter team members for interviewer search
@@ -425,37 +416,17 @@ export default function ScheduleInterviewPanel({
                 </SectionLabel>
 
                 {selectedCandidate ? (
-                  <div
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-[10px]"
-                    style={{ border: '1.5px solid #BFDBFE', background: '#F0F7FF' }}
-                  >
-                    <div
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-black shrink-0"
-                      style={{
-                        background: `linear-gradient(135deg,${nameToColor(`${selectedCandidate.firstName} ${selectedCandidate.lastName}`).join(',')})`,
-                      }}
-                    >
-                      {getInitials(`${selectedCandidate.firstName} ${selectedCandidate.lastName}`)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[13px] font-semibold text-gray-800">
-                        {selectedCandidate.firstName} {selectedCandidate.lastName}
-                      </div>
-                      <div className="text-[11px] text-gray-400 truncate">
-                        {selectedCandidate.jobTitle}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedCandidate(null);
-                        setValue('applicationId', '', { shouldValidate: true });
-                      }}
-                      className="text-gray-400 hover:text-red-500 transition-colors"
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
+                  <SelectedCandidateCard
+                    candidate={selectedCandidate}
+                    selectedApplicationId={watch('applicationId')}
+                    onClear={() => {
+                      setSelectedCandidate(null);
+                      setValue('applicationId', '', { shouldValidate: true });
+                    }}
+                    onPickApplication={(applicationId) =>
+                      setValue('applicationId', applicationId, { shouldValidate: true })
+                    }
+                  />
                 ) : (
                   <div className="relative">
                     <Search
@@ -465,7 +436,7 @@ export default function ScheduleInterviewPanel({
                     <input
                       value={candidateSearch}
                       onChange={(e) => setCandidateSearch(e.target.value)}
-                      placeholder="Search by name or email…"
+                      placeholder="Search candidates in Panel Interview stage…"
                       className="w-full pl-8 pr-3 py-2.5 rounded-[10px] text-[13px] outline-none transition-all"
                       style={{
                         border: `1.5px solid ${errors.applicationId ? '#F87171' : '#E5E7EB'}`,
@@ -474,46 +445,53 @@ export default function ScheduleInterviewPanel({
                       }}
                     />
 
-                    {/* Search results dropdown */}
-                    {candidateSearch.length >= 2 && candidateResults?.data && candidateResults.data.length > 0 && (
-                      <div
-                        className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg max-h-[200px] overflow-y-auto"
-                        style={{ border: '1.5px solid #E5E7EB' }}
-                      >
-                        {candidateResults.data.map((item) => (
-                          <button
-                            key={item.applicationId}
-                            type="button"
-                            onClick={() => handleSelectCandidate(item)}
-                            className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 transition-colors text-left"
-                          >
-                            <div
-                              className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[9px] font-black shrink-0"
-                              style={{
-                                background: `linear-gradient(135deg,${nameToColor(`${item.firstName} ${item.lastName}`).join(',')})`,
-                              }}
+                    {/* Search results dropdown — one row per candidate */}
+                    {candidateSearch.length >= 2 &&
+                      candidateResults &&
+                      candidateResults.length > 0 && (
+                        <div
+                          className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg max-h-[240px] overflow-y-auto"
+                          style={{ border: '1.5px solid #E5E7EB' }}
+                        >
+                          {candidateResults.map((item) => (
+                            <button
+                              key={item.candidateId}
+                              type="button"
+                              onClick={() => handleSelectCandidate(item)}
+                              className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 transition-colors text-left"
                             >
-                              {getInitials(`${item.firstName} ${item.lastName}`)}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="text-[12px] font-semibold text-gray-800">
-                                {item.firstName} {item.lastName}
+                              <div
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[9px] font-black shrink-0"
+                                style={{
+                                  background: `linear-gradient(135deg,${nameToColor(`${item.firstName} ${item.lastName}`).join(',')})`,
+                                }}
+                              >
+                                {getInitials(`${item.firstName} ${item.lastName}`)}
                               </div>
-                              <div className="text-[11px] text-gray-400 truncate">
-                                {item.jobTitle} &middot; {item.email}
+                              <div className="flex-1 min-w-0">
+                                <div className="text-[12px] font-semibold text-gray-800">
+                                  {item.firstName} {item.lastName}
+                                </div>
+                                <div className="text-[11px] text-gray-400 truncate">
+                                  {item.email}
+                                  {item.applications.length > 1
+                                    ? ` · ${item.applications.length} Panel-stage applications`
+                                    : item.applications[0]
+                                      ? ` · ${item.applications[0].jobTitle}`
+                                      : ''}
+                                </div>
                               </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
-                    {candidateSearch.length >= 2 && candidateResults?.data?.length === 0 && (
+                    {candidateSearch.length >= 2 && candidateResults?.length === 0 && (
                       <div
                         className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg px-4 py-3 text-[12px] text-gray-400 text-center"
                         style={{ border: '1.5px solid #E5E7EB' }}
                       >
-                        No candidates found
+                        No candidates in Panel Interview stage
                       </div>
                     )}
                   </div>
@@ -994,6 +972,106 @@ export default function ScheduleInterviewPanel({
 }
 
 // ── Shared sub-components ────────────────────────────────────────────────────
+
+// PE-207: Render the candidate chosen from the picker. When the candidate has
+// exactly one PANEL_INTERVIEW application we auto-bind it and display the job
+// title as a read-only chip; when there are several, we render a job picker so
+// the recruiter explicitly chooses which application this interview is for.
+function SelectedCandidateCard({
+  candidate,
+  selectedApplicationId,
+  onClear,
+  onPickApplication,
+}: {
+  candidate: CandidateForInterviewItem;
+  selectedApplicationId: string;
+  onClear: () => void;
+  onPickApplication: (applicationId: string) => void;
+}) {
+  const fullName = `${candidate.firstName} ${candidate.lastName}`;
+  const initials = getInitials(fullName);
+  const [g1, g2] = nameToColor(fullName);
+  const onlyApp = candidate.applications.length === 1 ? candidate.applications[0] : null;
+
+  return (
+    <div
+      className="rounded-[10px]"
+      style={{ border: '1.5px solid #BFDBFE', background: '#F0F7FF' }}
+    >
+      <div className="flex items-center gap-3 px-3 py-2.5">
+        <div
+          className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-black shrink-0"
+          style={{ background: `linear-gradient(135deg,${g1},${g2})` }}
+        >
+          {initials}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] font-semibold text-gray-800">{fullName}</div>
+          <div className="text-[11px] text-gray-400 truncate">{candidate.email}</div>
+        </div>
+        <button
+          type="button"
+          onClick={onClear}
+          className="text-gray-400 hover:text-red-500 transition-colors"
+          aria-label="Clear candidate"
+        >
+          <X size={14} />
+        </button>
+      </div>
+
+      {onlyApp ? (
+        <div
+          className="mx-3 mb-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+          style={{ background: 'white', color: '#1D4ED8', border: '1px solid #BFDBFE' }}
+        >
+          <Briefcase size={11} />
+          {onlyApp.jobTitle}
+        </div>
+      ) : (
+        <div className="px-3 pb-3">
+          <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wide mb-1.5">
+            Pick which application this interview is for
+          </div>
+          <div className="space-y-1.5">
+            {candidate.applications.map((app) => {
+              const selected = app.applicationId === selectedApplicationId;
+              return (
+                <button
+                  key={app.applicationId}
+                  type="button"
+                  onClick={() => onPickApplication(app.applicationId)}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-[8px] text-left transition-all"
+                  style={{
+                    border: `1.5px solid ${selected ? '#1D4ED8' : '#E5E7EB'}`,
+                    background: selected ? 'white' : '#FAFAFA',
+                  }}
+                >
+                  <Briefcase
+                    size={12}
+                    style={{ color: selected ? '#1D4ED8' : '#9CA3AF' }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div
+                      className="text-[12px] font-semibold truncate"
+                      style={{ color: selected ? '#1D4ED8' : '#374151' }}
+                    >
+                      {app.jobTitle}
+                    </div>
+                    {app.appliedAt && (
+                      <div className="text-[10px] text-gray-400">
+                        Applied {new Date(app.appliedAt).toLocaleDateString('en-GB')}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
