@@ -17,6 +17,8 @@ export interface ApiCandidateDetail {
   phone?: string;
   cvS3Key?: string;
   coverLetterKey?: string;
+  /** PE-191 — free-text cover letter captured on the Add Applicant popup. */
+  coverLetterText?: string | null;
   notes?: string;
   currentTitle: string | null;
   location: string | null;
@@ -24,6 +26,11 @@ export interface ApiCandidateDetail {
   cvParseStatus?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PresignedCvUrl {
+  url: string;
+  expiresAt: string;
 }
 
 export async function fetchCandidates(
@@ -99,6 +106,8 @@ export interface CreateCandidateInput {
   notes?: string;
   title?: string;
   location?: string;
+  /** PE-191 — free-text cover letter, max 5000 chars. */
+  coverLetterText?: string;
   gdprConsentAt: string;
 }
 
@@ -123,4 +132,37 @@ export async function createCandidate(
     body: data,
     tenantId,
   });
+}
+
+// ── PE-191 — CV upload + presigned URL fetch ─────────────────────────────────
+
+/**
+ * Uploads a CV file (PDF / DOC / DOCX, max 10 MB) for a candidate.
+ * Backend enforces the same MIME and size rules — frontend pre-validates so
+ * users get immediate feedback without burning a network round-trip.
+ */
+export async function uploadCandidateCv(
+  tenantId: string,
+  candidateId: string,
+  file: File,
+): Promise<PresignedCvUrl> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  return apiClient<PresignedCvUrl>(`/recruit/candidates/${candidateId}/cv`, {
+    method: 'POST',
+    formData,
+    tenantId,
+  });
+}
+
+/**
+ * Fetches a pre-signed (or SAS-signed) URL for the candidate's current CV.
+ * The URL is opaque and short-lived (1-hour TTL). Always re-fetch — never cache.
+ */
+export async function fetchCandidateCvUrl(
+  tenantId: string,
+  candidateId: string,
+): Promise<PresignedCvUrl> {
+  return apiClient<PresignedCvUrl>(`/recruit/candidates/${candidateId}/cv`, { tenantId });
 }

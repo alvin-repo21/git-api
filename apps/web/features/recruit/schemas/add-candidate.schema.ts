@@ -6,6 +6,28 @@ const nameRegex = /^[A-Za-z\-']+$/;
 // UK phone: +44 followed by 10 digits, or 07 followed by 9 digits (11 digits total)
 const ukPhoneRegex = /^(\+44\d{10}|07\d{9})$/;
 
+// ── PE-191 — CV upload constraints ──────────────────────────────────────────
+// MIME types are matched against `File.type` from the browser. The error
+// messages here are AC-literal — they're rendered verbatim under the field.
+export const ACCEPTED_CV_MIME_TYPES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+] as const;
+
+export const ACCEPTED_CV_EXTENSIONS = '.pdf,.doc,.docx';
+export const MAX_CV_SIZE_BYTES = 10 * 1024 * 1024;
+
+export const cvFileSchema = z
+  .custom<File>((v) => typeof File !== 'undefined' && v instanceof File, {
+    message: 'Only PDF, DOC, DOCX files are allowed',
+  })
+  .refine(
+    (f) => (ACCEPTED_CV_MIME_TYPES as readonly string[]).includes(f.type),
+    'Only PDF, DOC, DOCX files are allowed',
+  )
+  .refine((f) => f.size <= MAX_CV_SIZE_BYTES, 'File size must not exceed 10MB');
+
 export const addCandidateSchema = z.object({
   firstName: z
     .string()
@@ -30,7 +52,14 @@ export const addCandidateSchema = z.object({
     .enum(['DIRECT', 'LINKEDIN', 'REED', 'INDEED', 'REFERRAL', 'CV_LIBRARY', 'AGENCY', 'OTHER'])
     .optional(),
   location: z.string().max(200, 'Location must be 200 characters or fewer').optional().or(z.literal('')),
-  coverLetter: z.string().optional().or(z.literal('')),
+  coverLetter: z
+    .string()
+    .max(5000, 'Cover letter must be 5000 characters or fewer')
+    .optional()
+    .or(z.literal('')),
+  // PE-191 — optional CV file. Refinements enforce MIME + size with the AC-literal
+  // error messages so the field error renders the exact wording from the spec.
+  cv: cvFileSchema.optional(),
   // UK GDPR Article 7 — must be explicitly ticked; pre-ticked boxes are invalid.
   gdprConsent: z.literal(true, {
     errorMap: () => ({
