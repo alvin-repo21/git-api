@@ -1,323 +1,209 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  MapPin,
-  Plus,
-  Pencil,
-  Trash2,
-  X,
-  Building2,
-  CheckCircle2,
-  Ban,
-  RotateCcw,
-  CircleCheck,
-} from 'lucide-react';
+import { useSettingsLocations } from '@/features/recruit/hooks/useSettingsLocations';
+import { useCreateLocation } from '@/features/recruit/hooks/useCreateLocation';
+import { useUpdateLocation } from '@/features/recruit/hooks/useUpdateLocation';
+import { useDeactivateLocation } from '@/features/recruit/hooks/useDeactivateLocation';
+import { useActivateLocation } from '@/features/recruit/hooks/useActivateLocation';
+import { useDeleteLocation } from '@/features/recruit/hooks/useDeleteLocation';
+import type { Location } from '@/features/recruit/api/settings/locations';
+import { MapPin, Plus, Pencil, Trash2, X, CheckCircle2, Ban, RotateCcw } from 'lucide-react';
 import { useUiStore } from '@/features/recruit/stores/uiStore';
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
-
-interface Location {
-  id: string;
-  name: string;
-  address: string;
-  city: string;
-  postcode: string;
-  country: string;
-  is_headquarters: boolean;
-  is_active: boolean;
-}
-
-const DUMMY_LOCATIONS: Location[] = [
-  {
-    id: '1',
-    name: 'London HQ',
-    address: '1 Canada Square',
-    city: 'London',
-    postcode: 'E14 5AB',
-    country: 'United Kingdom',
-    is_headquarters: true,
-    is_active: true,
-  },
-  {
-    id: '2',
-    name: 'Manchester Office',
-    address: '3 Hardman Square',
-    city: 'Manchester',
-    postcode: 'M3 3EB',
-    country: 'United Kingdom',
-    is_headquarters: false,
-    is_active: true,
-  },
-  {
-    id: '3',
-    name: 'Edinburgh Office',
-    address: '5 George Street',
-    city: 'Edinburgh',
-    postcode: 'EH2 2PF',
-    country: 'United Kingdom',
-    is_headquarters: false,
-    is_active: false,
-  },
-];
-
-const COUNTRIES = [
-  'United Kingdom',
-  'United States',
-  'Canada',
-  'Australia',
-  'Germany',
-  'France',
-  'Netherlands',
-  'Ireland',
-  'Singapore',
-  'Other',
-];
-
-const EMPTY_FORM: Omit<Location, 'id'> = {
-  name: '',
-  address: '',
-  city: '',
-  postcode: '',
-  country: 'United Kingdom',
-  is_headquarters: false,
-  is_active: true,
-};
-
-const inputStyle: React.CSSProperties = {
-  height: 40,
-  background: 'white',
-  border: '1.5px solid #E5E7EB',
-  borderRadius: 10,
-  padding: '0 12px',
-  fontSize: 14,
-  fontWeight: 500,
-  outline: 'none',
-  width: '100%',
-  boxSizing: 'border-box',
-  transition: 'border-color 0.15s',
-};
-
-function Checkbox({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  label: string;
-}) {
-  return (
-    <button type="button" onClick={() => onChange(!checked)} className="flex items-center gap-2">
-      <div
-        className="w-5 h-5 rounded flex items-center justify-center transition-all shrink-0"
-        style={{
-          background: checked ? '#6366F1' : 'white',
-          border: `2px solid ${checked ? '#6366F1' : '#D1D5DB'}`,
-        }}
-      >
-        {checked && (
-          <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-            <path
-              d="M1 4L4 7L9 1"
-              stroke="white"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
-      </div>
-      <span className="text-[13px] font-medium text-gray-700">{label}</span>
-    </button>
-  );
-}
-
-function LocationForm({
-  form,
-  onChange,
-  onSubmit,
-  onCancel,
-  saving,
-  submitLabel,
-}: {
-  form: Omit<Location, 'id'>;
-  onChange: (k: keyof Omit<Location, 'id'>, v: string | boolean) => void;
-  onSubmit: () => void;
-  onCancel: () => void;
-  saving: boolean;
-  submitLabel: string;
-}) {
-  return (
-    <div className="space-y-3">
-      <div>
-        <label className="block text-[12px] font-semibold text-gray-600 mb-1">
-          Location Name <span className="text-red-500">*</span>
-        </label>
-        <input
-          style={inputStyle}
-          value={form.name}
-          onChange={(e) => onChange('name', e.target.value)}
-          placeholder="e.g. Edinburgh Office"
-          onFocus={(e) => (e.currentTarget.style.borderColor = '#6366F1')}
-          onBlur={(e) => (e.currentTarget.style.borderColor = '#E5E7EB')}
-        />
-      </div>
-      <div>
-        <label className="block text-[12px] font-semibold text-gray-600 mb-1">Address</label>
-        <input
-          style={inputStyle}
-          value={form.address}
-          onChange={(e) => onChange('address', e.target.value)}
-          placeholder="Street address"
-          onFocus={(e) => (e.currentTarget.style.borderColor = '#6366F1')}
-          onBlur={(e) => (e.currentTarget.style.borderColor = '#E5E7EB')}
-        />
-      </div>
-      <div className="grid grid-cols-3 gap-3">
-        <div>
-          <label className="block text-[12px] font-semibold text-gray-600 mb-1">City</label>
-          <input
-            style={inputStyle}
-            value={form.city}
-            onChange={(e) => onChange('city', e.target.value)}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#6366F1')}
-            onBlur={(e) => (e.currentTarget.style.borderColor = '#E5E7EB')}
-          />
-        </div>
-        <div>
-          <label className="block text-[12px] font-semibold text-gray-600 mb-1">Postcode</label>
-          <input
-            style={inputStyle}
-            value={form.postcode}
-            onChange={(e) => onChange('postcode', e.target.value)}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#6366F1')}
-            onBlur={(e) => (e.currentTarget.style.borderColor = '#E5E7EB')}
-          />
-        </div>
-        <div>
-          <label className="block text-[12px] font-semibold text-gray-600 mb-1">Country</label>
-          <select
-            style={{ ...inputStyle, cursor: 'pointer' }}
-            value={form.country}
-            onChange={(e) => onChange('country', e.target.value)}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#6366F1')}
-            onBlur={(e) => (e.currentTarget.style.borderColor = '#E5E7EB')}
-          >
-            {COUNTRIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <div className="flex items-center gap-6">
-        <Checkbox
-          checked={form.is_headquarters}
-          onChange={(v) => onChange('is_headquarters', v)}
-          label="This is the company headquarters"
-        />
-        <Checkbox
-          checked={form.is_active}
-          onChange={(v) => onChange('is_active', v)}
-          label="Active"
-        />
-      </div>
-      <div className="flex items-center justify-end gap-2 pt-1">
-        <Button
-          variant="outline"
-          onClick={onCancel}
-          className="px-4 py-1.5 rounded-full text-[12px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-all h-8"
-        >
-          Cancel
-        </Button>
-        <Button
-          variant="primary"
-          onClick={onSubmit}
-          disabled={saving || !form.name.trim()}
-          className="px-4 py-1.5 rounded-full text-[12px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 h-8"
-        >
-          {saving ? 'Saving…' : submitLabel}
-        </Button>
-      </div>
-    </div>
-  );
-}
+import { LocationForm, type LocationFormData, EMPTY_FORM } from './LocationForm';
+import {
+  DeleteLocationModal,
+  DeactivateLocationModal,
+  RevertLocationModal,
+} from './LocationModals';
+import Pagination from './Pagination';
 
 export default function SettingsLocations() {
   const addToast = useUiStore((s) => s.addToast);
-  const [locations, setLocations] = useState<Location[]>(DUMMY_LOCATIONS);
-  const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | 'all'>('active');
+
+  const [statusFilter, setStatusFilter] = useState<'active' | 'inactive'>('active');
+  const [page, setPage] = useState(1);
+  const { data: locationsData, isLoading } = useSettingsLocations(statusFilter, page);
+  const locations: Location[] = [...(locationsData?.data ?? [])].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+  const totalPages = Math.max(1, locationsData?.meta.totalPages ?? 1);
+  const total = locationsData?.meta.total ?? 0;
+  const limit = locationsData?.meta.limit ?? 10;
+  const rangeStart = total === 0 ? 0 : (page - 1) * limit + 1;
+  const rangeEnd = Math.min(page * limit, total);
+  const createLocation = useCreateLocation();
+  const updateLocation = useUpdateLocation();
+  const deactivateLocation = useDeactivateLocation();
+  const activateLocation = useActivateLocation();
+  const deleteLocation = useDeleteLocation();
+
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState<Omit<Location, 'id'>>(EMPTY_FORM);
+  const [editingLoc, setEditingLoc] = useState<Location | null>(null);
+  const [editForm, setEditForm] = useState<LocationFormData>(EMPTY_FORM);
   const [toDelete, setToDelete] = useState<Location | null>(null);
   const [toDeactivate, setToDeactivate] = useState<Location | null>(null);
   const [toRevert, setToRevert] = useState<Location | null>(null);
   const [showAdd, setShowAdd] = useState(false);
-  const [addForm, setAddForm] = useState<Omit<Location, 'id'>>(EMPTY_FORM);
+  const [addForm, setAddForm] = useState<LocationFormData>(EMPTY_FORM);
 
   function startEdit(loc: Location) {
     setEditingId(loc.id);
+    setEditingLoc(loc);
     setEditForm({
       name: loc.name,
-      address: loc.address,
-      city: loc.city,
-      postcode: loc.postcode,
-      country: loc.country,
-      is_headquarters: loc.is_headquarters,
-      is_active: loc.is_active,
+      street: loc.street ?? '',
+      city: loc.city ?? '',
+      postalCode: loc.postalCode ?? '',
+      country: loc.country ?? 'United Kingdom',
+      isHeadquarters: false,
+      isActive: loc.isActive,
     });
     setShowAdd(false);
   }
 
-  function handleSave() {
-    if (!editingId) return;
-    setLocations((prev) => {
-      let updated = prev.map((l) => (l.id === editingId ? { ...l, ...editForm } : l));
-      if (editForm.is_headquarters) {
-        updated = updated.map((l) => (l.id !== editingId ? { ...l, is_headquarters: false } : l));
-      }
-      return updated;
-    });
-    addToast({ type: 'success', title: 'Location updated' });
+  function closeEdit() {
     setEditingId(null);
+    setEditingLoc(null);
+  }
+
+  function handleSave() {
+    if (!editingId || !editingLoc) return;
+    const isActiveChanged = editForm.isActive !== editingLoc.isActive;
+
+    updateLocation.mutate(
+      {
+        id: editingId,
+        payload: {
+          name: editForm.name,
+          street: editForm.street || null,
+          city: editForm.city || null,
+          postalCode: editForm.postalCode || null,
+          country: editForm.country || null,
+        },
+      },
+      {
+        onSuccess: () => {
+          if (!isActiveChanged) {
+            addToast({ type: 'success', title: 'Location updated' });
+            closeEdit();
+            return;
+          }
+          const id = editingId;
+          if (editForm.isActive) {
+            activateLocation.mutate(id, {
+              onSuccess: () => {
+                addToast({ type: 'success', title: 'Location updated' });
+                closeEdit();
+                setStatusFilter('active');
+              },
+              onError: () => addToast({ type: 'error', title: 'Failed to update location status' }),
+            });
+          } else {
+            deactivateLocation.mutate(id, {
+              onSuccess: () => {
+                addToast({ type: 'success', title: 'Location updated' });
+                closeEdit();
+                setStatusFilter('inactive');
+              },
+              onError: (err) => {
+                const isInUse = (err as { message?: string }).message?.includes('in use');
+                addToast({
+                  type: 'error',
+                  title: isInUse
+                    ? 'This location is used by active jobs or candidates'
+                    : 'Failed to update location status',
+                });
+              },
+            });
+          }
+        },
+        onError: () => addToast({ type: 'error', title: 'Failed to update location' }),
+      },
+    );
   }
 
   function handleDelete() {
     if (!toDelete) return;
-    setLocations((prev) => prev.filter((l) => l.id !== toDelete.id));
-    addToast({ type: 'success', title: 'Location removed' });
-    setToDelete(null);
+    deleteLocation.mutate(toDelete.id, {
+      onSuccess: () => {
+        addToast({ type: 'success', title: 'Location removed' });
+        setToDelete(null);
+      },
+      onError: () => addToast({ type: 'error', title: 'Failed to delete location' }),
+    });
   }
 
   function confirmSetInactive() {
     if (!toDeactivate) return;
-    setLocations((prev) =>
-      prev.map((l) => (l.id === toDeactivate.id ? { ...l, is_active: false } : l)),
-    );
-    addToast({ type: 'success', title: 'Location set to inactive' });
-    setToDeactivate(null);
+    deactivateLocation.mutate(toDeactivate.id, {
+      onSuccess: () => {
+        addToast({ type: 'success', title: 'Location set to inactive' });
+        setToDeactivate(null);
+        setStatusFilter('inactive');
+      },
+      onError: (err) => {
+        const isInUse = (err as { message?: string }).message?.includes('in use');
+        addToast({
+          type: 'error',
+          title: isInUse
+            ? 'This location is used by active jobs or candidates'
+            : 'Failed to update location',
+        });
+      },
+    });
   }
 
   function confirmRevert() {
     if (!toRevert) return;
-    setLocations((prev) => prev.map((l) => (l.id === toRevert.id ? { ...l, is_active: true } : l)));
-    addToast({ type: 'success', title: 'Location restored to active' });
-    setToRevert(null);
+    activateLocation.mutate(toRevert.id, {
+      onSuccess: () => {
+        addToast({ type: 'success', title: 'Location restored to active' });
+        setToRevert(null);
+        setStatusFilter('active');
+      },
+      onError: () => addToast({ type: 'error', title: 'Failed to update location' }),
+    });
   }
 
   function handleAdd() {
     if (!addForm.name.trim()) return;
-    const newLoc: Location = { id: crypto.randomUUID(), ...addForm };
-    setLocations((prev) => {
-      const base = addForm.is_headquarters
-        ? prev.map((l) => ({ ...l, is_headquarters: false }))
-        : [...prev];
-      return [...base, newLoc];
-    });
-    addToast({ type: 'success', title: 'Location added' });
-    setShowAdd(false);
-    setAddForm(EMPTY_FORM);
+    createLocation.mutate(
+      {
+        name: addForm.name,
+        street: addForm.street || null,
+        city: addForm.city || null,
+        postalCode: addForm.postalCode || null,
+        country: addForm.country || null,
+      },
+      {
+        onSuccess: (created) => {
+          if (!addForm.isActive) {
+            deactivateLocation.mutate(created.id, {
+              onSuccess: () => {
+                addToast({ type: 'success', title: 'Location added' });
+                setShowAdd(false);
+                setAddForm(EMPTY_FORM);
+                setStatusFilter('inactive');
+                setPage(1);
+              },
+              onError: () => {
+                addToast({ type: 'success', title: 'Location added (active)' });
+                setShowAdd(false);
+                setAddForm(EMPTY_FORM);
+              },
+            });
+          } else {
+            addToast({ type: 'success', title: 'Location added' });
+            setShowAdd(false);
+            setAddForm(EMPTY_FORM);
+            setPage(1);
+          }
+        },
+        onError: () => addToast({ type: 'error', title: 'Failed to add location' }),
+      },
+    );
   }
 
   return (
@@ -337,7 +223,10 @@ export default function SettingsLocations() {
         <div className="flex items-center gap-2 shrink-0">
           <Select
             value={statusFilter}
-            onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
+            onValueChange={(v) => {
+              setStatusFilter(v as typeof statusFilter);
+              setPage(1);
+            }}
           >
             <SelectTrigger className="h-9 w-32 text-[13px] rounded-full border border-gray-300">
               <SelectValue />
@@ -362,16 +251,20 @@ export default function SettingsLocations() {
         </div>
       </div>
 
+      {isLoading && (
+        <div className="space-y-2">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="rounded-2xl border border-gray-100 bg-white px-5 py-4 h-topbar animate-shimmer"
+            />
+          ))}
+        </div>
+      )}
+
       <div className="space-y-2">
-        {locations
-          .filter((loc) =>
-            statusFilter === 'all'
-              ? true
-              : statusFilter === 'active'
-                ? loc.is_active
-                : !loc.is_active,
-          )
-          .map((loc) => (
+        {!isLoading &&
+          locations.map((loc) => (
             <div
               key={loc.id}
               className={`rounded-2xl border bg-white overflow-hidden transition-colors duration-150 ${
@@ -385,30 +278,14 @@ export default function SettingsLocations() {
                   <div className="flex items-center gap-4 px-5 py-4">
                     <div
                       className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                      style={{
-                        background: loc.is_headquarters
-                          ? 'linear-gradient(135deg, #EDE9FE, #DDD6FE)'
-                          : 'linear-gradient(135deg, #EFF6FF, #DBEAFE)',
-                      }}
+                      style={{ background: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)' }}
                     >
-                      {loc.is_headquarters ? (
-                        <Building2 size={16} style={{ color: '#7C3AED' }} />
-                      ) : (
-                        <MapPin size={16} style={{ color: '#2563EB' }} />
-                      )}
+                      <MapPin size={16} style={{ color: '#2563EB' }} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-[14px] font-bold text-gray-900">{loc.name}</span>
-                        {loc.is_headquarters && (
-                          <span
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                            style={{ background: '#EDE9FE', color: '#7C3AED' }}
-                          >
-                            HQ
-                          </span>
-                        )}
-                        {!loc.is_active && (
+                        {!loc.isActive && (
                           <span
                             className="text-[10px] font-bold px-2 py-0.5 rounded-full"
                             style={{ background: '#F3F4F6', color: '#6B7280' }}
@@ -418,19 +295,19 @@ export default function SettingsLocations() {
                         )}
                       </div>
                       <p className="text-[12px] text-gray-500 truncate mt-0.5">
-                        {[loc.address, loc.postcode].filter(Boolean).join(', ')}
+                        {[loc.street, loc.postalCode].filter(Boolean).join(', ')}
                       </p>
                       <p className="text-[12px] text-gray-500 truncate mt-0.5">
                         {[loc.city, loc.country].filter(Boolean).join(', ')}
                       </p>
                     </div>
-                    {loc.is_active && (
+                    {loc.isActive && (
                       <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
                     )}
                     <div className="flex items-center gap-1 shrink-0">
                       <Button
                         variant="ghost"
-                        onClick={() => setEditingId(null)}
+                        onClick={closeEdit}
                         className="h-8 rounded-lg flex items-center justify-center text-indigo-500 bg-indigo-50 hover:bg-indigo-100 transition-all px-3 py-1.5 text-[12px] font-semibold"
                       >
                         Close
@@ -442,8 +319,12 @@ export default function SettingsLocations() {
                       form={editForm}
                       onChange={(k, v) => setEditForm((f) => ({ ...f, [k]: v }))}
                       onSubmit={handleSave}
-                      onCancel={() => setEditingId(null)}
-                      saving={false}
+                      onCancel={closeEdit}
+                      saving={
+                        updateLocation.isPending ||
+                        deactivateLocation.isPending ||
+                        activateLocation.isPending
+                      }
                       submitLabel="Save Changes"
                     />
                   </div>
@@ -452,30 +333,14 @@ export default function SettingsLocations() {
                 <div className="flex items-center gap-4 px-5 py-4">
                   <div
                     className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                    style={{
-                      background: loc.is_headquarters
-                        ? 'linear-gradient(135deg, #EDE9FE, #DDD6FE)'
-                        : 'linear-gradient(135deg, #EFF6FF, #DBEAFE)',
-                    }}
+                    style={{ background: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)' }}
                   >
-                    {loc.is_headquarters ? (
-                      <Building2 size={16} style={{ color: '#7C3AED' }} />
-                    ) : (
-                      <MapPin size={16} style={{ color: '#2563EB' }} />
-                    )}
+                    <MapPin size={16} style={{ color: '#2563EB' }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-[14px] font-bold text-gray-900">{loc.name}</span>
-                      {loc.is_headquarters && (
-                        <span
-                          className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                          style={{ background: '#EDE9FE', color: '#7C3AED' }}
-                        >
-                          HQ
-                        </span>
-                      )}
-                      {!loc.is_active && (
+                      {!loc.isActive && (
                         <span
                           className="text-[10px] font-bold px-2 py-0.5 rounded-full"
                           style={{ background: '#F3F4F6', color: '#6B7280' }}
@@ -485,17 +350,15 @@ export default function SettingsLocations() {
                       )}
                     </div>
                     <p className="text-[12px] text-gray-500 truncate mt-0.5">
-                      {[loc.address, loc.postcode].filter(Boolean).join(', ')}
+                      {[loc.street, loc.postalCode].filter(Boolean).join(', ')}
                     </p>
                     <p className="text-[12px] text-gray-500 truncate mt-0.5">
                       {[loc.city, loc.country].filter(Boolean).join(', ')}
                     </p>
                   </div>
-                  {loc.is_active && (
-                    <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
-                  )}
+                  {loc.isActive && <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />}
                   <div className="flex items-center gap-1 shrink-0">
-                    {loc.is_active ? (
+                    {loc.isActive ? (
                       <>
                         <Button
                           variant="ghost"
@@ -568,131 +431,41 @@ export default function SettingsLocations() {
             onChange={(k, v) => setAddForm((f) => ({ ...f, [k]: v }))}
             onSubmit={handleAdd}
             onCancel={() => setShowAdd(false)}
-            saving={false}
+            saving={createLocation.isPending}
             submitLabel="Add Location"
           />
         </div>
       )}
-
-      <p className="text-[12px] font-semibold text-gray-400 mt-3 px-1">
-        {locations.length} location{locations.length === 1 ? '' : 's'}
-      </p>
-
-      {toDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)' }}
-        >
-          <div
-            className="bg-white p-6 text-center w-138"
-            style={{ borderRadius: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
-          >
-            <div className="flex justify-center mb-4">
-              <Trash2 size={70} className="text-red-400" />
-            </div>
-            <h2 className="text-[18px] font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
-              {toDelete.name}
-            </h2>
-            <p className="text-[14px] text-gray-500 mb-5 leading-relaxed">
-              This location will be removed from the dropdown options. Existing job postings will
-              not be affected.
-            </p>
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setToDelete(null)}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-all"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onClick={handleDelete}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90"
-                style={{ background: '#EF4444' }}
-              >
-                Delete
-              </Button>
-            </div>
-          </div>
+      <div className="flex items-center gap-4 py-4">
+        <div className="flex-1 min-w-0">
+          <p className="text-[12px] font-semibold text-gray-400">
+            Showing {rangeStart}–{rangeEnd} of {total} locations
+          </p>
         </div>
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      </div>
+      {toDelete && (
+        <DeleteLocationModal
+          name={toDelete.name}
+          onConfirm={handleDelete}
+          onClose={() => setToDelete(null)}
+        />
       )}
 
       {toDeactivate && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)' }}
-        >
-          <div
-            className="bg-white p-6 text-center w-138"
-            style={{ borderRadius: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
-          >
-            <div className="flex justify-center mb-4">
-              <Ban size={70} className="text-red-400" />
-            </div>
-            <h2 className="text-[18px] font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
-              {toDeactivate.name} to Inactive?
-            </h2>
-            <p className="text-[14px] text-gray-500 mb-5 leading-relaxed">
-              This location will be marked as inactive and hidden from active job posting options.
-              You can restore it at any time.
-            </p>
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setToDeactivate(null)}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-all"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                onClick={confirmSetInactive}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90"
-              >
-                Set Inactive
-              </Button>
-            </div>
-          </div>
-        </div>
+        <DeactivateLocationModal
+          name={toDeactivate.name}
+          onConfirm={confirmSetInactive}
+          onClose={() => setToDeactivate(null)}
+        />
       )}
 
       {toRevert && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)' }}
-        >
-          <div
-            className="bg-white p-6 w-138 text-center"
-            style={{ borderRadius: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
-          >
-            <div className="flex justify-center mb-4">
-              <CircleCheck size={70} className="text-green-400" />
-            </div>
-            <h2 className="text-[18px] font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
-              {toRevert.name} to Active?
-            </h2>
-            <p className="text-[14px] text-gray-500 mb-5 leading-relaxed">
-              This location will be marked as active and available again in job posting options.
-            </p>
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setToRevert(null)}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-all"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                onClick={confirmRevert}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90"
-              >
-                Restore
-              </Button>
-            </div>
-          </div>
-        </div>
+        <RevertLocationModal
+          name={toRevert.name}
+          onConfirm={confirmRevert}
+          onClose={() => setToRevert(null)}
+        />
       )}
     </div>
   );
