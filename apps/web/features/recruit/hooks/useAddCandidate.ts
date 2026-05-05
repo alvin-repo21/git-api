@@ -3,26 +3,37 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useAuthStore } from '../stores/authStore';
-import { createCandidate } from '../api/candidates';
+import { useUiStore } from '../stores/uiStore';
+import { createCandidate, uploadCandidateCv } from '../api/candidates';
 import { createApplication } from '../api/applications';
 import type { AddCandidateFormValues } from '../schemas/add-candidate.schema';
 
 /**
- * Orchestrates the 2-step "manually add a candidate" flow from the global Applicants page:
- *   1. POST /recruit/candidates  → creates the candidate record (with GDPR timestamp)
- *   2. POST /recruit/applications  → links the candidate to the selected job + stage
+ * Orchestrates the multi-step "manually add a candidate" flow from the global
+ * Applicants page (PE-191):
+ *   1. POST /recruit/candidates             → creates the candidate (with GDPR
+ *      timestamp + free-text cover letter)
+ *   2. POST /recruit/candidates/:id/cv      → uploads CV file (only if attached;
+ *      sequential because we need the new candidate id)
+ *   3. POST /recruit/applications           → links the candidate to the
+ *      selected job + stage
  *
- * On success the global applicants query is invalidated so the list refreshes immediately.
+ * Failure handling for step 2: keep the candidate, surface a toast prompting a
+ * retry from the Applicant Detail page, and continue to step 3. The CV is
+ * optional in the AC, so we don't roll back the candidate on upload failure.
+ *
+ * On success the global applicants query is invalidated so the list refreshes.
  */
 export function useAddCandidate() {
   const queryClient = useQueryClient();
   const tenantId = useAuthStore((s) => s.activeTenantId);
+  const addToast = useUiStore((s) => s.addToast);
 
   return useMutation({
     mutationFn: async (values: AddCandidateFormValues) => {
       if (!tenantId) throw new Error('No tenantId — user not authenticated');
 
-      // Step 1 — create candidate
+      // Step 1 — create candidate (cover letter goes here, NOT into application notes)
       const candidate = await createCandidate(tenantId, {
         firstName: values.firstName,
         lastName: values.lastName,
@@ -31,16 +42,35 @@ export function useAddCandidate() {
         ...(values.source ? { source: values.source } : {}),
         ...(values.currentTitle ? { title: values.currentTitle } : {}),
         ...(values.location ? { location: values.location } : {}),
+        ...(values.coverLetter ? { coverLetterText: values.coverLetter } : {}),
         gdprConsentAt: new Date().toISOString(),
       });
 
-      // Step 2 — create application linking candidate → job
+      // Step 2 — upload CV if attached (best-effort — failure is non-fatal)
+      if (values.cv instanceof File) {
+        try {
+          await uploadCandidateCv(tenantId, candidate.id, values.cv);
+        } catch (err) {
+          const description =
+            err instanceof Error
+              ? err.message
+              : typeof err === 'object' && err !== null && 'message' in err
+                ? String((err as { message?: unknown }).message)
+                : 'Open the applicant and retry the upload.';
+          addToast({
+            type: 'error',
+            title: 'CV upload failed',
+            description,
+          });
+        }
+      }
+
+      // Step 3 — create application linking candidate → job
       await createApplication(tenantId, {
         candidateId: candidate.id,
         jobPostingId: values.jobPostingId,
         status: values.stage,
         ...(values.source ? { source: values.source } : {}),
-        ...(values.coverLetter ? { notes: values.coverLetter } : {}),
       });
     },
     onSuccess: () => {

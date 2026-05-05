@@ -70,6 +70,12 @@ export interface ApplicantDetailResponse {
     noticePeriod?: string | null;
     gdprConsentAt?: string | null;
     linkedInUrl?: string | null;
+    /** PE-191 — present when the candidate has a CV uploaded; the FE then fetches a SAS URL. */
+    cvS3Key?: string | null;
+    /** PE-191 — free-text cover letter; rendered below the CV block on the detail page. */
+    coverLetterText?: string | null;
+    /** Reserved for the future file-based cover letter variant. */
+    coverLetterKey?: string | null;
     updatedAt?: string;
     tags?: { name: string }[];
   };

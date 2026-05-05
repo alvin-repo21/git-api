@@ -1,11 +1,26 @@
 'use client';
 
 import { useApplicantDetail } from '../../../../hooks/useApplicantDetail';
+import { useCandidateCvUrl } from '../../../../hooks/useCandidateCvUrl';
 import ApplicationsDetails from './ApplicationsDetails';
 import CVPreviewCard from './CVPreviewCard';
 
+function extensionFromKey(key: string | null | undefined): 'pdf' | 'doc' | 'docx' | null {
+  if (!key) return null;
+  const lower = key.toLowerCase();
+  if (lower.endsWith('.pdf')) return 'pdf';
+  if (lower.endsWith('.docx')) return 'docx';
+  if (lower.endsWith('.doc')) return 'doc';
+  return null;
+}
+
 export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
   const { data, isLoading, isError } = useApplicantDetail(applicantId);
+
+  const candidateId = data?.candidate.id ?? null;
+  const cvKey = data?.candidate.cvS3Key ?? null;
+  const hasCv = !!cvKey;
+  const cvUrlQuery = useCandidateCvUrl(candidateId, hasCv);
 
   if (isLoading) {
     return (
@@ -24,18 +39,7 @@ export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
   }
 
   const { candidate, application } = data;
-
-  const cvApplicant = {
-    first_name: candidate.firstName,
-    last_name: candidate.lastName,
-    current_title: candidate.currentTitle ?? null,
-    email: candidate.email,
-    phone: candidate.phone ?? null,
-    location_city: candidate.location ?? null,
-    location_country: null as string | null,
-    education: candidate.education ?? null,
-    cv_url: null as string | null, // presigned URL not yet wired — show placeholder
-  };
+  const displayName = `${candidate.firstName} ${candidate.lastName}`.trim();
 
   const detailApplicant = {
     first_name: candidate.firstName,
@@ -58,7 +62,14 @@ export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
       <div className="text-[11px] font-black text-gray-400 uppercase tracking-wide mb-3">
         Resume
       </div>
-      <CVPreviewCard applicant={cvApplicant} />
+      <CVPreviewCard
+        candidateId={candidateId}
+        applicantId={applicantId}
+        displayName={displayName}
+        cvUrl={cvUrlQuery.data?.url ?? null}
+        cvExtension={extensionFromKey(cvKey)}
+        coverLetterText={candidate.coverLetterText ?? null}
+      />
       <ApplicationsDetails applicant={detailApplicant} />
     </div>
   );

@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, UserPlus } from 'lucide-react';
+import { X, UserPlus, FileText, Upload } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -14,7 +14,12 @@ import {
 
 import { useJobs } from '../../hooks/useJobs';
 import { useAddCandidate } from '../../hooks/useAddCandidate';
-import { addCandidateSchema, type AddCandidateFormValues } from '../../schemas/add-candidate.schema';
+import {
+  ACCEPTED_CV_EXTENSIONS,
+  ACCEPTED_CV_MIME_TYPES,
+  addCandidateSchema,
+  type AddCandidateFormValues,
+} from '../../schemas/add-candidate.schema';
 
 const STAGE_OPTIONS = [
   { value: 'APPLIED', label: 'Applied' },
@@ -48,11 +53,15 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
     (j) => j.status === 'ACTIVE' || j.status === 'PAUSED',
   );
 
+  const cvInputRef = useRef<HTMLInputElement | null>(null);
+
   const {
     register,
     handleSubmit,
     control,
     reset,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<AddCandidateFormValues>({
     resolver: zodResolver(addCandidateSchema),
@@ -61,6 +70,8 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
       gdprConsent: undefined as unknown as true,
     },
   });
+
+  const selectedCv = watch('cv');
 
   const { mutateAsync, error: mutationError } = useAddCandidate();
 
@@ -262,12 +273,69 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
               />
             </Field>
 
+            {/* CV Upload (PE-191) */}
+            <Field
+              label="CV"
+              error={errors.cv?.message as string | undefined}
+              hint="Accepted formats: PDF, DOC, DOCX. Max size: 10MB"
+            >
+              <input
+                ref={cvInputRef}
+                type="file"
+                accept={`${ACCEPTED_CV_EXTENSIONS},${ACCEPTED_CV_MIME_TYPES.join(',')}`}
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  setValue('cv', file ?? undefined, { shouldValidate: true });
+                }}
+              />
+              {selectedCv instanceof File ? (
+                <div
+                  className="flex items-center justify-between rounded-[8px] px-3"
+                  style={{
+                    height: 34,
+                    background: '#F5F3FF',
+                    border: '1.5px solid #DDD6FE',
+                  }}
+                >
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-slate-700 truncate">
+                    <FileText size={13} className="text-indigo-500 shrink-0" />
+                    <span className="truncate">{selectedCv.name}</span>
+                    <span className="text-slate-400 shrink-0">
+                      ({Math.max(1, Math.round(selectedCv.size / 1024))} KB)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setValue('cv', undefined, { shouldValidate: true });
+                      if (cvInputRef.current) cvInputRef.current.value = '';
+                    }}
+                    className="ml-2 text-slate-400 hover:text-slate-600 shrink-0"
+                    aria-label="Remove CV"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => cvInputRef.current?.click()}
+                  className={`${inputClass(!!errors.cv)} flex items-center gap-2 text-left`}
+                >
+                  <Upload size={13} className="text-slate-400 shrink-0" />
+                  <span className="text-slate-400">Choose a file…</span>
+                </button>
+              )}
+            </Field>
+
             {/* Cover Letter */}
             <Field label="Cover Letter" error={errors.coverLetter?.message}>
               <textarea
                 {...register('coverLetter')}
                 placeholder="Optional cover letter text…"
                 rows={4}
+                maxLength={5000}
                 className={textareaClass(!!errors.coverLetter)}
               />
             </Field>
@@ -338,11 +406,13 @@ function Field({
   label,
   required,
   error,
+  hint,
   children,
 }: {
   label: string;
   required?: boolean;
   error?: string | null | undefined;
+  hint?: string | null | undefined;
   children: React.ReactNode;
 }) {
   return (
@@ -352,6 +422,7 @@ function Field({
         {required && <span className="ml-0.5 text-red-500">*</span>}
       </label>
       {children}
+      {hint && !error && <p className="mt-1 text-[11px] text-slate-400">{hint}</p>}
       {error && <p className="mt-1 text-[11px] text-red-500">{error}</p>}
     </div>
   );
