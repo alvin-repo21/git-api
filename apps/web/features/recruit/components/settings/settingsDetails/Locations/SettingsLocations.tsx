@@ -25,9 +25,7 @@ export default function SettingsLocations() {
   const [statusFilter, setStatusFilter] = useState<'active' | 'inactive'>('active');
   const [page, setPage] = useState(1);
   const { data: locationsData, isLoading } = useSettingsLocations(statusFilter, page);
-  const locations: Location[] = [...(locationsData?.data ?? [])].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
+  const locations: Location[] = locationsData?.data ?? [];
   const totalPages = Math.max(1, locationsData?.meta.totalPages ?? 1);
   const total = locationsData?.meta.total ?? 0;
   const limit = locationsData?.meta.limit ?? 10;
@@ -40,7 +38,6 @@ export default function SettingsLocations() {
   const deleteLocation = useDeleteLocation();
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingLoc, setEditingLoc] = useState<Location | null>(null);
   const [editForm, setEditForm] = useState<LocationFormData>(EMPTY_FORM);
   const [toDelete, setToDelete] = useState<Location | null>(null);
   const [toDeactivate, setToDeactivate] = useState<Location | null>(null);
@@ -50,28 +47,22 @@ export default function SettingsLocations() {
 
   function startEdit(loc: Location) {
     setEditingId(loc.id);
-    setEditingLoc(loc);
     setEditForm({
       name: loc.name,
       street: loc.street ?? '',
       city: loc.city ?? '',
       postalCode: loc.postalCode ?? '',
       country: loc.country ?? 'United Kingdom',
-      isHeadquarters: false,
-      isActive: loc.isActive,
     });
     setShowAdd(false);
   }
 
   function closeEdit() {
     setEditingId(null);
-    setEditingLoc(null);
   }
 
   function handleSave() {
-    if (!editingId || !editingLoc) return;
-    const isActiveChanged = editForm.isActive !== editingLoc.isActive;
-
+    if (!editingId) return;
     updateLocation.mutate(
       {
         id: editingId,
@@ -85,39 +76,8 @@ export default function SettingsLocations() {
       },
       {
         onSuccess: () => {
-          if (!isActiveChanged) {
-            addToast({ type: 'success', title: 'Location updated' });
-            closeEdit();
-            return;
-          }
-          const id = editingId;
-          if (editForm.isActive) {
-            activateLocation.mutate(id, {
-              onSuccess: () => {
-                addToast({ type: 'success', title: 'Location updated' });
-                closeEdit();
-                setStatusFilter('active');
-              },
-              onError: () => addToast({ type: 'error', title: 'Failed to update location status' }),
-            });
-          } else {
-            deactivateLocation.mutate(id, {
-              onSuccess: () => {
-                addToast({ type: 'success', title: 'Location updated' });
-                closeEdit();
-                setStatusFilter('inactive');
-              },
-              onError: (err) => {
-                const isInUse = (err as { message?: string }).message?.includes('in use');
-                addToast({
-                  type: 'error',
-                  title: isInUse
-                    ? 'This location is used by active jobs or candidates'
-                    : 'Failed to update location status',
-                });
-              },
-            });
-          }
+          addToast({ type: 'success', title: 'Location updated' });
+          closeEdit();
         },
         onError: () => addToast({ type: 'error', title: 'Failed to update location' }),
       },
@@ -142,9 +102,10 @@ export default function SettingsLocations() {
         addToast({ type: 'success', title: 'Location set to inactive' });
         setToDeactivate(null);
         setStatusFilter('inactive');
+        setPage(1);
       },
       onError: (err) => {
-        const isInUse = (err as { message?: string }).message?.includes('in use');
+        const isInUse = (err as { statusCode?: number }).statusCode === 409;
         addToast({
           type: 'error',
           title: isInUse
@@ -162,6 +123,7 @@ export default function SettingsLocations() {
         addToast({ type: 'success', title: 'Location restored to active' });
         setToRevert(null);
         setStatusFilter('active');
+        setPage(1);
       },
       onError: () => addToast({ type: 'error', title: 'Failed to update location' }),
     });
@@ -178,28 +140,11 @@ export default function SettingsLocations() {
         country: addForm.country || null,
       },
       {
-        onSuccess: (created) => {
-          if (!addForm.isActive) {
-            deactivateLocation.mutate(created.id, {
-              onSuccess: () => {
-                addToast({ type: 'success', title: 'Location added' });
-                setShowAdd(false);
-                setAddForm(EMPTY_FORM);
-                setStatusFilter('inactive');
-                setPage(1);
-              },
-              onError: () => {
-                addToast({ type: 'success', title: 'Location added (active)' });
-                setShowAdd(false);
-                setAddForm(EMPTY_FORM);
-              },
-            });
-          } else {
-            addToast({ type: 'success', title: 'Location added' });
-            setShowAdd(false);
-            setAddForm(EMPTY_FORM);
-            setPage(1);
-          }
+        onSuccess: () => {
+          addToast({ type: 'success', title: 'Location added' });
+          setShowAdd(false);
+          setAddForm(EMPTY_FORM);
+          setPage(1);
         },
         onError: () => addToast({ type: 'error', title: 'Failed to add location' }),
       },
@@ -320,11 +265,7 @@ export default function SettingsLocations() {
                       onChange={(k, v) => setEditForm((f) => ({ ...f, [k]: v }))}
                       onSubmit={handleSave}
                       onCancel={closeEdit}
-                      saving={
-                        updateLocation.isPending ||
-                        deactivateLocation.isPending ||
-                        activateLocation.isPending
-                      }
+                      saving={updateLocation.isPending}
                       submitLabel="Save Changes"
                     />
                   </div>
@@ -439,7 +380,7 @@ export default function SettingsLocations() {
       <div className="flex items-center gap-4 py-4">
         <div className="flex-1 min-w-0">
           <p className="text-[12px] font-semibold text-gray-400">
-            Showing {rangeStart}–{rangeEnd} of {total} locations
+            Showing {rangeStart}-{rangeEnd} of {total} locations
           </p>
         </div>
         <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />

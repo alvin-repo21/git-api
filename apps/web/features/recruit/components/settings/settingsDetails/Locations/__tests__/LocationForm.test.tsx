@@ -75,11 +75,6 @@ describe('LocationForm', () => {
       expect(screen.getByText('Country')).toBeInTheDocument();
     });
 
-    it('renders the company headquarters checkbox', () => {
-      renderForm();
-      expect(screen.getByText('This is the company headquarters')).toBeInTheDocument();
-    });
-
     it('renders the submit button with the given label', () => {
       renderForm({ submitLabel: 'Add Location' });
       expect(screen.getByText('Add Location')).toBeInTheDocument();

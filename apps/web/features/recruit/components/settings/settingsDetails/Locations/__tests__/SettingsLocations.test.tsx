@@ -176,22 +176,22 @@ describe('SettingsLocations', () => {
   });
 
   describe('results count text', () => {
-    it('shows "Showing 1–1 of 1 results" for a single item on page 1', () => {
+    it('shows "Showing 1-1 of 1 locations" for a single item on page 1', () => {
       mockLocations([ACTIVE_LOC]);
       render(<SettingsLocations />);
-      expect(screen.getByText('Showing 1–1 of 1 results')).toBeInTheDocument();
+      expect(screen.getByText('Showing 1-1 of 1 locations')).toBeInTheDocument();
     });
 
-    it('shows "Showing 0–0 of 0 results" when the list is empty', () => {
+    it('shows "Showing 0-0 of 0 locations" when the list is empty', () => {
       vi.mocked(useSettingsLocations).mockReturnValue({
         data: makePaginated([], { total: 0, totalPages: 0 }),
         isLoading: false,
       } as unknown as ReturnType<typeof useSettingsLocations>);
       render(<SettingsLocations />);
-      expect(screen.getByText('Showing 0–0 of 0 results')).toBeInTheDocument();
+      expect(screen.getByText('Showing 0-0 of 0 locations')).toBeInTheDocument();
     });
 
-    it('shows "Showing 1–10 of 25 results" for page 1 of a multi-page list', () => {
+    it('shows "Showing 1-10 of 25 locations" for page 1 of a multi-page list', () => {
       vi.mocked(useSettingsLocations).mockReturnValue({
         data: {
           data: Array.from({ length: 10 }, (_, i) => ({ ...ACTIVE_LOC, id: `loc-${i}` })),
@@ -200,7 +200,7 @@ describe('SettingsLocations', () => {
         isLoading: false,
       } as unknown as ReturnType<typeof useSettingsLocations>);
       render(<SettingsLocations />);
-      expect(screen.getByText('Showing 1–10 of 25 results')).toBeInTheDocument();
+      expect(screen.getByText('Showing 1-10 of 25 locations')).toBeInTheDocument();
     });
   });
 

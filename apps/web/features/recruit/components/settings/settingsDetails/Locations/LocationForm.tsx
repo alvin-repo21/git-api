@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   Button,
   Input,
@@ -44,8 +45,6 @@ export interface LocationFormData {
   city: string;
   postalCode: string;
   country: string;
-  isHeadquarters: boolean;
-  isActive: boolean;
 }
 
 export const EMPTY_FORM: LocationFormData = {
@@ -54,8 +53,6 @@ export const EMPTY_FORM: LocationFormData = {
   city: '',
   postalCode: '',
   country: 'United Kingdom',
-  isHeadquarters: false,
-  isActive: true,
 };
 
 export function Checkbox({
@@ -102,12 +99,13 @@ export function LocationForm({
   submitLabel,
 }: {
   form: LocationFormData;
-  onChange: (k: keyof LocationFormData, v: string | boolean) => void;
+  onChange: (k: keyof LocationFormData, v: string) => void;
   onSubmit: () => void;
   onCancel: () => void;
   saving: boolean;
   submitLabel: string;
 }) {
+  const [isHeadquarters, setIsHeadquarters] = useState(false);
   return (
     <div className="space-y-3">
       <div>
@@ -171,12 +169,8 @@ export function LocationForm({
           </Select>
         </div>
       </div>
-      <div className="flex items-center gap-5 mb-3 pt-1">
-        <Checkbox
-          checked={form.isHeadquarters}
-          onChange={(v) => onChange('isHeadquarters', v)}
-          label="This is the company headquarters"
-        />
+      <div className="flex items-center gap-6">
+        <Checkbox checked={isHeadquarters} onChange={setIsHeadquarters} label="This is the company headquarters" />
       </div>
       <div className="flex items-center justify-end gap-2 pt-1">
         <Button
