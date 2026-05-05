@@ -39,8 +39,8 @@ importers:
         specifier: ^3.10.0
         version: 3.10.0(react-hook-form@7.72.0(react@19.2.4))
       '@payezy/contracts':
-        specifier: ^0.0.41
-        version: 0.0.41
+        specifier: ^0.0.43
+        version: 0.0.43
       '@payezy/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -668,8 +668,8 @@ packages:
   '@oxc-project/types@0.122.0':
     resolution: {integrity: sha512-oLAl5kBpV4w69UtFZ9xqcmTi+GENWOcPF7FCrczTiBbmC0ibXxCwyvZGbO39rCVEuLGAZM84DH0pUIyyv/YJzA==}
 
-  '@payezy/contracts@0.0.41':
-    resolution: {integrity: sha512-OXS9Anze0K7qNM4LL+7P7igCI4in7QXimelAVG7OyMqNrPtBI9Pv2bLtBm53w3C/HNYGYX8bMLEi1ynU4niNCA==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.41/983c5113ea8b5defabaeb3d1b4eba41ab401840b}
+  '@payezy/contracts@0.0.43':
+    resolution: {integrity: sha512-i0+IwKjglrBwX3/ZyQyolpI9NEljABPDRpIyDmyfwE9pLZih6xZeamjk5/98Jf1MGu7Sq8tXTJR4+2cCkwy6vQ==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.43/9b567d2ff4190582763cbc36e144c4af71f9f339}
 
   '@radix-ui/number@1.1.1':
     resolution: {integrity: sha512-MkKCwxlXTgz6CFoJx3pCwn07GKp36+aZyu/u2Ln2VrA5DcdyCZkASEDBTd8x5whTQQL5CiYf4prXKLcgQdv29g==}
@@ -3363,8 +3363,8 @@ packages:
     resolution: {integrity: sha512-PS08Iboia9mts/2ygV3eLpY5ghnUcfLV/EXTOW1E2qYxJKGGBUtNjN76FYHnMs36RmARn41bC0AZmn+rR0OVpQ==}
     engines: {node: ^10 || ^12 || >=14}
 
-  postcss@8.5.13:
-    resolution: {integrity: sha512-qif0+jGGZoLWdHey3UFHHWP0H7Gbmsk8T5VEqyYFbWqPr1XqvLGBbk/sl8V5exGmcYJklJOhOQq1pV9IcsiFag==}
+  postcss@8.5.14:
+    resolution: {integrity: sha512-SoSL4+OSEtR99LHFZQiJLkT59C5B1amGO1NzTwj7TT1qCUgUO6hxOvzkOYxD+vMrXBM3XJIKzokoERdqQq/Zmg==}
     engines: {node: ^10 || ^12 || >=14}
 
   postcss@8.5.8:
@@ -4540,7 +4540,7 @@ snapshots:
 
   '@oxc-project/types@0.122.0': {}
 
-  '@payezy/contracts@0.0.41':
+  '@payezy/contracts@0.0.43':
     dependencies:
       '@casl/ability': 6.8.0
       zod: 3.25.76
@@ -7345,7 +7345,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.1
 
-  postcss@8.5.13:
+  postcss@8.5.14:
     dependencies:
       nanoid: 3.3.12
       picocolors: 1.1.1
@@ -8104,7 +8104,7 @@ snapshots:
     dependencies:
       lightningcss: 1.32.0
       picomatch: 4.0.4
-      postcss: 8.5.13
+      postcss: 8.5.14
       rolldown: 1.0.0-rc.12(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)
       tinyglobby: 0.2.16
     optionalDependencies:
