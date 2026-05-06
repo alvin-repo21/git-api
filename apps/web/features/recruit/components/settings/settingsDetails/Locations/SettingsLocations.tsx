@@ -207,6 +207,38 @@ export default function SettingsLocations() {
         </div>
       )}
 
+      {showAdd && (
+        <div
+          className="rounded-2xl border p-5 mb-2"
+          style={{ background: '#F8FAFC', borderColor: '#E2E8F0' }}
+        >
+          <div className="flex items-center gap-2 mb-4">
+            <div
+              className="w-6 h-6 rounded-lg flex items-center justify-center"
+              style={{ background: '#E0F2FE' }}
+            >
+              <MapPin size={13} style={{ color: '#0284C7' }} />
+            </div>
+            <span className="text-[13px] font-bold text-gray-700">New Location</span>
+            <Button
+              variant="ghost"
+              onClick={() => setShowAdd(false)}
+              className="ml-auto w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-200 transition-all p-0"
+            >
+              <X size={13} />
+            </Button>
+          </div>
+          <LocationForm
+            form={addForm}
+            onChange={(k, v) => setAddForm((f) => ({ ...f, [k]: v }))}
+            onSubmit={handleAdd}
+            onCancel={() => setShowAdd(false)}
+            saving={createLocation.isPending}
+            submitLabel="Add Location"
+          />
+        </div>
+      )}
+
       <div className="space-y-2">
         {!isLoading &&
           locations.map((loc) => (
@@ -346,37 +378,6 @@ export default function SettingsLocations() {
           ))}
       </div>
 
-      {showAdd && (
-        <div
-          className="rounded-2xl border p-5 mt-2"
-          style={{ background: '#F8FAFC', borderColor: '#E2E8F0' }}
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <div
-              className="w-6 h-6 rounded-lg flex items-center justify-center"
-              style={{ background: '#E0F2FE' }}
-            >
-              <MapPin size={13} style={{ color: '#0284C7' }} />
-            </div>
-            <span className="text-[13px] font-bold text-gray-700">New Location</span>
-            <Button
-              variant="ghost"
-              onClick={() => setShowAdd(false)}
-              className="ml-auto w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-200 transition-all p-0"
-            >
-              <X size={13} />
-            </Button>
-          </div>
-          <LocationForm
-            form={addForm}
-            onChange={(k, v) => setAddForm((f) => ({ ...f, [k]: v }))}
-            onSubmit={handleAdd}
-            onCancel={() => setShowAdd(false)}
-            saving={createLocation.isPending}
-            submitLabel="Add Location"
-          />
-        </div>
-      )}
       <div className="flex items-center gap-4 py-4">
         <div className="flex-1 min-w-0">
           <p className="text-[12px] font-semibold text-gray-400">
