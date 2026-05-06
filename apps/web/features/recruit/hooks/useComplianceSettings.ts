@@ -14,6 +14,7 @@ export function useComplianceSettings() {
       return fetchComplianceSettings(tenantId);
     },
     enabled: !!tenantId,
+    refetchOnWindowFocus: false,
   });
 }
 

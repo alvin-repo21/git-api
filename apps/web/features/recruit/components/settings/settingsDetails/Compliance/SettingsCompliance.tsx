@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Info, Check, FileText } from 'lucide-react';
 import type { ComplianceSettingsResponse, UpdateComplianceSettings } from '@payezy/contracts';
 import {
@@ -42,25 +42,26 @@ const DEFAULTS: Omit<Notice, 'text' | 'enabled'>[] = [
 ];
 
 function apiToNotices(data: ComplianceSettingsResponse): Notice[] {
+  const find = (id: string) => DEFAULTS.find((d) => d.id === id)!;
   return [
-    { ...DEFAULTS[0]!, text: data.equalOppsStatement, enabled: data.includeEqualOpps },
-    { ...DEFAULTS[1]!, text: data.rightToWorkNotice, enabled: data.includeRightToWork },
-    { ...DEFAULTS[2]!, text: data.gdprNotice, enabled: data.includeGdprNotice },
-    { ...DEFAULTS[3]!, text: data.dbsNotice, enabled: data.includeDbsNotice },
+    { ...find('equal_opps'), text: data.equalOppsStatement, enabled: data.includeEqualOpps },
+    { ...find('right_to_work'), text: data.rightToWorkNotice, enabled: data.includeRightToWork },
+    { ...find('gdpr'), text: data.gdprNotice, enabled: data.includeGdprNotice },
+    { ...find('dbs'), text: data.dbsNotice, enabled: data.includeDbsNotice },
   ];
 }
 
 function noticesToApi(notices: Notice[]): UpdateComplianceSettings {
-  const get = (id: string) => notices.find((n) => n.id === id)!;
+  const get = (id: string) => notices.find((n) => n.id === id);
   return {
-    equalOppsStatement: get('equal_opps').text,
-    includeEqualOpps: get('equal_opps').enabled,
-    rightToWorkNotice: get('right_to_work').text,
-    includeRightToWork: get('right_to_work').enabled,
-    gdprNotice: get('gdpr').text,
-    includeGdprNotice: get('gdpr').enabled,
-    dbsNotice: get('dbs').text,
-    includeDbsNotice: get('dbs').enabled,
+    equalOppsStatement: get('equal_opps')?.text ?? '',
+    includeEqualOpps: get('equal_opps')?.enabled ?? false,
+    rightToWorkNotice: get('right_to_work')?.text ?? '',
+    includeRightToWork: get('right_to_work')?.enabled ?? false,
+    gdprNotice: get('gdpr')?.text ?? '',
+    includeGdprNotice: get('gdpr')?.enabled ?? false,
+    dbsNotice: get('dbs')?.text ?? '',
+    includeDbsNotice: get('dbs')?.enabled ?? false,
   };
 }
 
@@ -83,18 +84,19 @@ function Toggle({ enabled, onChange }: { enabled: boolean; onChange: (v: boolean
 }
 
 export default function SettingsCompliance() {
-  const { data, isLoading } = useComplianceSettings();
+  const { data, isLoading, isError, refetch } = useComplianceSettings();
   const { mutate: save, isPending } = useUpdateComplianceSettings();
   const addToast = useUiStore((s) => s.addToast);
 
   const [notices, setNotices] = useState<Notice[]>([]);
 
-  useEffect(() => {
-    if (data) setNotices(apiToNotices(data));
-  }, [data]);
-
+  const savedNotices = useMemo(() => (data ? apiToNotices(data) : []), [data]);
   const isDirty =
-    !!data && notices.length > 0 && JSON.stringify(notices) !== JSON.stringify(apiToNotices(data));
+    notices.length > 0 && JSON.stringify(notices) !== JSON.stringify(savedNotices);
+
+  useEffect(() => {
+    if (data && !isDirty) setNotices(apiToNotices(data));
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function updateText(id: string, text: string) {
     setNotices((prev) => prev.map((n) => (n.id === id ? { ...n, text } : n)));
@@ -112,6 +114,26 @@ export default function SettingsCompliance() {
         addToast({ type: 'error', title: 'Failed to save changes', description: apiErr.message });
       },
     });
+  }
+
+  if (isError) {
+    return (
+      <div
+        className="rounded-2xl p-8 text-center"
+        style={{ border: '1px solid #FEE2E2', background: '#FFF5F5' }}
+      >
+        <p className="text-[13px] text-red-600 font-medium mb-3">
+          Failed to load compliance settings.
+        </p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="text-[12px] text-red-500 underline"
+        >
+          Try again
+        </button>
+      </div>
+    );
   }
 
   if (isLoading) {
