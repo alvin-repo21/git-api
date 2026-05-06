@@ -1,8 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Info, Check, FileText } from 'lucide-react';
-import { Button } from '@payezy/ui';
+import type { ComplianceSettingsResponse, UpdateComplianceSettings } from '@payezy/contracts';
+import {
+  useComplianceSettings,
+  useUpdateComplianceSettings,
+} from '@/features/recruit/hooks/useComplianceSettings';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
+import type { ApiError } from '@/features/recruit/types';
 
 interface Notice {
   id: string;
@@ -35,21 +41,28 @@ const DEFAULTS: Omit<Notice, 'text' | 'enabled'>[] = [
   },
 ];
 
-const DEFAULT_TEXTS: Record<string, string> = {
-  equal_opps:
-    'We are an equal opportunity employer and welcome applications from all qualified candidates regardless of race, gender, disability, religion, sexual orientation, or age.',
-  right_to_work:
-    'Applicants must have the legal right to work in the United Kingdom. Proof of right to work will be required before any offer of employment is made.',
-  gdpr: 'By applying for this role, you consent to the processing of your personal data in accordance with GDPR. Your data will be retained for 12 months and used solely for recruitment purposes.',
-  dbs: 'This role may require a Disclosure and Barring Service (DBS) check. The level of check will be specified in the individual job description.',
-};
+function apiToNotices(data: ComplianceSettingsResponse): Notice[] {
+  return [
+    { ...DEFAULTS[0]!, text: data.equalOppsStatement, enabled: data.includeEqualOpps },
+    { ...DEFAULTS[1]!, text: data.rightToWorkNotice, enabled: data.includeRightToWork },
+    { ...DEFAULTS[2]!, text: data.gdprNotice, enabled: data.includeGdprNotice },
+    { ...DEFAULTS[3]!, text: data.dbsNotice, enabled: data.includeDbsNotice },
+  ];
+}
 
-const DEFAULT_ENABLED: Record<string, boolean> = {
-  equal_opps: true,
-  right_to_work: true,
-  gdpr: true,
-  dbs: false,
-};
+function noticesToApi(notices: Notice[]): UpdateComplianceSettings {
+  const get = (id: string) => notices.find((n) => n.id === id)!;
+  return {
+    equalOppsStatement: get('equal_opps').text,
+    includeEqualOpps: get('equal_opps').enabled,
+    rightToWorkNotice: get('right_to_work').text,
+    includeRightToWork: get('right_to_work').enabled,
+    gdprNotice: get('gdpr').text,
+    includeGdprNotice: get('gdpr').enabled,
+    dbsNotice: get('dbs').text,
+    includeDbsNotice: get('dbs').enabled,
+  };
+}
 
 function Toggle({ enabled, onChange }: { enabled: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -70,27 +83,58 @@ function Toggle({ enabled, onChange }: { enabled: boolean; onChange: (v: boolean
 }
 
 export default function SettingsCompliance() {
-  const [notices, setNotices] = useState<Notice[]>(
-    DEFAULTS.map((d) => ({
-      ...d,
-      text: DEFAULT_TEXTS[d.id] ?? '',
-      enabled: DEFAULT_ENABLED[d.id] ?? false,
-    })),
-  );
-  const [isDirty, setIsDirty] = useState(false);
+  const { data, isLoading } = useComplianceSettings();
+  const { mutate: save, isPending } = useUpdateComplianceSettings();
+  const addToast = useUiStore((s) => s.addToast);
+
+  const [notices, setNotices] = useState<Notice[]>([]);
+
+  useEffect(() => {
+    if (data) setNotices(apiToNotices(data));
+  }, [data]);
+
+  const isDirty =
+    !!data && notices.length > 0 && JSON.stringify(notices) !== JSON.stringify(apiToNotices(data));
 
   function updateText(id: string, text: string) {
     setNotices((prev) => prev.map((n) => (n.id === id ? { ...n, text } : n)));
-    setIsDirty(true);
   }
 
   function updateEnabled(id: string, enabled: boolean) {
     setNotices((prev) => prev.map((n) => (n.id === id ? { ...n, enabled } : n)));
-    setIsDirty(true);
   }
 
   function handleSave() {
-    setIsDirty(false);
+    save(noticesToApi(notices), {
+      onSuccess: () => addToast({ type: 'success', title: 'Compliance settings saved' }),
+      onError: (err) => {
+        const apiErr = err as unknown as ApiError;
+        addToast({ type: 'error', title: 'Failed to save changes', description: apiErr.message });
+      },
+    });
+  }
+
+  if (isLoading) {
+    return (
+      <div className="animate-pulse space-y-5">
+        <div className="flex items-start justify-between">
+          <div className="space-y-2">
+            <div className="h-5 bg-gray-100 rounded w-40" />
+            <div className="h-3.5 bg-gray-100 rounded w-72" />
+          </div>
+          <div className="h-9 w-28 bg-gray-100 rounded-xl" />
+        </div>
+        <div className="rounded-2xl bg-white" style={{ border: '1px solid #E5E7EB' }}>
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="px-6 py-5 space-y-3 border-b border-gray-100 last:border-0">
+              <div className="h-4 bg-gray-100 rounded w-48" />
+              <div className="h-20 bg-gray-100 rounded-lg" />
+              <div className="h-4 bg-gray-100 rounded w-64" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -118,12 +162,12 @@ export default function SettingsCompliance() {
           <button
             type="button"
             onClick={handleSave}
-            disabled={!isDirty}
+            disabled={!isDirty || isPending}
             className="flex items-center gap-1.5 text-[13px] font-semibold text-white rounded-xl px-4 transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ height: 36, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
           >
             <Check size={13} />
-            Save Changes
+            {isPending ? 'Saving…' : 'Save Changes'}
           </button>
         </div>
       </div>
