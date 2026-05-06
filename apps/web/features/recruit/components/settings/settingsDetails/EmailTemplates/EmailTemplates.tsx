@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, ElementType } from 'react';
+import { useRef, useEffect, useState, ElementType } from 'react';
 import {
   Plus,
   Mail,
@@ -18,23 +18,21 @@ import {
 } from 'lucide-react';
 import { Button, Input } from '@payezy/ui';
 import { useUiStore } from '@/features/recruit/stores/uiStore';
+import {
+  useCreateEmailTemplate,
+  useDeactivateEmailTemplate,
+  useEmailTemplatesAdmin,
+  useUpdateEmailTemplate,
+} from '@/features/recruit/hooks/useEmailTemplates';
+import type {
+  EmailTemplate,
+  EmailTemplateType as TemplateType,
+} from '@/features/recruit/api/settings/emailTemplates';
 import TemplateEditorDrawer from './TemplateEditorDrawer';
 import TemplatePreviewModal from './TemplatePreviewModal';
 import SendTestEmailModal from './SendTestEmailModal';
 import type { TemplateForm } from './TemplateEditorDrawer';
 import { relativeTime } from './templateUtils';
-
-type TemplateType = 'INTERVIEW' | 'OFFER' | 'CUSTOM';
-
-interface EmailTemplate {
-  id: string;
-  name: string;
-  type: TemplateType;
-  subject: string;
-  body: string;
-  isDefault: boolean;
-  updatedAt: string;
-}
 
 const TYPE_LABELS: Record<TemplateType, string> = {
   INTERVIEW: 'Interview',
@@ -59,62 +57,6 @@ function countMergeFields(t: Pick<EmailTemplate, 'subject' | 'body'>): number {
   return matches.size;
 }
 
-const DUMMY_TEMPLATES: EmailTemplate[] = [
-  {
-    id: '1',
-    name: 'Application Received',
-    type: 'INTERVIEW',
-    subject: 'We received your application for {{job_title}}',
-    body: 'Dear {{candidate_name}},\n\nThank you for applying for the {{job_title}} position at {{company_name}}. We have received your application and our team will review it shortly.\n\nWe will be in touch within 5-7 business days.\n\nBest regards,\n{{recruiter_name}}',
-    isDefault: true,
-    updatedAt: '2026-02-25T10:00:00Z',
-  },
-  {
-    id: '2',
-    name: 'Interview Invitation',
-    type: 'INTERVIEW',
-    subject: 'Interview Invitation – {{job_title}} at {{company_name}}',
-    body: 'Dear {{candidate_name}},\n\nWe are pleased to invite you to an interview for the {{job_title}} role.\n\nDate: {{interview_date}}\nTime: {{interview_time}}\nLocation: {{interview_location}}\n\nPlease confirm your availability by replying to this email.\n\nBest regards,\n{{recruiter_name}}',
-    isDefault: true,
-    updatedAt: '2026-02-20T09:00:00Z',
-  },
-  {
-    id: '3',
-    name: 'Offer Letter',
-    type: 'OFFER',
-    subject: 'Job Offer – {{job_title}} at {{company_name}}',
-    body: 'Dear {{candidate_name}},\n\nWe are thrilled to offer you the position of {{job_title}} at {{company_name}}.\n\nSalary: {{salary}}\nStart Date: {{start_date}}\n\nPlease review the attached offer letter and sign by {{offer_expiry_date}}.\n\nWe look forward to having you on the team!\n\nBest regards,\n{{recruiter_name}}',
-    isDefault: true,
-    updatedAt: '2026-02-18T14:30:00Z',
-  },
-  {
-    id: '4',
-    name: 'Application Rejected',
-    type: 'OFFER',
-    subject: 'Update on your application for {{job_title}}',
-    body: 'Dear {{candidate_name}},\n\nThank you for taking the time to apply for the {{job_title}} position at {{company_name}}.\n\nAfter careful consideration, we have decided to move forward with other candidates at this time.\n\nWe will keep your profile on file for future opportunities.\n\nBest regards,\n{{recruiter_name}}',
-    isDefault: true,
-    updatedAt: '2026-02-10T11:00:00Z',
-  },
-  {
-    id: '5',
-    name: 'Interview Follow-Up',
-    type: 'INTERVIEW',
-    subject: 'Thank you for your interview – {{job_title}}',
-    body: 'Dear {{candidate_name}},\n\nThank you for taking the time to interview for the {{job_title}} role. It was a pleasure meeting you.\n\nWe will be in touch shortly with an update on next steps.\n\nBest regards,\n{{recruiter_name}}',
-    isDefault: false,
-    updatedAt: '2026-03-01T08:00:00Z',
-  },
-  {
-    id: '6',
-    name: 'Welcome Onboard',
-    type: 'CUSTOM',
-    subject: 'Welcome to {{company_name}}, {{candidate_name}}!',
-    body: "Dear {{candidate_name}},\n\nWelcome to {{company_name}}! We're so excited to have you join us as {{job_title}}.\n\nYour first day is {{start_date}}. Please arrive at {{office_address}} by {{start_time}}.\n\nLooking forward to seeing you soon!\n\nBest regards,\n{{recruiter_name}}",
-    isDefault: false,
-    updatedAt: '2026-03-10T16:00:00Z',
-  },
-];
 
 function MenuItem({
   icon: Icon,
@@ -141,13 +83,13 @@ function MenuItem({
 }
 
 function MoreMenu({
-  isDefault,
+  isProtected,
   onDuplicate,
   onSendTest,
   onDelete,
   onClose,
 }: {
-  isDefault: boolean;
+  isProtected: boolean;
   onDuplicate: () => void;
   onSendTest: () => void;
   onDelete: () => void;
@@ -177,7 +119,7 @@ function MoreMenu({
       <MenuItem icon={Copy} label="Duplicate" onClick={onDuplicate} />
       <MenuItem icon={Send} label="Send Test Email" onClick={onSendTest} />
       <div className="mx-3 my-1 h-px bg-gray-100" />
-      {isDefault ? (
+      {isProtected ? (
         <div className="flex items-center gap-2.5 px-4 py-2.5 cursor-not-allowed">
           <Trash2 size={13} className="text-gray-300" />
           <span className="text-[12px] font-semibold text-gray-300">Delete</span>
@@ -197,7 +139,12 @@ const CATEGORIES: Array<'All' | TemplateType> = ['All', 'INTERVIEW', 'OFFER', 'C
 
 export default function EmailTemplates() {
   const addToast = useUiStore((s) => s.addToast);
-  const [templates, setTemplates] = useState<EmailTemplate[]>(DUMMY_TEMPLATES);
+  const { data, isLoading } = useEmailTemplatesAdmin('active');
+  const templates: EmailTemplate[] = data?.data ?? [];
+  const createTemplate = useCreateEmailTemplate();
+  const updateTemplate = useUpdateEmailTemplate();
+  const deactivateTemplate = useDeactivateEmailTemplate();
+
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState<'All' | TemplateType>('All');
   const [showEditor, setShowEditor] = useState(false);
@@ -236,41 +183,70 @@ export default function EmailTemplates() {
   function handleSave() {
     if (!form.name.trim() || !form.subject.trim()) return;
     if (editingTemplate) {
-      setTemplates((prev) =>
-        prev.map((t) => (t.id === editingTemplate.id ? { ...t, ...form } : t)),
+      updateTemplate.mutate(
+        { id: editingTemplate.id, payload: form },
+        {
+          onSuccess: () => {
+            addToast({ type: 'success', title: 'Template updated' });
+            closeEditor();
+          },
+          onError: (err) => {
+            const conflict = (err as { statusCode?: number }).statusCode === 409;
+            addToast({
+              type: 'error',
+              title: conflict ? 'A template with that name already exists' : 'Failed to save template',
+            });
+          },
+        },
       );
-      addToast({ type: 'success', title: 'Template updated' });
     } else {
-      setTemplates((prev) => [
-        ...prev,
-        { id: crypto.randomUUID(), ...form, isDefault: false, updatedAt: new Date().toISOString() },
-      ]);
-      addToast({ type: 'success', title: 'Template created' });
+      createTemplate.mutate(form, {
+        onSuccess: () => {
+          addToast({ type: 'success', title: 'Template created' });
+          closeEditor();
+        },
+        onError: (err) => {
+          const conflict = (err as { statusCode?: number }).statusCode === 409;
+          addToast({
+            type: 'error',
+            title: conflict ? 'A template with that name already exists' : 'Failed to create template',
+          });
+        },
+      });
     }
-    closeEditor();
   }
 
   function handleDuplicate(t: EmailTemplate) {
-    setTemplates((prev) => [
-      ...prev,
+    createTemplate.mutate(
       {
-        id: crypto.randomUUID(),
         name: `${t.name} (Copy)`,
         type: 'CUSTOM',
         subject: t.subject,
         body: t.body,
-        isDefault: false,
-        updatedAt: new Date().toISOString(),
       },
-    ]);
-    addToast({ type: 'success', title: 'Template duplicated' });
+      {
+        onSuccess: () => addToast({ type: 'success', title: 'Template duplicated' }),
+        onError: () => addToast({ type: 'error', title: 'Failed to duplicate template' }),
+      },
+    );
   }
 
   function handleDelete() {
     if (!toDelete) return;
-    setTemplates((prev) => prev.filter((t) => t.id !== toDelete.id));
-    addToast({ type: 'success', title: 'Template deleted' });
-    setToDelete(null);
+    const id = toDelete.id;
+    deactivateTemplate.mutate(id, {
+      onSuccess: () => {
+        addToast({ type: 'success', title: 'Template removed' });
+        setToDelete(null);
+      },
+      onError: (err) => {
+        const status = (err as { statusCode?: number }).statusCode;
+        addToast({
+          type: 'error',
+          title: status === 409 ? 'Protected templates cannot be removed' : 'Failed to remove template',
+        });
+      },
+    });
   }
 
   function handleSendTest(t: EmailTemplate) {
@@ -349,7 +325,12 @@ export default function EmailTemplates() {
         </div>
 
         {/* Template grid */}
-        {filtered.length === 0 ? (
+        {isLoading ? (
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center">
+            <Mail size={28} className="mx-auto mb-2 text-slate-300 animate-pulse" />
+            <p className="text-[13px] font-medium text-slate-400">Loading templates…</p>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center">
             <Mail size={28} className="mx-auto mb-2 text-slate-300" />
             <p className="text-[13px] font-medium text-slate-500">No templates found</p>
@@ -379,7 +360,7 @@ export default function EmailTemplates() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="text-[14px] font-bold text-gray-900 truncate">{t.name}</p>
-                          {t.isDefault && (
+                          {t.isProtected && (
                             <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 shrink-0">
                               <Zap size={9} /> Default
                             </span>
@@ -411,7 +392,7 @@ export default function EmailTemplates() {
                       </button>
                       {openMenuId === t.id && (
                         <MoreMenu
-                          isDefault={t.isDefault}
+                          isProtected={t.isProtected}
                           onDuplicate={() => {
                             setOpenMenuId(null);
                             handleDuplicate(t);
@@ -529,7 +510,7 @@ export default function EmailTemplates() {
               {toDelete.name}
             </h2>
             <p className="text-[13px] text-gray-500 mb-5 leading-relaxed">
-              This template will be permanently deleted and cannot be recovered.
+              This template will be removed and stop appearing in the compose dropdown. Sent emails are unaffected.
             </p>
             <div className="flex gap-3">
               <Button

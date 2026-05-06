@@ -1,24 +1,37 @@
 'use client';
 import { useState } from 'react';
 import { X, Send } from 'lucide-react';
+import { useSendTestEmailTemplate } from '@/features/recruit/hooks/useEmailTemplates';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
 
 interface SendTestEmailModalProps {
-  template: { name: string };
+  template: { id: string; name: string };
   onClose: () => void;
   onSend: (email: string) => void;
 }
 
 export default function SendTestEmailModal({ template, onClose, onSend }: SendTestEmailModalProps) {
   const [email, setEmail] = useState('');
-  const [sending, setSending] = useState(false);
+  const sendTest = useSendTestEmailTemplate();
+  const sending = sendTest.isPending;
+  const addToast = useUiStore((s) => s.addToast);
 
   function handleSend() {
-    if (!email.trim()) return;
-    setSending(true);
-    setTimeout(() => {
-      setSending(false);
-      onSend(email.trim());
-    }, 800);
+    const trimmed = email.trim();
+    if (!trimmed) return;
+    sendTest.mutate(
+      { id: template.id, toEmail: trimmed },
+      {
+        onSuccess: () => onSend(trimmed),
+        onError: (err) => {
+          const status = (err as { statusCode?: number }).statusCode;
+          addToast({
+            type: 'error',
+            title: status === 400 ? 'Invalid email address' : 'Failed to send test email',
+          });
+        },
+      },
+    );
   }
 
   return (
