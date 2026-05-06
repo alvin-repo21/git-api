@@ -10,6 +10,8 @@ import {
   type LucideIcon,
   Plug,
   BellRing,
+  CalendarClock,
+  LockKeyhole,
 } from 'lucide-react';
 
 interface NavItem {
@@ -24,6 +26,8 @@ const RECRUITING_ITEMS: NavItem[] = [
   { label: 'Locations', icon: MapPin, to: '/recruit/settings/locations' },
   { label: 'Compliance', icon: FileText, to: '/recruit/settings/compliance' },
   { label: 'Email Templates', icon: Mail, to: '/recruit/settings/email-templates' },
+  { label: 'Date & Time', icon: CalendarClock, to: '/recruit/settings/date-time' },
+  { label: 'Change Password', icon: LockKeyhole, to: '/recruit/settings/change-password' },
 ];
 
 const SYSTEM_ITEMS: NavItem[] = [

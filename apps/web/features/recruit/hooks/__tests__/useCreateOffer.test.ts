@@ -62,6 +62,7 @@ const OFFER_RESPONSE: OfferLetterResponse = {
   salary: '45000',
   currency: 'GBP',
   startDate: '2027-09-01',
+  resendCount: 0,
   createdAt: '2026-04-17T00:00:00.000Z',
   updatedAt: '2026-04-17T00:00:00.000Z',
 };
