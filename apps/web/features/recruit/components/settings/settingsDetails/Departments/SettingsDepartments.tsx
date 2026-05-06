@@ -1,147 +1,154 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import {
-  Plus,
-  Building2,
-  Pencil,
-  X,
-  GripVertical,
-  Trash2,
-  Ban,
-  RotateCcw,
-  CircleCheck,
-} from 'lucide-react';
-import {
-  Button,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@payezy/ui';
+import { useState } from 'react';
+import { Plus, Building2, Pencil, Trash2, Ban, RotateCcw, X } from 'lucide-react';
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
 import { useUiStore } from '@/features/recruit/stores/uiStore';
-
-interface Department {
-  id: string;
-  name: string;
-  headName: string;
-  isActive: boolean;
-}
-
-const DUMMY_DEPARTMENTS: Department[] = [
-  { id: '1', name: 'Engineering', headName: 'James Carter', isActive: true },
-  { id: '2', name: 'Human Resources', headName: 'Priya Mehta', isActive: true },
-  { id: '3', name: 'Marketing', headName: 'Sophie Williams', isActive: true },
-  { id: '4', name: 'Finance', headName: 'David Okafor', isActive: true },
-  { id: '5', name: 'Customer Success', headName: '', isActive: false },
-];
-
-const EMPTY_FORM = { name: '', headName: '', isActive: true };
+import { useSettingsDepartments } from '@/features/recruit/hooks/useSettingsDepartments';
+import { useCreateDepartment } from '@/features/recruit/hooks/useCreateDepartment';
+import { useUpdateDepartment } from '@/features/recruit/hooks/useUpdateDepartment';
+import { useDeactivateDepartment } from '@/features/recruit/hooks/useDeactivateDepartment';
+import { useActivateDepartment } from '@/features/recruit/hooks/useActivateDepartment';
+import { useDeleteDepartment } from '@/features/recruit/hooks/useDeleteDepartment';
+import type { Department } from '@/features/recruit/api/settings/departments';
+import { DepartmentForm, EMPTY_FORM, type DepartmentFormData } from './DepartmentForm';
+import {
+  DeleteDepartmentModal,
+  DeactivateDepartmentModal,
+  RevertDepartmentModal,
+} from './DepartmentModals';
+import Pagination from './Pagination';
 
 export default function SettingsDepartments() {
   const addToast = useUiStore((s) => s.addToast);
-  const [departments, setDepartments] = useState<Department[]>(DUMMY_DEPARTMENTS);
+
+  const [statusFilter, setStatusFilter] = useState<'active' | 'inactive'>('active');
+  const [page, setPage] = useState(1);
+
+  const { data: departmentsData, isLoading } = useSettingsDepartments(statusFilter, page);
+  const departments: Department[] = departmentsData?.data ?? [];
+  const totalPages = Math.max(1, departmentsData?.meta.totalPages ?? 1);
+  const total = departmentsData?.meta.total ?? 0;
+  const limit = departmentsData?.meta.limit ?? 10;
+  const rangeStart = total === 0 ? 0 : (page - 1) * limit + 1;
+  const rangeEnd = Math.min(page * limit, total);
+
+  const createDepartment = useCreateDepartment();
+  const updateDepartment = useUpdateDepartment();
+  const deactivateDepartment = useDeactivateDepartment();
+  const activateDepartment = useActivateDepartment();
+  const deleteDepartment = useDeleteDepartment();
+
   const [showAdd, setShowAdd] = useState(false);
-  const [addForm, setAddForm] = useState(EMPTY_FORM);
+  const [addForm, setAddForm] = useState<DepartmentFormData>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState(EMPTY_FORM);
+  const [editForm, setEditForm] = useState<DepartmentFormData>(EMPTY_FORM);
   const [toDelete, setToDelete] = useState<Department | null>(null);
   const [toDeactivate, setToDeactivate] = useState<Department | null>(null);
   const [toRevert, setToRevert] = useState<Department | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | 'all'>('active');
-  const [dragOverId, setDragOverId] = useState<string | null>(null);
-  const dragId = useRef<string | null>(null);
-
-  function handleDragStart(e: React.DragEvent, id: string) {
-    dragId.current = id;
-    e.dataTransfer.effectAllowed = 'move';
-    (e.currentTarget as HTMLElement).style.opacity = '0.45';
-  }
-
-  function handleDragEnd(e: React.DragEvent) {
-    dragId.current = null;
-    setDragOverId(null);
-    (e.currentTarget as HTMLElement).style.opacity = '1';
-  }
-
-  function handleDragOver(e: React.DragEvent, id: string) {
-    e.preventDefault();
-    if (dragId.current && dragId.current !== id) setDragOverId(id);
-  }
-
-  function handleDrop(e: React.DragEvent, targetId: string) {
-    e.preventDefault();
-    setDragOverId(null);
-    const fromId = dragId.current;
-    dragId.current = null;
-    if (!fromId || fromId === targetId) return;
-    setDepartments((prev) => {
-      const from = prev.findIndex((d) => d.id === fromId);
-      const to = prev.findIndex((d) => d.id === targetId);
-      if (from === -1 || to === -1) return prev;
-      const next = [...prev];
-      const moved = next.splice(from, 1)[0];
-      if (!moved) return prev;
-      next.splice(to, 0, moved);
-      return next;
-    });
-    addToast({ type: 'success', title: 'Order updated' });
-  }
 
   function startEdit(dept: Department) {
     setEditingId(dept.id);
-    setEditForm({ name: dept.name, headName: dept.headName, isActive: dept.isActive });
+    setEditForm({ name: dept.name, headName: dept.headName ?? '', isActive: dept.isActive });
     setShowAdd(false);
+  }
+
+  function closeEdit() {
+    setEditingId(null);
   }
 
   function handleSave() {
     if (!editingId) return;
-    setDepartments((prev) => prev.map((d) => (d.id === editingId ? { ...d, ...editForm } : d)));
-    addToast({ type: 'success', title: 'Department updated' });
-    setEditingId(null);
+    const trimmed = editForm.name.trim();
+    if (!trimmed) return;
+    updateDepartment.mutate(
+      { id: editingId, payload: { name: trimmed, headName: editForm.headName || null } },
+      {
+        onSuccess: () => {
+          addToast({ type: 'success', title: 'Department updated' });
+          closeEdit();
+        },
+        onError: (err) => {
+          const isDupe = (err as { statusCode?: number }).statusCode === 409;
+          addToast({
+            type: 'error',
+            title: isDupe
+              ? 'A department with this name already exists'
+              : 'Failed to update department',
+          });
+        },
+      },
+    );
   }
 
   function handleAdd() {
-    if (!addForm.name.trim()) return;
-    setDepartments((prev) => [
-      ...prev,
+    const trimmed = addForm.name.trim();
+    if (!trimmed) return;
+    createDepartment.mutate(
+      { name: trimmed, headName: addForm.headName || null },
       {
-        id: crypto.randomUUID(),
-        name: addForm.name.trim(),
-        headName: addForm.headName,
-        isActive: true,
+        onSuccess: () => {
+          addToast({ type: 'success', title: 'Department added' });
+          setShowAdd(false);
+          setAddForm(EMPTY_FORM);
+          setPage(1);
+        },
+        onError: (err) => {
+          const isDupe = (err as { statusCode?: number }).statusCode === 409;
+          addToast({
+            type: 'error',
+            title: isDupe
+              ? 'A department with this name already exists'
+              : 'Failed to add department',
+          });
+        },
       },
-    ]);
-    addToast({ type: 'success', title: 'Department added' });
-    setShowAdd(false);
-    setAddForm(EMPTY_FORM);
+    );
   }
 
   function handleDelete() {
     if (!toDelete) return;
-    setDepartments((prev) => prev.filter((d) => d.id !== toDelete.id));
-    addToast({ type: 'success', title: 'Department removed' });
-    setToDelete(null);
+    deleteDepartment.mutate(toDelete.id, {
+      onSuccess: () => {
+        addToast({ type: 'success', title: 'Department removed' });
+        setToDelete(null);
+      },
+      onError: () => addToast({ type: 'error', title: 'Failed to delete department' }),
+    });
   }
 
   function confirmSetInactive() {
     if (!toDeactivate) return;
-    setDepartments((prev) =>
-      prev.map((d) => (d.id === toDeactivate.id ? { ...d, isActive: false } : d)),
-    );
-    addToast({ type: 'success', title: 'Department set to inactive' });
-    setToDeactivate(null);
+    deactivateDepartment.mutate(toDeactivate.id, {
+      onSuccess: () => {
+        addToast({ type: 'success', title: 'Department set to inactive' });
+        setToDeactivate(null);
+        setStatusFilter('inactive');
+        setPage(1);
+      },
+      onError: (err) => {
+        const isInUse = (err as { statusCode?: number }).statusCode === 409;
+        addToast({
+          type: 'error',
+          title: isInUse
+            ? 'This department is used by active jobs or candidates'
+            : 'Failed to update department',
+        });
+      },
+    });
   }
 
   function confirmRevert() {
     if (!toRevert) return;
-    setDepartments((prev) =>
-      prev.map((d) => (d.id === toRevert.id ? { ...d, isActive: true } : d)),
-    );
-    addToast({ type: 'success', title: 'Department restored to active' });
-    setToRevert(null);
+    activateDepartment.mutate(toRevert.id, {
+      onSuccess: () => {
+        addToast({ type: 'success', title: 'Department restored to active' });
+        setToRevert(null);
+        setStatusFilter('active');
+        setPage(1);
+      },
+      onError: () => addToast({ type: 'error', title: 'Failed to update department' }),
+    });
   }
 
   return (
@@ -154,14 +161,18 @@ export default function SettingsDepartments() {
           <div>
             <h2 className="text-[20px] font-semibold text-slate-800">Departments</h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
-              Manage your company departments. Used in job posting forms and filter dropdowns.
+              Manage your company departments. These appear in job posting forms and filter
+              dropdowns.
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Select
             value={statusFilter}
-            onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
+            onValueChange={(v) => {
+              setStatusFilter(v as typeof statusFilter);
+              setPage(1);
+            }}
           >
             <SelectTrigger className="h-9 w-32 text-[13px] rounded-full border border-gray-300">
               <SelectValue />
@@ -186,35 +197,73 @@ export default function SettingsDepartments() {
         </div>
       </div>
 
+      {isLoading && (
+        <div className="space-y-2">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="rounded-2xl border border-gray-100 bg-white px-5 py-4 h-topbar animate-shimmer"
+            />
+          ))}
+        </div>
+      )}
+
+      {showAdd && (
+        <div
+          className="rounded-xl border p-4 mb-2.5"
+          style={{
+            background: '#F8FAFC',
+            borderColor: '#E2E8F0',
+            animation: 'pipelineSlideIn 0.3s ease both',
+          }}
+        >
+          <div className="flex items-center gap-2 mb-3">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: '#EEF2FF' }}
+            >
+              <Building2 size={16} style={{ color: '#4F46E5' }} />
+            </div>
+            <span className="text-[14px] font-bold text-gray-900">New Department</span>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setShowAdd(false);
+                setAddForm(EMPTY_FORM);
+              }}
+              className="ml-auto w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-200 transition-all p-0"
+            >
+              <X size={13} />
+            </Button>
+          </div>
+          <DepartmentForm
+            form={addForm}
+            onChange={(updates) => setAddForm((f) => ({ ...f, ...updates }))}
+            onSubmit={handleAdd}
+            onCancel={() => {
+              setShowAdd(false);
+              setAddForm(EMPTY_FORM);
+            }}
+            saving={createDepartment.isPending}
+            submitLabel="Add Department"
+          />
+        </div>
+      )}
+
       <div className="space-y-2">
-        {departments
-          .filter((dept) =>
-            statusFilter === 'all'
-              ? true
-              : statusFilter === 'active'
-                ? dept.isActive
-                : !dept.isActive,
-          )
-          .map((dept) => (
+        {!isLoading &&
+          departments.map((dept) => (
             <div
               key={dept.id}
-              draggable={editingId !== dept.id}
-              onDragStart={(e) => handleDragStart(e, dept.id)}
-              onDragEnd={handleDragEnd}
-              onDragOver={(e) => handleDragOver(e, dept.id)}
-              onDrop={(e) => handleDrop(e, dept.id)}
               className={`rounded-2xl border bg-white overflow-hidden transition-colors duration-150 ${
                 editingId === dept.id
                   ? 'border-indigo-500'
-                  : dragOverId === dept.id
-                    ? 'border-indigo-400 border-dashed bg-indigo-50/40'
-                    : 'border-gray-200 hover:border-indigo-300'
+                  : 'border-gray-200 hover:border-indigo-300'
               }`}
             >
               {editingId === dept.id ? (
-                <div className="">
+                <>
                   <div className="flex items-center gap-4 px-5 py-4">
-                    <GripVertical size={14} className="text-gray-300 shrink-0 cursor-grab" />
                     <div
                       className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                       style={{ background: 'linear-gradient(135deg, #EEF2FF, #E0E7FF)' }}
@@ -222,12 +271,7 @@ export default function SettingsDepartments() {
                       <Building2 size={16} style={{ color: '#4F46E5' }} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[14px] font-bold text-gray-900">{dept.name}</span>
-                      </div>
-                      {dept.headName && (
-                        <p className="text-[12px] text-gray-500 mt-0.5">Head: {dept.headName}</p>
-                      )}
+                      <span className="text-[14px] font-bold text-gray-900">{dept.name}</span>
                     </div>
                     {dept.isActive ? (
                       <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-green-50 text-green-800">
@@ -241,87 +285,27 @@ export default function SettingsDepartments() {
                     <div className="flex items-center gap-1 shrink-0">
                       <Button
                         variant="ghost"
-                        onClick={() => setEditingId(null)}
-                        className="h-8 rounded-lg flex items-center justify-center hover:bg-indigo-100 hover:text-indigo-600 transition-all text-[12px] font-semibold px-3 py-1.5 text-indigo-500 bg-indigo-50"
+                        onClick={closeEdit}
+                        className="h-8 rounded-lg flex items-center justify-center gap-1.5 hover:bg-indigo-100 hover:text-indigo-600 transition-all text-[12px] font-semibold px-3 py-1.5 text-indigo-500 bg-indigo-50"
                       >
                         Close
                       </Button>
                     </div>
                   </div>
                   <div className="px-4 pb-4 pt-1">
-                    <div className="grid grid-cols-2 gap-3 mb-4">
-                      <div>
-                        <label className="block text-[12px] font-semibold text-gray-600 mb-1">
-                          Department Name <span className="text-red-500">*</span>
-                        </label>
-                        <Input
-                          value={editForm.name}
-                          onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
-                          placeholder="e.g. Engineering"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[12px] font-semibold text-gray-600 mb-1">
-                          Department Head
-                        </label>
-                        <Input
-                          value={editForm.headName}
-                          onChange={(e) => setEditForm((f) => ({ ...f, headName: e.target.value }))}
-                          placeholder="Optional"
-                        />
-                      </div>
-                    </div>
-                    <div className="mb-3">
-                      <button
-                        type="button"
-                        onClick={() => setEditForm((f) => ({ ...f, isActive: !f.isActive }))}
-                        className="flex items-center gap-2 cursor-pointer"
-                      >
-                        <div
-                          className="w-5 h-5 rounded flex items-center justify-center transition-all shrink-0"
-                          style={{
-                            background: editForm.isActive ? '#6366F1' : 'white',
-                            border: `2px solid ${editForm.isActive ? '#6366F1' : '#D1D5DB'}`,
-                          }}
-                        >
-                          {editForm.isActive && (
-                            <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                              <path
-                                d="M1 4L4 7L9 1"
-                                stroke="white"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          )}
-                        </div>
-                        <span className="text-[13px] font-medium text-gray-700">Active</span>
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        onClick={() => setEditingId(null)}
-                        className="px-4 py-1.5 rounded-full text-[12px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-all h-8"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        variant="primary"
-                        onClick={handleSave}
-                        disabled={!editForm.name.trim()}
-                        className="px-4 py-1.5 rounded-full text-[12px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 h-8"
-                        style={{ background: 'linear-gradient(135deg, #4F46E5, #6366F1)' }}
-                      >
-                        Save Changes
-                      </Button>
-                    </div>
+                    <DepartmentForm
+                      form={editForm}
+                      onChange={(updates) => setEditForm((f) => ({ ...f, ...updates }))}
+                      onSubmit={handleSave}
+                      onCancel={closeEdit}
+                      saving={updateDepartment.isPending}
+                      submitLabel="Update"
+                      showActiveToggle
+                    />
                   </div>
-                </div>
+                </>
               ) : (
                 <div className="flex items-center gap-4 px-5 py-4">
-                  <GripVertical size={14} className="text-gray-300 shrink-0 cursor-grab" />
                   <div
                     className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                     style={{ background: 'linear-gradient(135deg, #EEF2FF, #E0E7FF)' }}
@@ -329,12 +313,7 @@ export default function SettingsDepartments() {
                     <Building2 size={16} style={{ color: '#4F46E5' }} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[14px] font-bold text-gray-900">{dept.name}</span>
-                    </div>
-                    {dept.headName && (
-                      <p className="text-[12px] text-gray-500 mt-0.5">Head: {dept.headName}</p>
-                    )}
+                    <span className="text-[14px] font-bold text-gray-900">{dept.name}</span>
                   </div>
                   {dept.isActive ? (
                     <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-green-50 text-green-800">
@@ -351,10 +330,10 @@ export default function SettingsDepartments() {
                         <Button
                           variant="ghost"
                           onClick={() => startEdit(dept)}
-                          className="h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 transition-all text-[12px] font-semibold text-gray-400 px-3 py-1.5"
+                          className="h-8 rounded-lg flex items-center justify-center gap-1.5 hover:bg-gray-100 transition-all text-[12px] font-semibold text-gray-400 px-3 py-1.5"
                           title="Edit"
                         >
-                          <Pencil size={12} className="text-gray-400" /> Edit
+                          <Pencil size={12} /> Edit
                         </Button>
                         <Button
                           variant="ghost"
@@ -393,200 +372,35 @@ export default function SettingsDepartments() {
           ))}
       </div>
 
-      {showAdd && (
-        <div
-          className="rounded-xl border p-4 mt-2.5"
-          style={{
-            background: '#F8FAFC',
-            borderColor: '#E2E8F0',
-            animation: 'pipelineSlideIn 0.3s ease both',
-          }}
-        >
-          <div className="flex items-center gap-2 mb-3">
-            <div
-              className="w-6 h-6 rounded-lg flex items-center justify-center"
-              style={{ background: '#EEF2FF' }}
-            >
-              <Building2 size={13} style={{ color: '#4F46E5' }} />
-            </div>
-            <span className="text-[13px] font-bold text-gray-700">New Department</span>
-            <Button
-              variant="ghost"
-              onClick={() => setShowAdd(false)}
-              className="ml-auto w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-200 transition-all p-0"
-            >
-              <X size={13} />
-            </Button>
-          </div>
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <div>
-              <label className="block text-[12px] font-semibold text-gray-600 mb-1">
-                Department Name <span className="text-red-500">*</span>
-              </label>
-              <Input
-                value={addForm.name}
-                onChange={(e) => setAddForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="e.g. Customer Success"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-semibold text-gray-600 mb-1">
-                Department Head
-              </label>
-              <Input
-                value={addForm.headName}
-                onChange={(e) => setAddForm((f) => ({ ...f, headName: e.target.value }))}
-                placeholder="Optional"
-              />
-            </div>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setShowAdd(false)}
-              className="px-4 py-1.5 rounded-full text-[12px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition-all h-8"
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              onClick={handleAdd}
-              disabled={!addForm.name.trim()}
-              className="px-4 py-1.5 rounded-full text-[12px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 h-8"
-            >
-              Add Department
-            </Button>
-          </div>
+      <div className="flex items-center gap-4 py-4">
+        <div className="flex-1 min-w-0">
+          <p className="text-[12px] font-semibold text-gray-400">
+            Showing {rangeStart}-{rangeEnd} of {total} departments
+          </p>
         </div>
-      )}
-
-      <p className="text-[12px] font-semibold text-gray-400 mt-3 px-1">
-        {departments.length} department{departments.length === 1 ? '' : 's'}
-      </p>
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      </div>
 
       {toDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)' }}
-          onClick={() => setToDelete(null)}
-        >
-          <div
-            className="bg-white p-6 text-center w-138 max-w-full"
-            style={{ borderRadius: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center mb-4">
-              <Trash2 size={70} className="text-red-400" />
-            </div>
-            <h2 className="text-[18px] font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
-              {toDelete.name}
-            </h2>
-            <p className="text-[14px] text-gray-500 mb-5 leading-relaxed">
-              This department will be removed from the dropdown options. Existing job postings
-              assigned to this department will not be affected.
-            </p>
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setToDelete(null)}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onClick={handleDelete}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold text-white hover:opacity-90"
-                style={{ background: '#EF4444' }}
-              >
-                Delete
-              </Button>
-            </div>
-          </div>
-        </div>
+        <DeleteDepartmentModal
+          name={toDelete.name}
+          onConfirm={handleDelete}
+          onClose={() => setToDelete(null)}
+        />
       )}
-
       {toDeactivate && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)' }}
-          onClick={() => setToDeactivate(null)}
-        >
-          <div
-            className="bg-white p-6 text-center w-138 max-w-full"
-            style={{ borderRadius: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center mb-4">
-              <Ban size={70} className="text-amber-400" />
-            </div>
-            <h2 className="text-[18px] font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
-              {toDeactivate.name}
-            </h2>
-            <p className="text-[14px] text-gray-500 mb-5 leading-relaxed">
-              This department will be marked as inactive and hidden from job posting options. You
-              can restore it at any time.
-            </p>
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setToDeactivate(null)}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={confirmSetInactive}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold text-white hover:opacity-90"
-                style={{ background: '#F59E0B' }}
-              >
-                Set Inactive
-              </Button>
-            </div>
-          </div>
-        </div>
+        <DeactivateDepartmentModal
+          name={toDeactivate.name}
+          onConfirm={confirmSetInactive}
+          onClose={() => setToDeactivate(null)}
+        />
       )}
-
       {toRevert && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)' }}
-          onClick={() => setToRevert(null)}
-        >
-          <div
-            className="bg-white p-6 text-center w-138 max-w-full"
-            style={{ borderRadius: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center mb-4">
-              <CircleCheck size={70} className="text-emerald-500" />
-            </div>
-            <h2 className="text-[18px] font-bold text-gray-900 mb-2" style={{ fontSize: 17 }}>
-              {toRevert.name}
-            </h2>
-            <p className="text-[14px] text-gray-500 mb-5 leading-relaxed">
-              This department will be marked as active and available again in job posting options.
-            </p>
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setToRevert(null)}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold"
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={confirmRevert}
-                className="flex-1 py-2.5 rounded-full text-[13px] font-bold text-white hover:opacity-90"
-                style={{ background: '#10B981' }}
-              >
-                Restore
-              </Button>
-            </div>
-          </div>
-        </div>
+        <RevertDepartmentModal
+          name={toRevert.name}
+          onConfirm={confirmRevert}
+          onClose={() => setToRevert(null)}
+        />
       )}
     </div>
   );
