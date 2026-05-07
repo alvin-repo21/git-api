@@ -65,6 +65,7 @@ const OFFER_RESPONSE: OfferLetterResponse = {
   resendCount: 0,
   createdAt: '2026-04-17T00:00:00.000Z',
   updatedAt: '2026-04-17T00:00:00.000Z',
+  resendCount: 0,
 };
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
