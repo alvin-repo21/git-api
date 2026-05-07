@@ -2,6 +2,9 @@
 import { CheckCircle, Pencil, EyeIcon, EyeOffIcon, XCircle, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Input, Label } from '@payezy/ui';
+import { useAuthStore } from '@/features/recruit/stores/authStore';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
+import { changePassword } from '@/lib/auth/auth-api';
 
 type FieldKey = 'current' | 'new' | 'confirm';
 type FieldMap = Record<FieldKey, string>;
@@ -32,7 +35,7 @@ const passwordRules: { id: string; label: string; test: (p: string) => boolean }
   { id: 'upper', label: 'At least one uppercase (A-Z)', test: (p) => /[A-Z]/.test(p) },
   { id: 'lower', label: 'At least one lowercase (a-z)', test: (p) => /[a-z]/.test(p) },
   { id: 'number', label: 'At least one number (0-9)', test: (p) => /[0-9]/.test(p) },
-  { id: 'special', label: 'At least one special character', test: (p) => /[^A-Za-z0-9]/.test(p) },
+  { id: 'special', label: 'At least one special character', test: (p) => /[@#$!%^&*()\-_=+[\]{};:'",.<>?/\\|`~]/.test(p) },
 ];
 
 const EMPTY_VALUES: FieldMap = { current: '', new: '', confirm: '' };
@@ -40,8 +43,12 @@ const EMPTY_ERRORS: FieldMap = { current: '', new: '', confirm: '' };
 const EMPTY_SHOW: ShowMap = { current: false, new: false, confirm: false };
 
 export default function SettingsChangePassword() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const addToast = useUiStore((s) => s.addToast);
+
   const [editMode, setEditMode] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [values, setValues] = useState<FieldMap>(EMPTY_VALUES);
   const [errors, setErrors] = useState<FieldMap>(EMPTY_ERRORS);
   const [show, setShow] = useState<ShowMap>(EMPTY_SHOW);
@@ -63,7 +70,7 @@ export default function SettingsChangePassword() {
     setShow(EMPTY_SHOW);
   }
 
-  function handleUpdate() {
+  async function handleUpdate() {
     const next: FieldMap = { current: '', new: '', confirm: '' };
     let valid = true;
     if (!values.current) {
@@ -83,10 +90,33 @@ export default function SettingsChangePassword() {
     }
     setErrors(next);
     if (!valid) return;
-    setSuccess(true);
-    setEditMode(false);
-    setValues(EMPTY_VALUES);
-    setShow(EMPTY_SHOW);
+
+    if (!accessToken) {
+      addToast({ type: 'error', title: 'Session expired. Please log in again.' });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await changePassword(accessToken, values.current, values.new);
+      setSuccess(true);
+      setEditMode(false);
+      setValues(EMPTY_VALUES);
+      setShow(EMPTY_SHOW);
+    } catch (err) {
+      const e = err as { error?: { code?: string; message?: string }; success?: boolean };
+      const code = e?.error?.code ?? '';
+      const msg = e?.error?.message ?? '';
+      if (code === 'INCORRECT_CURRENT_PASSWORD' || msg === 'Current password is incorrect') {
+        setErrors((prev) => ({ ...prev, current: 'Current password is incorrect' }));
+      } else if (code === 'NEW_PASSWORD_SAME_AS_CURRENT' || msg === 'New password cannot be the same as the current password') {
+        setErrors((prev) => ({ ...prev, new: 'New password must be different from the current password' }));
+      } else {
+        addToast({ type: 'error', title: 'Failed to update password. Please try again.' });
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -125,9 +155,10 @@ export default function SettingsChangePassword() {
             <Button
               variant="primary"
               onClick={handleUpdate}
-              className="flex items-center gap-2 px-4 rounded-full text-[12px] font-bold h-9"
+              disabled={submitting}
+              className="flex items-center gap-2 px-4 rounded-full text-[12px] font-bold h-9 disabled:opacity-60"
             >
-              Update Password
+              {submitting ? 'Updating…' : 'Update Password'}
             </Button>
           </div>
         )}
