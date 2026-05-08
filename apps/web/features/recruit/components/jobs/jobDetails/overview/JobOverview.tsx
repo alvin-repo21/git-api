@@ -1,7 +1,7 @@
 'use client';
 
-import { format } from 'date-fns';
 import { useJob } from '@/features/recruit/hooks/useJob';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import { Avatar, AvatarFallback, Badge, Card, CardContent, CardHeader } from '@payezy/ui';
 import type { JobPosting } from '@/features/recruit/types';
 
@@ -45,6 +45,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 function JobOverviewContent({ job }: { job: JobPosting }) {
+  const { formatDate } = useDateTimeFormat();
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 p-6">
       {/* ── Left — description + requirements ──────────────────────── */}
@@ -97,7 +98,7 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
             )}
             <DetailRow label="Headcount" value={String(job.headcount ?? job.vacancies ?? 1)} />
             {job.closingDate && (
-              <DetailRow label="Closing" value={format(new Date(job.closingDate), 'd MMM yyyy')} />
+              <DetailRow label="Closing" value={formatDate(job.closingDate)} />
             )}
           </CardContent>
         </Card>

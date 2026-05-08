@@ -1,10 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import { format, addMinutes } from 'date-fns';
+import { addMinutes } from 'date-fns';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import {
-  X, CalendarDays, Clock, ExternalLink, ChevronDown, ChevronUp, Copy, MapPin,
-  Phone, Video, UserRound, Code2, Users, AlertCircle, CheckCircle2, Star, type LucideIcon,
+  X,
+  CalendarDays,
+  Clock,
+  ExternalLink,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  MapPin,
+  Phone,
+  Video,
+  UserRound,
+  Code2,
+  Users,
+  AlertCircle,
+  CheckCircle2,
+  Star,
+  type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@payezy/ui';
@@ -21,28 +37,33 @@ const NON_INTERVIEW_TYPES: ReadonlySet<string> = new Set(['TASK', 'REMINDER']);
 type Conf = { bg: string; color: string; label: string; Icon: LucideIcon };
 
 const TYPE_CONFIG: Record<string, Conf> = {
-  PHONE:      { bg: '#EFF6FF', color: '#3B82F6', label: 'Phone',      Icon: Phone },
-  VIDEO:      { bg: '#DBEAFE', color: '#1D4ED8', label: 'Video',      Icon: Video },
-  IN_PERSON:  { bg: '#DCFCE7', color: '#166534', label: 'In Person',  Icon: UserRound },
-  TECHNICAL:  { bg: '#EDE9FE', color: '#5B21B6', label: 'Technical',  Icon: Code2 },
-  PANEL:      { bg: '#FCE7F3', color: '#9D174D', label: 'Panel',      Icon: Users },
+  PHONE: { bg: '#EFF6FF', color: '#3B82F6', label: 'Phone', Icon: Phone },
+  VIDEO: { bg: '#DBEAFE', color: '#1D4ED8', label: 'Video', Icon: Video },
+  IN_PERSON: { bg: '#DCFCE7', color: '#166534', label: 'In Person', Icon: UserRound },
+  TECHNICAL: { bg: '#EDE9FE', color: '#5B21B6', label: 'Technical', Icon: Code2 },
+  PANEL: { bg: '#FCE7F3', color: '#9D174D', label: 'Panel', Icon: Users },
   ASSESSMENT: { bg: '#EDE9FE', color: '#5B21B6', label: 'Assessment', Icon: Code2 },
-  TASK:       { bg: '#F3F4F6', color: '#374151', label: 'Task',       Icon: Code2 },
-  REMINDER:   { bg: '#EFF6FF', color: '#3B82F6', label: 'Reminder',   Icon: Phone },
+  TASK: { bg: '#F3F4F6', color: '#374151', label: 'Task', Icon: Code2 },
+  REMINDER: { bg: '#EFF6FF', color: '#3B82F6', label: 'Reminder', Icon: Phone },
 };
 
 const STATUS_CONFIG: Record<string, { bg: string; color: string; label: string }> = {
-  SCHEDULED:  { bg: '#EFF6FF', color: '#3B82F6', label: 'Scheduled'  },
-  COMPLETED:  { bg: '#F3F4F6', color: '#374151', label: 'Completed'  },
-  CANCELLED:  { bg: '#FEF2F2', color: '#DC2626', label: 'Cancelled'  },
-  NO_SHOW:    { bg: '#F9FAFB', color: '#6B7280', label: 'No Show'    },
+  SCHEDULED: { bg: '#EFF6FF', color: '#3B82F6', label: 'Scheduled' },
+  COMPLETED: { bg: '#F3F4F6', color: '#374151', label: 'Completed' },
+  CANCELLED: { bg: '#FEF2F2', color: '#DC2626', label: 'Cancelled' },
+  NO_SHOW: { bg: '#F9FAFB', color: '#6B7280', label: 'No Show' },
 };
 
-function pad(n: number) {
-  return String(n).padStart(2, '0');
-}
-
-const AVATAR_COLORS = ['#6366F1','#8B5CF6','#EC4899','#F59E0B','#10B981','#3B82F6','#14B8A6','#F97316'];
+const AVATAR_COLORS = [
+  '#6366F1',
+  '#8B5CF6',
+  '#EC4899',
+  '#F59E0B',
+  '#10B981',
+  '#3B82F6',
+  '#14B8A6',
+  '#F97316',
+];
 
 function avatarColor(name: string): string {
   let h = 0;
@@ -63,9 +84,7 @@ function SectionCard({ label, children }: { label: string; children: React.React
       className="rounded-xl p-4"
       style={{ background: '#F8FAFC', border: '1px solid rgb(241, 245, 249)' }}
     >
-      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">
-        {label}
-      </p>
+      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">{label}</p>
       {children}
     </div>
   );
@@ -84,6 +103,7 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
   const [scorecardSubmitted, setScorecardSubmitted] = useState(false);
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
   const completeMutation = useCompleteInterview();
+  const { formatTime, formatDate } = useDateTimeFormat();
 
   if (!interview) return null;
 
@@ -93,34 +113,35 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
     !NON_INTERVIEW_TYPES.has(interview.interviewType) &&
     new Date(interview.scheduledAt) < new Date();
 
-  const typeConf   = TYPE_CONFIG[interview.interviewType]   ?? TYPE_CONFIG['PHONE']!;
-  const statusConf = STATUS_CONFIG[interview.status]        ?? STATUS_CONFIG['SCHEDULED']!;
-  const TypeIcon   = typeConf.Icon;
+  const typeConf = TYPE_CONFIG[interview.interviewType] ?? TYPE_CONFIG['PHONE']!;
+  const statusConf = STATUS_CONFIG[interview.status] ?? STATUS_CONFIG['SCHEDULED']!;
+  const TypeIcon = typeConf.Icon;
 
   const scheduledDate = new Date(interview.scheduledAt);
-  const endDate       = addMinutes(scheduledDate, interview.durationMinutes);
+  const endDate = addMinutes(scheduledDate, interview.durationMinutes);
 
   const interviewerCount = interview.interviewerIds?.length ?? 0;
 
   const r = interview as Record<string, unknown>;
-  const firstName       = (r['candidateFirstName'] as string | undefined) ?? '';
-  const lastName        = (r['candidateLastName']  as string | undefined) ?? '';
-  const candidateName   = firstName || lastName ? `${firstName} ${lastName}`.trim() : '—';
-  const initials        = firstName || lastName ? `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase() : '?';
-  const jobTitle        = (r['jobTitle'] as string | undefined) ?? '—';
-  const interviewerNames   = (r['interviewerNames'] as string[] | undefined) ?? [];
-  const scorecardObj    = r['scorecard'] as Record<string, unknown> | null | undefined;
-  const sc              = scorecardObj ?? r;
-  const scorecardRating = (sc['rating']         as number | undefined) ?? null;
-  const scorecardRec    = (sc['recommendation'] as string | undefined) ?? null;
-  const scorecardNotes  = (sc['notes']          as string | undefined) ?? null;
-  const hasScorecard    = scorecardObj != null || scorecardRating != null || r['scorecardId'] != null;
+  const firstName = (r['candidateFirstName'] as string | undefined) ?? '';
+  const lastName = (r['candidateLastName'] as string | undefined) ?? '';
+  const candidateName = firstName || lastName ? `${firstName} ${lastName}`.trim() : '—';
+  const initials =
+    firstName || lastName ? `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase() : '?';
+  const jobTitle = (r['jobTitle'] as string | undefined) ?? '—';
+  const interviewerNames = (r['interviewerNames'] as string[] | undefined) ?? [];
+  const scorecardObj = r['scorecard'] as Record<string, unknown> | null | undefined;
+  const sc = scorecardObj ?? r;
+  const scorecardRating = (sc['rating'] as number | undefined) ?? null;
+  const scorecardRec = (sc['recommendation'] as string | undefined) ?? null;
+  const scorecardNotes = (sc['notes'] as string | undefined) ?? null;
+  const hasScorecard = scorecardObj != null || scorecardRating != null || r['scorecardId'] != null;
 
   const REC_LABEL: Record<string, { label: string; color: string; bg: string }> = {
     STRONG_HIRE: { label: 'Strong Yes', color: '#166534', bg: '#DCFCE7' },
-    HIRE:        { label: 'Yes',        color: '#166534', bg: '#DCFCE7' },
-    NEUTRAL:     { label: 'Maybe',      color: '#92400E', bg: '#FEF3C7' },
-    NO_HIRE:     { label: 'No',         color: '#991B1B', bg: '#FEE2E2' },
+    HIRE: { label: 'Yes', color: '#166534', bg: '#DCFCE7' },
+    NEUTRAL: { label: 'Maybe', color: '#92400E', bg: '#FEF3C7' },
+    NO_HIRE: { label: 'No', color: '#991B1B', bg: '#FEE2E2' },
     STRONG_NO_HIRE: { label: 'Strong No', color: '#991B1B', bg: '#FEE2E2' },
   };
   const recConf = scorecardRec ? (REC_LABEL[scorecardRec] ?? null) : null;
@@ -140,7 +161,7 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
 
       {/* Panel */}
       <div
-        className="fixed right-0 top-0 h-full z-50 w-[480px] bg-white flex flex-col shadow-2xl"
+        className="fixed right-0 top-0 h-full z-50 w-120 bg-white flex flex-col shadow-2xl"
         style={{ animation: 'slideInRight 0.3s cubic-bezier(0.16,1,0.3,1)' }}
       >
         {/* ── Header ───────────────────────────────────────────────────────── */}
@@ -169,7 +190,6 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-
           {/* ── Title block ──────────────────────────────────────────────── */}
           <div className="px-5 py-4" style={{ borderBottom: '1px solid #F1F5F9' }}>
             <h2 className="text-[18px] font-bold text-gray-900 leading-snug">
@@ -184,20 +204,25 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
           </div>
 
           <div className="px-5 py-4 space-y-5">
-
             {/* ── Schedule ─────────────────────────────────────────────── */}
             <SectionCard label="Schedule">
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2.5 text-[13px] text-gray-700">
-                  <CalendarDays size={15} className="shrink-0" style={{ color: 'rgb(29,78,216)' }} />
+                  <CalendarDays
+                    size={15}
+                    className="shrink-0"
+                    style={{ color: 'rgb(29,78,216)' }}
+                  />
                   <span className="font-medium">
-                    {format(scheduledDate, 'EEEE, d MMMM yyyy')}
+                    {scheduledDate.toLocaleDateString('en-GB', { weekday: 'long' })},{' '}
+                    {formatDate(scheduledDate)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-[13px] text-gray-700">
                   <Clock size={15} className="shrink-0" style={{ color: 'rgb(29,78,216)' }} />
                   <span className="font-medium">
-                    {pad(scheduledDate.getHours())}:{pad(scheduledDate.getMinutes())} – {pad(endDate.getHours())}:{pad(endDate.getMinutes())} ({interview.durationMinutes} min)
+                    {formatTime(scheduledDate)} – {formatTime(endDate)} ({interview.durationMinutes}{' '}
+                    min)
                   </span>
                 </div>
                 {interview.location && (
@@ -252,7 +277,9 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                         >
                           {nameInitials(name)}
                         </div>
-                        <p className="text-[13px] text-gray-800 font-semibold leading-tight">{name}</p>
+                        <p className="text-[13px] text-gray-800 font-semibold leading-tight">
+                          {name}
+                        </p>
                       </div>
                       <AlertCircle size={14} style={{ color: '#F59E0B' }} className="shrink-0" />
                     </div>
@@ -304,7 +331,9 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5">
                     <CheckCircle2 size={14} style={{ color: '#22C55E' }} />
-                    <span className="text-[13px] font-semibold" style={{ color: '#16A34A' }}>Submitted</span>
+                    <span className="text-[13px] font-semibold" style={{ color: '#16A34A' }}>
+                      Submitted
+                    </span>
                   </div>
                   {scorecardRating != null && (
                     <div className="flex items-center gap-2">
@@ -320,7 +349,9 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                           />
                         ))}
                       </div>
-                      <span className="text-[12px] font-semibold text-gray-600">{scorecardRating}/5</span>
+                      <span className="text-[12px] font-semibold text-gray-600">
+                        {scorecardRating}/5
+                      </span>
                       {recConf && (
                         <span
                           className="text-[11px] font-bold rounded-full px-2 py-0.5"
@@ -394,7 +425,11 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                   Actions
                 </p>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" className="rounded-full text-[12px] font-semibold flex-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full text-[12px] font-semibold flex-1"
+                  >
                     Reschedule
                   </Button>
                   <Button
@@ -420,7 +455,6 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                 )}
               </div>
             )}
-
           </div>
         </div>
       </div>

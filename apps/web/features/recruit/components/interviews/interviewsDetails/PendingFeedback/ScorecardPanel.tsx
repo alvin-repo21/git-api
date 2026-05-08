@@ -15,6 +15,7 @@ import { submitScorecard } from '@/features/recruit/api/interviews';
 
 type RecommendationValue = SubmitScorecard['recommendation'];
 import { formatInterviewDate, formatInterviewTime, INTERVIEW_TYPE_LABELS } from './interviewUtils';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 
 interface Interview {
   id: string;
@@ -141,6 +142,7 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
   const addToast = useUiStore((s) => s.addToast);
   const tenantId = useAuthStore((s) => s.activeTenantId);
   const queryClient = useQueryClient();
+  const { formatTime } = useDateTimeFormat();
 
   const [criteriaScores, setCriteriaScores] = useState<Record<string, number>>({});
   const [criteriaNotes, setCriteriaNotes] = useState<Record<string, string>>({});
@@ -244,7 +246,7 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
             <div className="text-[15px] font-black text-gray-900">Submit Scorecard</div>
             <div className="text-[12px] text-gray-500 mt-0.5">
               {name} · {interview.title} · {formatInterviewDate(interview.scheduled_at)} at{' '}
-              {formatInterviewTime(interview.scheduled_at)}
+              {formatInterviewTime(interview.scheduled_at, formatTime)}
             </div>
           </div>
           <button

@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import {
   type LucideIcon,
   Search,
@@ -56,10 +56,10 @@ const TYPE_CONFIG: Record<string, Conf> = {
 };
 
 const STATUS_CONFIG: Record<string, Conf> = {
-  SCHEDULED: { bg: '#EFF6FF', color: '#3B82F6', label: 'Scheduled',  Icon: Clock },
-  COMPLETED: { bg: '#F3F4F6', color: '#374151', label: 'Completed',  Icon: CheckCircle2 },
-  CANCELLED: { bg: '#FEF2F2', color: '#DC2626', label: 'Cancelled',  Icon: XCircle },
-  NO_SHOW:   { bg: '#F9FAFB', color: '#6B7280', label: 'No Show',    Icon: MinusCircle },
+  SCHEDULED: { bg: '#EFF6FF', color: '#3B82F6', label: 'Scheduled', Icon: Clock },
+  COMPLETED: { bg: '#F3F4F6', color: '#374151', label: 'Completed', Icon: CheckCircle2 },
+  CANCELLED: { bg: '#FEF2F2', color: '#DC2626', label: 'Cancelled', Icon: XCircle },
+  NO_SHOW: { bg: '#F9FAFB', color: '#6B7280', label: 'No Show', Icon: MinusCircle },
 };
 
 const AVATAR_COLORS = [
@@ -86,18 +86,20 @@ function getAvatarColor(id: string): string {
 function dateRangeFor(filter: string): { scheduledFrom?: string; scheduledTo?: string } {
   const now = new Date();
   if (filter === 'today') {
-    const start = new Date(now); start.setHours(0, 0, 0, 0);
-    const end   = new Date(now); end.setHours(23, 59, 59, 999);
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(now);
+    end.setHours(23, 59, 59, 999);
     return { scheduledFrom: start.toISOString(), scheduledTo: end.toISOString() };
   }
   if (filter === 'week') {
     const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const end   = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const end = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     return { scheduledFrom: start.toISOString(), scheduledTo: end.toISOString() };
   }
   if (filter === 'month') {
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    const end   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
     return { scheduledFrom: start.toISOString(), scheduledTo: end.toISOString() };
   }
   return {};
@@ -108,24 +110,30 @@ function dateRangeFor(filter: string): { scheduledFrom?: string; scheduledTo?: s
 export default function InterviewsAllInterviews() {
   const tenantId = useAuthStore((s) => s.activeTenantId);
 
-  const [selectedInterview, setSelectedInterview] = useState<InterviewScheduleResponse | null>(null);
+  const [selectedInterview, setSelectedInterview] = useState<InterviewScheduleResponse | null>(
+    null,
+  );
   const [search, setSearch] = useState('');
   const [jobFilter, setJobFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
 
-  const apiParams = useMemo(() => ({
-    ...(search              && { search }),
-    ...(jobFilter    !== 'all' && { jobPostingId: jobFilter }),
-    ...(statusFilter !== 'all' && { status: statusFilter }),
-    ...(typeFilter   !== 'all' && { interviewType: typeFilter }),
-    ...dateRangeFor(dateFilter),
-  }), [search, jobFilter, statusFilter, typeFilter, dateFilter]);
+  const apiParams = useMemo(
+    () => ({
+      ...(search && { search }),
+      ...(jobFilter !== 'all' && { jobPostingId: jobFilter }),
+      ...(statusFilter !== 'all' && { status: statusFilter }),
+      ...(typeFilter !== 'all' && { interviewType: typeFilter }),
+      ...dateRangeFor(dateFilter),
+    }),
+    [search, jobFilter, statusFilter, typeFilter, dateFilter],
+  );
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['all-interviews', tenantId, apiParams],
-    queryFn: () => fetchAllInterviews(tenantId!, apiParams as Parameters<typeof fetchAllInterviews>[1]),
+    queryFn: () =>
+      fetchAllInterviews(tenantId!, apiParams as Parameters<typeof fetchAllInterviews>[1]),
     enabled: !!tenantId,
     staleTime: 30_000,
   });
@@ -141,7 +149,11 @@ export default function InterviewsAllInterviews() {
   const allItems: InterviewScheduleResponse[] = data ?? [];
 
   const hasActiveFilter =
-    search !== '' || jobFilter !== 'all' || statusFilter !== 'all' || typeFilter !== 'all' || dateFilter !== 'all';
+    search !== '' ||
+    jobFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    typeFilter !== 'all' ||
+    dateFilter !== 'all';
 
   function clearFilters() {
     setSearch('');
@@ -228,25 +240,25 @@ export default function InterviewsAllInterviews() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/60">
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-24">
+                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-24">
                   Date/Time
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
                   Candidate
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
                   Job
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32.5">
+                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32.5">
                   Type
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-17">
+                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-17">
                   Round
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
                   Interviewer
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32">
+                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32">
                   Status
                 </th>
                 <th className="w-10" />
@@ -295,20 +307,30 @@ export default function InterviewsAllInterviews() {
         </div>
       </Card>
 
-      <InterviewDetailPanel interview={selectedInterview} onClose={() => setSelectedInterview(null)} />
+      <InterviewDetailPanel
+        interview={selectedInterview}
+        onClose={() => setSelectedInterview(null)}
+      />
     </div>
   );
 }
 
 // ── InterviewRow ──────────────────────────────────────────────────────────────
 
-function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onSelect: (item: InterviewScheduleResponse) => void }) {
+function InterviewRow({
+  item,
+  onSelect,
+}: {
+  item: InterviewScheduleResponse;
+  onSelect: (item: InterviewScheduleResponse) => void;
+}) {
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
   const completeMutation = useCompleteInterview();
+  const { formatTime, formatDate } = useDateTimeFormat();
 
   const scheduledDate = new Date(item.scheduledAt);
-  const dateStr = format(scheduledDate, 'd MMM');
-  const timeStr = format(scheduledDate, 'HH:mm');
+  const dateStr = formatDate(scheduledDate);
+  const timeStr = formatTime(scheduledDate);
 
   // PE-206: only past-time SCHEDULED interviews of a real type can be marked completed.
   const canMarkCompleted =
@@ -334,12 +356,13 @@ function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onS
 
   const r = item as Record<string, unknown>;
   const firstName = (r['candidateFirstName'] as string | undefined) ?? '';
-  const lastName  = (r['candidateLastName']  as string | undefined) ?? '';
-  const candidateName    = firstName || lastName ? `${firstName} ${lastName}`.trim() : '—';
-  const initials         = firstName || lastName ? `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase() : '?';
-  const jobTitle         = (r['jobTitle'] as string | undefined) ?? '—';
+  const lastName = (r['candidateLastName'] as string | undefined) ?? '';
+  const candidateName = firstName || lastName ? `${firstName} ${lastName}`.trim() : '—';
+  const initials =
+    firstName || lastName ? `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase() : '?';
+  const jobTitle = (r['jobTitle'] as string | undefined) ?? '—';
   const interviewerNames = (r['interviewerNames'] as string[] | undefined) ?? [];
-  const hasScorecard     = !!item.feedback || r['scorecard'] != null || r['scorecardId'] != null;
+  const hasScorecard = !!item.feedback || r['scorecard'] != null || r['scorecardId'] != null;
 
   const TypeIcon = typeConf.Icon;
 
@@ -349,13 +372,13 @@ function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onS
       onClick={() => onSelect(item)}
     >
       {/* DATE/TIME */}
-      <td className="px-4 py-3.5 align-middle">
+      <td className="px-2 py-3.5 align-middle">
         <div className="text-[13px] font-semibold text-gray-800">{dateStr}</div>
         <div className="text-[11px] text-gray-400 mt-0.5">{timeStr}</div>
       </td>
 
       {/* CANDIDATE */}
-      <td className="px-4 py-3.5 align-middle">
+      <td className="px-2 py-3.5 align-middle">
         <div className="flex items-center gap-2.5">
           <div
             className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
@@ -368,12 +391,12 @@ function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onS
       </td>
 
       {/* JOB */}
-      <td className="px-4 py-3.5 align-middle">
+      <td className="px-2 py-3.5 align-middle">
         <span className="text-[13px] text-gray-800">{jobTitle}</span>
       </td>
 
       {/* TYPE */}
-      <td className="px-4 py-3.5 align-middle">
+      <td className="px-2 py-3.5 align-middle">
         <span
           className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold"
           style={{ background: typeConf.bg, color: typeConf.color }}
@@ -384,12 +407,12 @@ function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onS
       </td>
 
       {/* ROUND */}
-      <td className="px-4 py-3.5 align-middle">
+      <td className="px-2 py-3.5 align-middle">
         <span className="text-[13px] text-gray-600">{item.round}</span>
       </td>
 
       {/* INTERVIEWER */}
-      <td className="px-4 py-3.5 align-middle">
+      <td className="px-2 py-3.5 align-middle">
         {interviewerNames.length > 0 ? (
           <div className="flex items-center gap-1.5">
             <span className="text-[13px] text-gray-700 font-medium truncate max-w-[120px]">
@@ -406,13 +429,15 @@ function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onS
           </div>
         ) : (
           <span className="text-[13px] text-gray-400">
-            {interviewerCount === 0 ? '—' : `${interviewerCount} interviewer${interviewerCount > 1 ? 's' : ''}`}
+            {interviewerCount === 0
+              ? '—'
+              : `${interviewerCount} interviewer${interviewerCount > 1 ? 's' : ''}`}
           </span>
         )}
       </td>
 
       {/* STATUS */}
-      <td className="px-4 py-3.5 align-middle">
+      <td className="px-2 py-3.5 align-middle">
         <div className="inline-flex items-center gap-1.5">
           <span
             className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
@@ -420,16 +445,17 @@ function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onS
           >
             {statusConf.label}
           </span>
-          {item.status === 'COMPLETED' && (
-            hasScorecard
-              ? <CheckCircle2 size={14} style={{ color: '#22C55E' }} />
-              : <AlertCircle  size={14} style={{ color: '#F59E0B' }} />
-          )}
+          {item.status === 'COMPLETED' &&
+            (hasScorecard ? (
+              <CheckCircle2 size={14} style={{ color: '#22C55E' }} />
+            ) : (
+              <AlertCircle size={14} style={{ color: '#F59E0B' }} />
+            ))}
         </div>
       </td>
 
       {/* ACTIONS */}
-      <td className="pr-3 py-3.5 align-middle text-right">
+      <td className="pr-2 py-3.5 align-middle text-right">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">
@@ -437,7 +463,12 @@ function InterviewRow({ item, onSelect }: { item: InterviewScheduleResponse; onS
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onSelect(item); }}>
+            <DropdownMenuItem
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(item);
+              }}
+            >
               View Details
             </DropdownMenuItem>
             {canMarkCompleted && (

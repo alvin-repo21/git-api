@@ -3,6 +3,7 @@
 import { Star, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { useApplicantDetail } from '../../../../hooks/useApplicantDetail';
 import { nameToColor } from '../Communication/applicantUtils';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 
 interface Scorecard {
   interviewId: string;
@@ -39,6 +40,7 @@ const RECOMMENDATION_LABEL: Record<string, string> = {
 
 export function ApplicationsReview({ applicantId }: { applicantId: string }) {
   const { data, isLoading, isError } = useApplicantDetail(applicantId);
+  const { formatDate } = useDateTimeFormat();
 
   if (isLoading) {
     return (
@@ -153,11 +155,7 @@ export function ApplicationsReview({ applicantId }: { applicantId: string }) {
                   </div>
                 </div>
                 <div className="text-[11px] text-gray-400 mt-0.5">
-                  {new Date(sc.scheduledAt).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
+                  {formatDate(sc.scheduledAt)}
                 </div>
               </div>
             </div>

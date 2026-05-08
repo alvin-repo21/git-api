@@ -12,6 +12,7 @@ import {
   User,
 } from 'lucide-react';
 import { nameToColor, relativeTime } from './jobUtils';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import ApplicantCommentsTab from './ApplicantCommentsTab';
 
 const STAGE_COLORS: Record<string, string> = {
@@ -197,6 +198,7 @@ export default function ApplicantDetailPanel({
 }
 
 function ProfileTab({ applicant }: { applicant: ApplicantSummary }) {
+  const { formatDate } = useDateTimeFormat();
   return (
     <div className="p-5 space-y-4">
       <div
@@ -210,13 +212,7 @@ function ProfileTab({ applicant }: { applicant: ApplicantSummary }) {
           {[
             [
               'Applied',
-              applicant.applied_at
-                ? new Date(applicant.applied_at).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })
-                : '—',
+              applicant.applied_at ? formatDate(applicant.applied_at) : '—',
             ],
             [
               'Source',

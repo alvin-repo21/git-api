@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight, Edit2 } from 'lucide-react';
 import { nameToColor } from '../applicants/applicantsDetails/applicantUtils';
 import OfferStatusBadge from './OfferStatusBadge';
 import { formatSalaryWithPeriod, formatOfferDate, relativeTime } from './offerUtils';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import type { OfferSummaryResponse } from '../../api/offers';
 
 const WORK_MODEL_LABELS: Record<string, string> = {
@@ -22,6 +23,7 @@ export default function OfferCard({
   onApprove?: (offer: OfferSummaryResponse) => void;
 }) {
   const router = useRouter();
+  const { formatDate } = useDateTimeFormat();
   const fullName = offer.candidateName || 'Unknown';
   const [g1 = '#818CF8', g2 = '#60A5FA'] = nameToColor(fullName) ?? [];
 
@@ -138,7 +140,7 @@ export default function OfferCard({
             </div>
 
             <div className="text-[12px] text-gray-400">
-              {offer.startDate && `Start: ${formatOfferDate(offer.startDate)}`}
+              {offer.startDate && `Start: ${formatOfferDate(offer.startDate, formatDate)}`}
               {offer.sentAt && ` · Sent ${relativeTime(offer.sentAt)}`}
               {!offer.sentAt && offer.createdAt && ` · Created ${relativeTime(offer.createdAt)}`}
             </div>

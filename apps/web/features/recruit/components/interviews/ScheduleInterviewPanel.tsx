@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { CandidateForInterviewItem } from '@payezy/contracts';
 import { useUiStore } from '../../stores/uiStore';
+import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { useCandidatesForInterview } from '../../hooks/useCandidatesForInterview';
 import {
   useCreateInterview,
@@ -988,6 +989,7 @@ function SelectedCandidateCard({
   onClear: () => void;
   onPickApplication: (applicationId: string) => void;
 }) {
+  const { formatDate } = useDateTimeFormat();
   const fullName = `${candidate.firstName} ${candidate.lastName}`;
   const initials = getInitials(fullName);
   const [g1, g2] = nameToColor(fullName);
@@ -1059,7 +1061,7 @@ function SelectedCandidateCard({
                     </div>
                     {app.appliedAt && (
                       <div className="text-[10px] text-gray-400">
-                        Applied {new Date(app.appliedAt).toLocaleDateString('en-GB')}
+                        Applied {formatDate(app.appliedAt)}
                       </div>
                     )}
                   </div>
