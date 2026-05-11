@@ -24,24 +24,53 @@ import type { IntegrationCategory, IntegrationProvider, ProviderListItem } from 
 
 import { useDisconnectIntegration } from '@/features/recruit/hooks/useDisconnectIntegration';
 import { useIntegrationsOverview } from '@/features/recruit/hooks/useIntegrationsOverview';
+import { useStartAuthorize } from '@/features/recruit/hooks/useStartAuthorize';
+import { useAuthStore } from '@/features/recruit/stores/authStore';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
 
 import CategoryTabStrip, { type CategoryTab } from './CategoryTabStrip';
 import ConfigureDrawer from './ConfigureDrawer';
 import { visibleCategories } from './integration-feature-flags';
+import { hasIntegrationsManage, hasIntegrationsRead } from './permissions';
 import ProviderCard from './ProviderCard';
 import SummaryCards from './SummaryCards';
+import { useOAuthPopup } from './useOAuthPopup';
 
 export default function SettingsIntegrations() {
+  const role = useAuthStore((s) => s.activeRole?.role ?? null);
+  const isCompanyAdmin = useAuthStore((s) => s.isCompanyAdmin);
+  const canRead = hasIntegrationsRead(role, isCompanyAdmin);
+  const canManage = hasIntegrationsManage(role, isCompanyAdmin);
+  const addToast = useUiStore((s) => s.addToast);
+
+  // Short-circuit before we issue the overview query for users who can't
+  // read — saves a guaranteed-403 round trip. The hook itself also refuses
+  // to retry on 403 as belt-and-braces.
+  if (!canRead) {
+    return <NoPermissionState />;
+  }
+
+  return (
+    <SettingsIntegrationsAuthorized
+      canManage={canManage}
+      addToast={addToast}
+    />
+  );
+}
+
+interface AuthorizedProps {
+  canManage: boolean;
+  addToast: (toast: { type: 'success' | 'error' | 'info'; title: string; description?: string }) => void;
+}
+
+function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps) {
   const overviewQuery = useIntegrationsOverview();
   const disconnectMutation = useDisconnectIntegration();
+  const authorizeMutation = useStartAuthorize();
+  const openPopup = useOAuthPopup();
   const [activeTab, setActiveTab] = useState<CategoryTab>('ALL');
   const [search, setSearch] = useState('');
   const [configuringKey, setConfiguringKey] = useState<IntegrationProvider | null>(null);
-
-  // Permission gating lands in the next commit. For now we render with full
-  // manage rights for any authenticated user; useIntegrationsOverview's
-  // `retry: false` on 403 still keeps the failure state clean.
-  const canManage = true;
 
   const categories = useMemo(() => visibleCategories(), []);
 
@@ -58,12 +87,36 @@ export default function SettingsIntegrations() {
     return { counts: localCounts, allProviders: flat };
   }, [overviewQuery.data, categories]);
 
-  // OAuth popup wiring lands in the next commit (commit #6).
-  function handleConnect(_key: IntegrationProvider): void {
-    // no-op until commit #6 wires useOAuthPopup
-  }
   function handleConfigure(key: IntegrationProvider): void {
     setConfiguringKey(key);
+  }
+
+  async function handleConnect(key: IntegrationProvider): Promise<void> {
+    try {
+      const { url } = await authorizeMutation.mutateAsync(key);
+      const result = await openPopup(url);
+      if (result.status === 'CONNECTED') {
+        addToast({ type: 'success', title: `Connected to ${key}` });
+        await overviewQuery.refetch();
+      } else {
+        addToast({
+          type: 'error',
+          title: `Could not connect to ${key}`,
+          description: result.error ?? 'Authorization did not complete.',
+        });
+      }
+    } catch (err) {
+      const status = (err as { statusCode?: number })?.statusCode;
+      const message =
+        status === 501
+          ? `${key} isn't available in this build yet — coming soon.`
+          : (err as { message?: string })?.message ?? 'Could not open the authorization popup.';
+      addToast({
+        type: status === 501 ? 'info' : 'error',
+        title: status === 501 ? `${key} not yet available` : `Could not connect to ${key}`,
+        description: message,
+      });
+    }
   }
 
   const filtered = useMemo(() => {
@@ -191,6 +244,23 @@ function ErrorState({ error }: ErrorStateProps) {
   return (
     <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center">
       <p className="text-[13px] font-medium text-slate-600">{message}</p>
+    </div>
+  );
+}
+
+function NoPermissionState() {
+  return (
+    <div>
+      <Header />
+      <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center">
+        <Plug size={28} className="mx-auto mb-2 text-slate-300" />
+        <p className="text-[14px] font-semibold text-slate-700">
+          You don&apos;t have permission to view integrations
+        </p>
+        <p className="text-[12px] text-slate-500 mt-1">
+          Ask an admin or manager in your workspace for access.
+        </p>
+      </div>
     </div>
   );
 }
