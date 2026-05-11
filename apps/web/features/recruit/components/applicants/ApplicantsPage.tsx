@@ -11,7 +11,7 @@ import { useTags } from '../../hooks/useTags';
 import ApplicantsHeader from './ApplicantsHeader';
 import ApplicantsFilterBar, { FilterChip } from './ApplicantsFilterBar';
 import ApplicantsListView from './ApplicantsListView';
-import AddCandidateSheet from './AddCandidateSheet';
+import AddApplicantSheet from './AddApplicantSheet';
 
 // ── Stage labels for filter chips ───────────────────────────────────────────
 
@@ -114,12 +114,15 @@ export default function ApplicantsPage() {
     void setPage(1);
   };
 
-  const handleTagToggle = useCallback((tagId: string) => {
-    setSelectedTagIds((prev) =>
-      prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId],
-    );
-    void setPage(1);
-  }, [setPage]);
+  const handleTagToggle = useCallback(
+    (tagId: string) => {
+      setSelectedTagIds((prev) =>
+        prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId],
+      );
+      void setPage(1);
+    },
+    [setPage],
+  );
 
   const handleStarredToggle = () => {
     void setStarred(starred === 'true' ? null : 'true');
@@ -149,17 +152,34 @@ export default function ApplicantsPage() {
 
   // Active filter chip data
   const chips: { key: string; label: string; onRemove: () => void }[] = [];
-  if (stage) chips.push({ key: 'stage', label: STAGE_LABELS[stage] ?? stage, onRemove: () => void setStage(null) });
+  if (stage)
+    chips.push({
+      key: 'stage',
+      label: STAGE_LABELS[stage] ?? stage,
+      onRemove: () => void setStage(null),
+    });
   if (departmentId) {
     const dept = departments.find((d) => d.id === departmentId);
-    chips.push({ key: 'dept', label: dept?.name ?? 'Department', onRemove: () => void setDepartmentId(null) });
+    chips.push({
+      key: 'dept',
+      label: dept?.name ?? 'Department',
+      onRemove: () => void setDepartmentId(null),
+    });
   }
   if (jobPostingId) {
     const job = jobs.find((j) => j.id === jobPostingId);
-    chips.push({ key: 'job', label: job?.title ?? 'Job', onRemove: () => void setJobPostingId(null) });
+    chips.push({
+      key: 'job',
+      label: job?.title ?? 'Job',
+      onRemove: () => void setJobPostingId(null),
+    });
   }
   if (sourceId) {
-    chips.push({ key: 'source', label: SOURCE_LABELS[sourceId] ?? sourceId, onRemove: () => void setSourceId(null) });
+    chips.push({
+      key: 'source',
+      label: SOURCE_LABELS[sourceId] ?? sourceId,
+      onRemove: () => void setSourceId(null),
+    });
   }
   if (selectedTagIds.length > 0) {
     const tagNames = selectedTagIds
@@ -168,7 +188,8 @@ export default function ApplicantsPage() {
       .join(', ');
     chips.push({ key: 'tags', label: `Tags: ${tagNames}`, onRemove: () => setSelectedTagIds([]) });
   }
-  if (starred === 'true') chips.push({ key: 'starred', label: 'Starred', onRemove: () => void setStarred(null) });
+  if (starred === 'true')
+    chips.push({ key: 'starred', label: 'Starred', onRemove: () => void setStarred(null) });
 
   // Loading / error
   if (applicantsQuery.isLoading) {
@@ -195,7 +216,7 @@ export default function ApplicantsPage() {
 
   return (
     <div className="space-y-5">
-      <AddCandidateSheet open={addCandidateOpen} onOpenChange={setAddCandidateOpen} />
+      <AddApplicantSheet open={addCandidateOpen} onOpenChange={setAddCandidateOpen} />
       <ApplicantsHeader totalCount={total} onAddCandidate={() => setAddCandidateOpen(true)} />
 
       <ApplicantsFilterBar
@@ -238,7 +259,10 @@ export default function ApplicantsPage() {
         onPageChange={(p) => void setPage(p)}
         limit={25}
         sort={sort}
-        onSortChange={(v) => { void setSort(v); void setPage(1); }}
+        onSortChange={(v) => {
+          void setSort(v);
+          void setPage(1);
+        }}
       />
     </div>
   );
