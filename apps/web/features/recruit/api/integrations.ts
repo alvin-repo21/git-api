@@ -13,6 +13,9 @@
 
 import type {
   AuthorizeUrlResponse,
+  IntegrationEventDirection,
+  IntegrationEventStatus,
+  IntegrationEventsListResponse,
   IntegrationProvider,
   IntegrationsOverviewResponse,
   ProviderConfigResponse,
@@ -94,4 +97,44 @@ export async function updateProviderConfig(
     body,
     tenantId,
   });
+}
+
+/**
+ * Filters for the admin debug events list (PE-262). All fields optional;
+ * undefined values are dropped from the query string. `limit` is clamped
+ * backend-side to [1, 100]; `offset` to >= 0.
+ */
+export interface FetchIntegrationEventsParams {
+  tenantIntegrationId?: string;
+  provider?: IntegrationProvider;
+  direction?: IntegrationEventDirection;
+  status?: IntegrationEventStatus;
+  limit?: number;
+  offset?: number;
+}
+
+/**
+ * Lists `integration_events` rows for the active tenant, paginated. Admin-
+ * gated server-side via `recruit:integrations:manage` (manager has read-only
+ * and gets a 403). Response payloads are omitted from list rows — the
+ * drawer pulls them from the same row's `requestPayload` / `responsePayload`
+ * jsonb (already on `IntegrationEventListItem` once we hydrate it).
+ */
+export async function fetchIntegrationEvents(
+  tenantId: string,
+  params: FetchIntegrationEventsParams = {},
+): Promise<IntegrationEventsListResponse> {
+  const qs = new URLSearchParams();
+  if (params.tenantIntegrationId) qs.set('integrationId', params.tenantIntegrationId);
+  if (params.provider) qs.set('provider', params.provider);
+  if (params.direction) qs.set('direction', params.direction);
+  if (params.status) qs.set('status', params.status);
+  if (params.limit !== undefined) qs.set('limit', String(params.limit));
+  if (params.offset !== undefined) qs.set('offset', String(params.offset));
+
+  const suffix = qs.toString();
+  return apiClient<IntegrationEventsListResponse>(
+    `/recruit/integrations/events${suffix ? `?${suffix}` : ''}`,
+    { tenantId },
+  );
 }
