@@ -21,7 +21,7 @@
 
 'use client';
 
-import { useCallback, type ReactElement } from 'react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -35,7 +35,7 @@ import {
   Switch,
   Textarea,
 } from '@payezy/ui';
-import { z, type ZodTypeAny } from 'zod';
+import { type ZodTypeAny } from 'zod';
 
 export interface DynamicConfigFormProps {
   /** Provider's Zod config schema (from @payezy/contracts INTEGRATION_CONFIG_SCHEMAS). */
@@ -136,40 +136,69 @@ interface Field {
   type: FieldKind;
 }
 
+// Zod schemas can come from a different `zod` instance than the one the UI
+// imports (the @payezy/contracts package ships with its own zod dep — pnpm
+// may or may not dedupe). `instanceof z.ZodObject` would return false in that
+// case. Detect types via `_def.typeName` instead — a stable string set across
+// zod 3.x. Pure structural typing makes this robust to multi-version layouts.
+type ZodInternal = ZodTypeAny & {
+  _def: {
+    typeName: string;
+    innerType?: ZodTypeAny;
+    type?: ZodTypeAny;
+    checks?: ReadonlyArray<{ kind: string; value?: unknown }>;
+    values?: readonly string[];
+  };
+  shape?: Record<string, ZodTypeAny>;
+  options?: readonly string[];
+  element?: ZodTypeAny;
+  unwrap?: () => ZodTypeAny;
+};
+
+function typeNameOf(schema: ZodTypeAny): string {
+  return ((schema as ZodInternal)._def?.typeName as string) ?? '';
+}
+
 function describeSchema(schema: ZodTypeAny): Field[] {
-  // Only ZodObject schemas are introspectable. v1 contracts use ZodObject for
-  // every provider; non-object schemas fall back to a single JSON Textarea via
-  // the caller's empty-field branch.
-  if (!(schema instanceof z.ZodObject)) return []
-  const shape = schema.shape as Record<string, ZodTypeAny>;
+  if (typeNameOf(schema) !== 'ZodObject') return [];
+  const shape = (schema as ZodInternal).shape;
+  if (!shape) return [];
   return Object.entries(shape).map(([name, inner]) => {
-    const optional = inner instanceof z.ZodOptional;
-    const core = optional ? (inner as z.ZodOptional<ZodTypeAny>).unwrap() : inner;
+    const optional = typeNameOf(inner) === 'ZodOptional';
+    const core = optional
+      ? ((inner as ZodInternal)._def.innerType ?? inner)
+      : inner;
     return { name, optional, type: describeField(core) };
   });
 }
 
 function describeField(node: ZodTypeAny): FieldKind {
-  if (node instanceof z.ZodEnum) {
-    return { kind: 'enum', options: [...node.options] };
+  const tn = typeNameOf(node);
+  if (tn === 'ZodEnum') {
+    const options =
+      (node as ZodInternal).options ??
+      ((node as ZodInternal)._def.values as readonly string[] | undefined) ??
+      [];
+    return { kind: 'enum', options: [...options] };
   }
-  if (node instanceof z.ZodString) {
+  if (tn === 'ZodString') {
     // Multiline if max length isn't tight (no max counts as "long enough to
     // need a textarea" — descriptive copy fits this). Zod's check union
-    // includes string-valued kinds (`includes`, `startsWith`) so we type the
-    // find callback as `unknown` and narrow inline.
-    const checks: ReadonlyArray<{ kind: string }> | undefined = node._def.checks;
-    const maxCheck = checks?.find((c) => c.kind === 'max') as
-      | { kind: 'max'; value: number }
-      | undefined;
-    const maxLen = maxCheck?.value;
+    // includes string-valued kinds (`includes`, `startsWith`) so we treat
+    // `value` as `unknown` and narrow.
+    const checks = (node as ZodInternal)._def.checks;
+    const maxCheck = checks?.find((c: { kind: string; value?: unknown }) => c.kind === 'max');
+    const maxLen = typeof maxCheck?.value === 'number' ? maxCheck.value : undefined;
     return { kind: 'string', multiline: maxLen === undefined ? true : maxLen > 200 };
   }
-  if (node instanceof z.ZodArray && node.element instanceof z.ZodString) {
-    return { kind: 'array-of-string' };
+  if (tn === 'ZodArray') {
+    const element = (node as ZodInternal).element ?? (node as ZodInternal)._def.type;
+    if (element && typeNameOf(element) === 'ZodString') {
+      return { kind: 'array-of-string' };
+    }
   }
-  if (node instanceof z.ZodBoolean) return { kind: 'boolean' };
-  if (node instanceof z.ZodNumber) return { kind: 'number' };
+  if (tn === 'ZodBoolean') return { kind: 'boolean' };
+  if (tn === 'ZodNumber') return { kind: 'number' };
   return { kind: 'fallback' };
 }
 
@@ -244,18 +273,10 @@ function renderControl(
           name={field.name}
           control={control}
           render={({ field: f }) => (
-            <Input
+            <ArrayChipInput
               id={id}
-              value={Array.isArray(f.value) ? (f.value as string[]).join(', ') : ''}
-              onChange={(e) => {
-                const next = e.target.value
-                  .split(',')
-                  .map((s) => s.trim())
-                  .filter(Boolean);
-                f.onChange(next);
-              }}
-              placeholder="Hiring, Jobs, Remote"
-              className="text-[13px]"
+              value={Array.isArray(f.value) ? (f.value as string[]) : []}
+              onChange={f.onChange}
             />
           )}
         />
@@ -300,6 +321,48 @@ function renderControl(
       );
     }
   }
+}
+
+// ── chips-style array input ──────────────────────────────────────────────────
+//
+// Holds the typed text in local `draft` state so commas/spaces don't get
+// round-tripped through the parsed array (which would reset the caret on
+// every keystroke). On every change the parsed string[] is forwarded to RHF.
+
+interface ArrayChipInputProps {
+  id: string;
+  value: string[];
+  onChange: (next: string[]) => void;
+}
+
+function ArrayChipInput({ id, value, onChange }: ArrayChipInputProps) {
+  const initialJoined = value.join(', ');
+  const [draft, setDraft] = useState(initialJoined);
+
+  // Re-sync if the upstream value changes externally (e.g. defaultValues
+  // reset). Only fire when the *parsed* shape diverges from the draft —
+  // avoids overwriting the user's intermediate typing.
+  useEffect(() => {
+    const parsed = draft.split(',').map((s) => s.trim()).filter(Boolean);
+    if (parsed.join('|') !== value.join('|')) {
+      setDraft(value.join(', '));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value.join('|')]);
+
+  return (
+    <Input
+      id={id}
+      value={draft}
+      onChange={(e) => {
+        const text = e.target.value;
+        setDraft(text);
+        onChange(text.split(',').map((s) => s.trim()).filter(Boolean));
+      }}
+      placeholder="Hiring, Jobs, Remote"
+      className="text-[13px]"
+    />
+  );
 }
 
 // ── label humaniser ─────────────────────────────────────────────────────────
