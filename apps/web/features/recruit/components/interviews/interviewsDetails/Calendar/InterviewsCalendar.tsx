@@ -170,7 +170,7 @@ function toDayEvents(items: InterviewScheduleResponse[], date: Date): CalendarEv
 // ── EventBlock (used by week + day views) ─────────────────────────────────────
 
 function EventBlock({ ev, onClick }: { ev: CalendarEvent; onClick?: () => void }) {
-  const { formatTime } = useDateTimeFormat();
+  const { formatTimeParts } = useDateTimeFormat();
   const top = (ev.startHour - START_HOUR + ev.startMin / 60) * HOUR_HEIGHT;
   const height = Math.max((ev.durationMinutes / 60) * HOUR_HEIGHT, 24);
   const endTotalMin = ev.startHour * 60 + ev.startMin + ev.durationMinutes;
@@ -178,8 +178,6 @@ function EventBlock({ ev, onClick }: { ev: CalendarEvent; onClick?: () => void }
   const endM = endTotalMin % 60;
   const firstName = ev.interviewers[0] ?? '';
   const extraCount = ev.interviewers.length - 1;
-  const startDate = new Date(new Date().setHours(ev.startHour, ev.startMin, 0, 0));
-  const endDate = new Date(new Date().setHours(endH, endM, 0, 0));
 
   return (
     <div
@@ -192,7 +190,7 @@ function EventBlock({ ev, onClick }: { ev: CalendarEvent; onClick?: () => void }
       </div>
       {height >= 36 && (
         <div className="text-[10px] text-gray-500 leading-tight truncate">
-          {formatTime(startDate)} – {formatTime(endDate)}
+          {formatTimeParts(ev.startHour, ev.startMin)} – {formatTimeParts(endH, endM)}
         </div>
       )}
       {height >= 48 && firstName && (
@@ -391,7 +389,7 @@ function DayView({
   date: Date;
   onSelectId?: (id: string) => void;
 }) {
-  const { formatTime } = useDateTimeFormat();
+  const { formatTimeParts } = useDateTimeFormat();
   const events = toDayEvents(items, date);
   const isCurrentDay = isToday(date);
 
@@ -410,7 +408,7 @@ function DayView({
               style={{ top: (h - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}
             >
               <span className="text-[11px] text-gray-400 -mt-2">
-                {formatTime(new Date(new Date().setHours(h, 0, 0, 0)))}
+                {formatTimeParts(h, 0)}
               </span>
             </div>
           ))}
@@ -446,7 +444,7 @@ function DayView({
 type ViewMode = 'day' | 'week' | 'month';
 
 export default function InterviewsCalendar() {
-  const { formatTime, formatDate } = useDateTimeFormat();
+  const { formatTimeParts, formatDate } = useDateTimeFormat();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<ViewMode>('week');
   const [selectedInterview, setSelectedInterview] = useState<InterviewScheduleResponse | null>(
@@ -678,7 +676,7 @@ export default function InterviewsCalendar() {
                       style={{ top: (h - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}
                     >
                       <span className="text-[11px] text-gray-400 -mt-2">
-                        {formatTime(new Date(new Date().setHours(h, 0, 0, 0)))}
+                        {formatTimeParts(h, 0)}
                       </span>
                     </div>
                   ))}

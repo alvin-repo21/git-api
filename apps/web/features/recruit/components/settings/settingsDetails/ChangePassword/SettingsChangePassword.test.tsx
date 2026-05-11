@@ -81,17 +81,16 @@ describe('SettingsChangePassword', () => {
 
   it('returns to view mode and clears fields on Cancel', async () => {
     const user = userEvent.setup();
-    render(<SettingsChangePassword />);
+    const { container } = render(<SettingsChangePassword />);
 
     await user.click(screen.getByRole('button', { name: /Edit Password/ }));
     await user.type(screen.getByPlaceholderText('Enter current password'), 'somevalue');
     await user.click(screen.getByRole('button', { name: /Cancel/ }));
 
     expect(screen.getByRole('button', { name: /Edit Password/ })).toBeInTheDocument();
-    // All inputs back to masked placeholder
-    const { container } = render(<SettingsChangePassword />);
     container.querySelectorAll('input').forEach((input) => {
       expect(input.placeholder).toBe('••••••••');
+      expect(input.value).toBe('');
     });
   });
 

@@ -135,15 +135,13 @@ function toCalendarInterview(iv: InterviewScheduleResponse): CalendarInterview {
 // ── InterviewBlock ────────────────────────────────────────────────────────────
 
 function InterviewBlock({ iv, onClick }: { iv: CalendarInterview; onClick?: () => void }) {
-  const { formatTime } = useDateTimeFormat();
+  const { formatTimeParts } = useDateTimeFormat();
   const top = (iv.startHour - START_HOUR + iv.startMin / 60) * HOUR_HEIGHT;
   const height = Math.max((iv.durationMinutes / 60) * HOUR_HEIGHT, 48);
   const endMin = iv.startMin + iv.durationMinutes;
   const endHour = iv.startHour + Math.floor(endMin / 60);
   const endMinRem = endMin % 60;
   const TypeIcon = TYPE_ICON[iv.type] ?? Phone;
-  const startDate = new Date(); startDate.setHours(iv.startHour, iv.startMin, 0, 0);
-  const endDate = new Date(); endDate.setHours(endHour, endMinRem, 0, 0);
 
   return (
     <div
@@ -174,7 +172,7 @@ function InterviewBlock({ iv, onClick }: { iv: CalendarInterview; onClick?: () =
         {iv.title} — {iv.candidateName}
       </div>
       <div className="text-[11px] text-gray-500 mt-0.5">
-        {formatTime(startDate)} – {formatTime(endDate)}
+        {formatTimeParts(iv.startHour, iv.startMin)} – {formatTimeParts(endHour, endMinRem)}
       </div>
       {iv.interviewers.length > 0 && (
         <div className="text-[11px] text-gray-400 mt-0.5">With: {iv.interviewers.join(', ')}</div>
@@ -204,7 +202,7 @@ function DayCalendarView({
   onSelectId?: (id: string) => void;
   onSchedule?: () => void;
 }) {
-  const { formatDate, formatTime } = useDateTimeFormat();
+  const { formatLongDate, formatTimeParts } = useDateTimeFormat();
   const isToday = isSameDay(date, new Date());
 
   return (
@@ -219,7 +217,7 @@ function DayCalendarView({
       >
         <div className="flex items-center gap-2">
           <span className="text-[15px] font-bold text-gray-900">
-            {format(date, 'EEEE')}, {formatDate(date)}
+            {formatLongDate(date)}
           </span>
           <span className="text-[13px] text-gray-400 font-medium">
             {isLoading
@@ -283,7 +281,7 @@ function DayCalendarView({
                   className="text-[11px] text-gray-400 select-none pt-1 pr-3 text-right"
                   style={{ width: 52 }}
                 >
-                  {formatTime(new Date(new Date().setHours(hour, 0, 0, 0)))}
+                  {formatTimeParts(hour, 0)}
                 </span>
                 <div className="flex-1 border-t border-gray-100 h-full" />
               </div>

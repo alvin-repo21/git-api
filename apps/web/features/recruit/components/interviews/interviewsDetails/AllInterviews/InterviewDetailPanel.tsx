@@ -103,7 +103,7 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
   const [scorecardSubmitted, setScorecardSubmitted] = useState(false);
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
   const completeMutation = useCompleteInterview();
-  const { formatTime, formatDate } = useDateTimeFormat();
+  const { formatTime, formatLongDate } = useDateTimeFormat();
 
   if (!interview) return null;
 
@@ -214,8 +214,7 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                     style={{ color: 'rgb(29,78,216)' }}
                   />
                   <span className="font-medium">
-                    {scheduledDate.toLocaleDateString('en-GB', { weekday: 'long' })},{' '}
-                    {formatDate(scheduledDate)}
+                    {formatLongDate(scheduledDate)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-[13px] text-gray-700">

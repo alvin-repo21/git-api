@@ -2,7 +2,13 @@
 import { CheckCircle, Pencil, CalendarClock, Clock4, CalendarDays } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@payezy/ui';
-import { DATE_TIME_SETTINGS_DEFAULTS, type TimeFormat, type DateFormat } from '@payezy/contracts';
+import {
+  TimeFormatSchema,
+  DateFormatSchema,
+  DATE_TIME_SETTINGS_DEFAULTS,
+  type TimeFormat,
+  type DateFormat,
+} from '@payezy/contracts';
 import { useSettingsDateTime } from '@/features/recruit/hooks/useSettingsDateTime';
 import { useUpdateDateTimeSettings } from '@/features/recruit/hooks/useUpdateDateTimeSettings';
 import { useUiStore } from '@/features/recruit/stores/uiStore';
@@ -12,14 +18,13 @@ interface FormatDraft {
   date: DateFormat;
 }
 
-const TIME_FORMATS: TimeFormat[] = ['12_hour', '24_hour'];
-const DATE_FORMATS: DateFormat[] = ['DD-MM-YYYY', 'MM-DD-YYYY', 'YYYY-MM-DD'];
+const TIME_FORMATS = TimeFormatSchema.options;
+const DATE_FORMATS = DateFormatSchema.options;
 
-const TIME_FORMAT_LABELS: Record<TimeFormat, string> = {
-  '12_hour': '12-hour (AM/PM)',
-  '24_hour': '24-hour',
-};
-
+function getTimeFormatLabel(fmt: TimeFormat): string {
+  const hours = fmt.replace('_hour', '');
+  return `${hours}-hour${fmt === '12_hour' ? ' (AM/PM)' : ''}`;
+}
 
 const DEFAULT: FormatDraft = {
   time: DATE_TIME_SETTINGS_DEFAULTS.timeFormat,
@@ -57,9 +62,9 @@ export default function SettingsDateTime() {
     if (data) {
       const loaded: FormatDraft = { time: data.timeFormat, date: data.dateFormat };
       setSaved(loaded);
-      setDraft(loaded);
+      setDraft((prev) => (editMode ? prev : loaded));
     }
-  }, [data]);
+  }, [data, editMode]);
 
   function handleEdit() {
     setDraft(saved);
@@ -160,7 +165,7 @@ export default function SettingsDateTime() {
                     <span className="flex items-center gap-2 text-[14px] font-semibold text-gray-800">
                       <Clock4 size="18" /> {previewTime(saved.time)}{' '}
                       <span className="text-[12px] font-normal text-gray-400">
-                        ({TIME_FORMAT_LABELS[saved.time]})
+                        ({getTimeFormatLabel(saved.time)})
                       </span>
                     </span>
                   </div>
@@ -206,7 +211,7 @@ export default function SettingsDateTime() {
                       >
                         {selected && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />}
                       </span>
-                      {TIME_FORMAT_LABELS[fmt]}
+                      {getTimeFormatLabel(fmt)}
                       {!editMode && selected && (
                         <span className="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500 text-white">
                           Active

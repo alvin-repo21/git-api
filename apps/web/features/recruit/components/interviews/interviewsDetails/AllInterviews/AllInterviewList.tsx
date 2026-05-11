@@ -240,25 +240,25 @@ export default function InterviewsAllInterviews() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/60">
-                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-24">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-24">
                   Date/Time
                 </th>
-                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
                   Candidate
                 </th>
-                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
                   Job
                 </th>
-                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32.5">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32.5">
                   Type
                 </th>
-                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-17">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-17">
                   Round
                 </th>
-                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
                   Interviewer
                 </th>
-                <th className="px-2 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32">
                   Status
                 </th>
                 <th className="w-10" />
@@ -372,13 +372,13 @@ function InterviewRow({
       onClick={() => onSelect(item)}
     >
       {/* DATE/TIME */}
-      <td className="px-2 py-3.5 align-middle">
-        <div className="text-[13px] font-semibold text-gray-800">{dateStr}</div>
+      <td className="px-4 py-3.5 align-middle">
+        <div className="text-[13px] font-semibold text-gray-800 whitespace-nowrap">{dateStr}</div>
         <div className="text-[11px] text-gray-400 mt-0.5">{timeStr}</div>
       </td>
 
       {/* CANDIDATE */}
-      <td className="px-2 py-3.5 align-middle">
+      <td className="px-4 py-3.5 align-middle">
         <div className="flex items-center gap-2.5">
           <div
             className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
@@ -391,12 +391,12 @@ function InterviewRow({
       </td>
 
       {/* JOB */}
-      <td className="px-2 py-3.5 align-middle">
+      <td className="px-4 py-3.5 align-middle">
         <span className="text-[13px] text-gray-800">{jobTitle}</span>
       </td>
 
       {/* TYPE */}
-      <td className="px-2 py-3.5 align-middle">
+      <td className="px-4 py-3.5 align-middle">
         <span
           className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold"
           style={{ background: typeConf.bg, color: typeConf.color }}
@@ -407,12 +407,12 @@ function InterviewRow({
       </td>
 
       {/* ROUND */}
-      <td className="px-2 py-3.5 align-middle">
+      <td className="px-4 py-3.5 align-middle">
         <span className="text-[13px] text-gray-600">{item.round}</span>
       </td>
 
       {/* INTERVIEWER */}
-      <td className="px-2 py-3.5 align-middle">
+      <td className="px-4 py-3.5 align-middle">
         {interviewerNames.length > 0 ? (
           <div className="flex items-center gap-1.5">
             <span className="text-[13px] text-gray-700 font-medium truncate max-w-[120px]">
@@ -437,7 +437,7 @@ function InterviewRow({
       </td>
 
       {/* STATUS */}
-      <td className="px-2 py-3.5 align-middle">
+      <td className="px-4 py-3.5 align-middle">
         <div className="inline-flex items-center gap-1.5">
           <span
             className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold"

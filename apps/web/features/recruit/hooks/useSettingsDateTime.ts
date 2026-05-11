@@ -11,5 +11,6 @@ export function useSettingsDateTime() {
       return fetchDateTimeSettings(tenantId);
     },
     enabled: !!tenantId,
+    staleTime: Infinity,
   });
 }
