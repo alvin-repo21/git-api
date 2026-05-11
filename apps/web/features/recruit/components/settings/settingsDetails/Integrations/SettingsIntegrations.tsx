@@ -18,7 +18,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Plug, Search } from 'lucide-react';
+import Link from 'next/link';
+import { Activity, Plug, Search } from 'lucide-react';
 import { Input } from '@payezy/ui';
 import type { IntegrationCategory, IntegrationProvider, ProviderListItem } from '@payezy/contracts';
 
@@ -56,6 +57,11 @@ export default function SettingsIntegrations() {
       addToast={addToast}
     />
   );
+}
+
+interface HeaderProps {
+  /** Render the admin-only Activity link on the right side of the header. */
+  showActivityLink?: boolean;
 }
 
 interface AuthorizedProps {
@@ -134,7 +140,7 @@ function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps
 
   return (
     <div>
-      <Header />
+      <Header showActivityLink={canManage} />
 
       <SummaryCards
         summary={overviewQuery.data?.summary ?? null}
@@ -177,7 +183,7 @@ function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps
   );
 }
 
-function Header() {
+function Header({ showActivityLink = false }: HeaderProps) {
   return (
     <div className="flex items-start justify-between mb-5">
       <div className="flex items-center gap-3">
@@ -191,6 +197,15 @@ function Header() {
           </p>
         </div>
       </div>
+      {showActivityLink && (
+        <Link
+          href="/recruit/settings/integrations/events"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-indigo-600 hover:text-indigo-700 px-3 py-1.5 rounded-md hover:bg-indigo-50"
+        >
+          <Activity size={14} />
+          Activity
+        </Link>
+      )}
     </div>
   );
 }

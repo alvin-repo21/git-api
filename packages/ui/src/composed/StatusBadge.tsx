@@ -44,6 +44,8 @@ type Status =
   | 'APPROVED'
   | 'PAID'
   | 'FAILED'
+  // Integration event statuses (PE-262)
+  | 'SUCCESS'
   // Integration statuses (PE-261)
   | 'CONNECTED'
   | 'DISCONNECTED'
@@ -78,6 +80,9 @@ const STATUS_STYLES: Record<Status, string> = {
   WITHDRAWN: 'bg-danger/10 text-danger border-danger/20',
   FAILED: 'bg-danger/10 text-danger border-danger/20',
   OVERDUE: 'bg-danger/10 text-danger border-danger/20',
+
+  // Green — integration event SUCCESS (PE-262)
+  SUCCESS: 'bg-success/10 text-success border-success/20',
 
   // Grey — closed / ended / archived
   CLOSED: 'bg-muted/10 text-muted border-muted/20',
@@ -123,6 +128,9 @@ const STATUS_LABELS: Record<Status, string> = {
   EXPIRED: 'Expired',
   REVOKED: 'Revoked',
   ERROR: 'Error',
+
+  // Integration event statuses (PE-262)
+  SUCCESS: 'Success',
 };
 
 interface StatusBadgeProps {
