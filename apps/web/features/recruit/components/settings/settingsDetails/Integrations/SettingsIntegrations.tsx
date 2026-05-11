@@ -1,5 +1,284 @@
-import React from 'react';
+/**
+ * PE-261 — Settings → Integrations page.
+ *
+ * Composition:
+ *   - Header (icon + title + description)
+ *   - SummaryCards (Connected / Available / Sync Errors / Last Sync)
+ *   - CategoryTabStrip + SearchInput
+ *   - Provider card grid (placeholder list in this commit; ProviderCard lands
+ *     in the next commit. The shell is shippable on its own — counts render,
+ *     tabs filter, search works.)
+ *
+ * Permission gating lives in the next commit. For now the page renders for
+ * any authenticated user; useIntegrationsOverview's `retry: false` on 403
+ * means roles without `recruit:integrations:read` see the error state
+ * gracefully instead of an infinite retry storm.
+ */
+
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Plug, Search } from 'lucide-react';
+import { Input } from '@payezy/ui';
+import type { IntegrationCategory, IntegrationProvider, ProviderListItem } from '@payezy/contracts';
+
+import { useDisconnectIntegration } from '@/features/recruit/hooks/useDisconnectIntegration';
+import { useIntegrationsOverview } from '@/features/recruit/hooks/useIntegrationsOverview';
+import { useStartAuthorize } from '@/features/recruit/hooks/useStartAuthorize';
+import { useAuthStore } from '@/features/recruit/stores/authStore';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
+
+import CategoryTabStrip, { type CategoryTab } from './CategoryTabStrip';
+import ConfigureDrawer from './ConfigureDrawer';
+import { visibleCategories } from './integration-feature-flags';
+import { hasIntegrationsManage, hasIntegrationsRead } from './permissions';
+import ProviderCard from './ProviderCard';
+import SummaryCards from './SummaryCards';
+import { useOAuthPopup } from './useOAuthPopup';
 
 export default function SettingsIntegrations() {
-  return <div>Coming soon</div>;
+  const role = useAuthStore((s) => s.activeRole?.role ?? null);
+  const isCompanyAdmin = useAuthStore((s) => s.isCompanyAdmin);
+  const canRead = hasIntegrationsRead(role, isCompanyAdmin);
+  const canManage = hasIntegrationsManage(role, isCompanyAdmin);
+  const addToast = useUiStore((s) => s.addToast);
+
+  // Short-circuit before we issue the overview query for users who can't
+  // read — saves a guaranteed-403 round trip. The hook itself also refuses
+  // to retry on 403 as belt-and-braces.
+  if (!canRead) {
+    return <NoPermissionState />;
+  }
+
+  return (
+    <SettingsIntegrationsAuthorized
+      canManage={canManage}
+      addToast={addToast}
+    />
+  );
+}
+
+interface AuthorizedProps {
+  canManage: boolean;
+  addToast: (toast: { type: 'success' | 'error' | 'info'; title: string; description?: string }) => void;
+}
+
+function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps) {
+  const overviewQuery = useIntegrationsOverview();
+  const disconnectMutation = useDisconnectIntegration();
+  const authorizeMutation = useStartAuthorize();
+  const openPopup = useOAuthPopup();
+  const [activeTab, setActiveTab] = useState<CategoryTab>('ALL');
+  const [search, setSearch] = useState('');
+  const [configuringKey, setConfiguringKey] = useState<IntegrationProvider | null>(null);
+
+  const categories = useMemo(() => visibleCategories(), []);
+
+  const { counts, allProviders } = useMemo(() => {
+    const overview = overviewQuery.data;
+    const localCounts: Partial<Record<IntegrationCategory, number>> = {};
+    const flat: ProviderListItem[] = [];
+    if (!overview) return { counts: localCounts, allProviders: flat };
+    for (const cat of categories) {
+      const list = overview.byCategory[cat] ?? [];
+      localCounts[cat] = list.length;
+      flat.push(...list);
+    }
+    return { counts: localCounts, allProviders: flat };
+  }, [overviewQuery.data, categories]);
+
+  function handleConfigure(key: IntegrationProvider): void {
+    setConfiguringKey(key);
+  }
+
+  async function handleConnect(key: IntegrationProvider): Promise<void> {
+    try {
+      const { url } = await authorizeMutation.mutateAsync(key);
+      const result = await openPopup(url);
+      if (result.status === 'CONNECTED') {
+        addToast({ type: 'success', title: `Connected to ${key}` });
+        await overviewQuery.refetch();
+      } else {
+        addToast({
+          type: 'error',
+          title: `Could not connect to ${key}`,
+          description: result.error ?? 'Authorization did not complete.',
+        });
+      }
+    } catch (err) {
+      const status = (err as { statusCode?: number })?.statusCode;
+      const message =
+        status === 501
+          ? `${key} isn't available in this build yet — coming soon.`
+          : (err as { message?: string })?.message ?? 'Could not open the authorization popup.';
+      addToast({
+        type: status === 501 ? 'info' : 'error',
+        title: status === 501 ? `${key} not yet available` : `Could not connect to ${key}`,
+        description: message,
+      });
+    }
+  }
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return allProviders.filter((p) => {
+      if (activeTab !== 'ALL' && p.category !== activeTab) return false;
+      if (!q) return true;
+      return (
+        p.displayName.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.key.toLowerCase().includes(q)
+      );
+    });
+  }, [allProviders, activeTab, search]);
+
+  return (
+    <div>
+      <Header />
+
+      <SummaryCards
+        summary={overviewQuery.data?.summary ?? null}
+        loading={overviewQuery.isLoading}
+      />
+
+      <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
+        <CategoryTabStrip
+          categories={categories}
+          counts={counts}
+          active={activeTab}
+          onChange={setActiveTab}
+        />
+        <SearchBar value={search} onChange={setSearch} />
+      </div>
+
+      {overviewQuery.isLoading && <LoadingState />}
+      {overviewQuery.isError && <ErrorState error={overviewQuery.error} />}
+      {overviewQuery.isSuccess && filtered.length === 0 && <EmptyState search={search} />}
+      {overviewQuery.isSuccess && filtered.length > 0 && (
+        <div className="grid grid-cols-3 gap-3" data-testid="provider-grid">
+          {filtered.map((p) => (
+            <ProviderCard
+              key={p.key}
+              item={p}
+              canManage={canManage}
+              busy={disconnectMutation.isPending}
+              onConnect={() => handleConnect(p.key)}
+              onConfigure={() => handleConfigure(p.key)}
+              onDisconnect={() => disconnectMutation.mutate(p.key)}
+            />
+          ))}
+        </div>
+      )}
+
+      {configuringKey && (
+        <ConfigureDrawer providerKey={configuringKey} onClose={() => setConfiguringKey(null)} />
+      )}
+    </div>
+  );
+}
+
+function Header() {
+  return (
+    <div className="flex items-start justify-between mb-5">
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 rounded-2xl flex items-center justify-center bg-gradient-to-br from-indigo-50 to-indigo-100 text-indigo-600">
+          <Plug size={20} />
+        </div>
+        <div>
+          <h2 className="text-[20px] font-black text-slate-900">Integrations</h2>
+          <p className="text-[13px] text-slate-500 mt-0.5">
+            Connect PayEzy Recruit with your existing tools and platforms
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface SearchBarProps {
+  value: string;
+  onChange: (next: string) => void;
+}
+
+function SearchBar({ value, onChange }: SearchBarProps) {
+  return (
+    <div className="relative">
+      <Search
+        size={13}
+        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+      />
+      <Input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Search integrations…"
+        className="h-9 w-60 pl-8 pr-3 rounded-xl text-[13px]"
+      />
+    </div>
+  );
+}
+
+function LoadingState() {
+  return (
+    <div className="grid grid-cols-3 gap-3">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div
+          key={i}
+          className="rounded-2xl border border-slate-100 bg-white p-5 h-40 animate-pulse"
+        />
+      ))}
+    </div>
+  );
+}
+
+interface ErrorStateProps {
+  error: unknown;
+}
+
+function ErrorState({ error }: ErrorStateProps) {
+  const code = (error as { statusCode?: number })?.statusCode;
+  const message =
+    code === 403
+      ? "You don't have permission to view integrations. Ask an admin to grant access."
+      : 'Could not load integrations. Please try again.';
+  return (
+    <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center">
+      <p className="text-[13px] font-medium text-slate-600">{message}</p>
+    </div>
+  );
+}
+
+function NoPermissionState() {
+  return (
+    <div>
+      <Header />
+      <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center">
+        <Plug size={28} className="mx-auto mb-2 text-slate-300" />
+        <p className="text-[14px] font-semibold text-slate-700">
+          You don&apos;t have permission to view integrations
+        </p>
+        <p className="text-[12px] text-slate-500 mt-1">
+          Ask an admin or manager in your workspace for access.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+interface EmptyStateProps {
+  search: string;
+}
+
+function EmptyState({ search }: EmptyStateProps) {
+  return (
+    <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center">
+      <Plug size={28} className="mx-auto mb-2 text-slate-300" />
+      <p className="text-[13px] font-medium text-slate-500">No integrations match your filters</p>
+      {search && (
+        <p className="text-[12px] text-slate-400 mt-0.5">
+          Try clearing the search or selecting a different category.
+        </p>
+      )}
+    </div>
+  );
 }
