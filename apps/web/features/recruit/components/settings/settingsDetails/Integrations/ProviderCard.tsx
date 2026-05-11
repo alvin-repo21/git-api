@@ -21,6 +21,7 @@
 
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { MoreHorizontal } from 'lucide-react';
 import {
   Button,
@@ -51,6 +52,13 @@ export default function ProviderCard({
   onConfigure,
   onDisconnect,
 }: ProviderCardProps) {
+  const router = useRouter();
+  const handleViewActivity = (): void => {
+    // PE-262 — deep-link to the admin events page pre-filtered to this
+    // provider. ProviderListItem doesn't carry the integration row id so
+    // we filter by provider key — the events list still narrows usefully.
+    router.push(`/recruit/settings/integrations/events?provider=${item.key}`);
+  };
   const cta = pickCta(item);
   const isConnected = item.status === 'CONNECTED';
   const accentClass = isConnected
@@ -88,7 +96,12 @@ export default function ProviderCard({
       {canManage && (
         <div className="flex items-center justify-between gap-2 mt-auto pt-2">
           <CtaButton cta={cta} busy={busy} onConnect={onConnect} onConfigure={onConfigure} />
-          {isConnected && <OverflowMenu onDisconnect={onDisconnect} />}
+          {isConnected && (
+            <OverflowMenu
+              onDisconnect={onDisconnect}
+              onViewActivity={handleViewActivity}
+            />
+          )}
         </div>
       )}
     </div>
@@ -173,7 +186,13 @@ function CtaButton({ cta, busy, onConnect, onConfigure }: CtaButtonProps) {
   );
 }
 
-function OverflowMenu({ onDisconnect }: { onDisconnect: () => void }) {
+function OverflowMenu({
+  onDisconnect,
+  onViewActivity,
+}: {
+  onDisconnect: () => void;
+  onViewActivity: () => void;
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -182,6 +201,7 @@ function OverflowMenu({ onDisconnect }: { onDisconnect: () => void }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={onViewActivity}>View activity</DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
             // Confirm before sending — disconnect revokes server-side and
