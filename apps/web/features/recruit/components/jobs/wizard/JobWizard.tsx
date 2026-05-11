@@ -202,11 +202,35 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
   const handleNext = useCallback(async () => {
     const step = WIZARD_STEPS[activeStep];
     if (!step) return;
-    const valid = await form.trigger(step.fields as (keyof JobWizardFormData)[]);
-    if (valid) {
+
+    // zodResolver validates the whole schema regardless of which fields are named.
+    // Calling trigger() with no args ensures nested array item errors (e.g.
+    // screeningQuestions[0].question) are written into form.formState.errors before
+    // we inspect them below. Passing only the top-level field name like
+    // 'screeningQuestions' causes trigger to return true even when child fields fail,
+    // because the error lives on the child path, not on the parent.
+    await form.trigger();
+
+    // Check the current step's fields — for array fields, inspect nested item errors.
+    const errors = form.formState.errors;
+    const stepHasError = step.fields.some((f) => {
+      const fieldError = errors[f as keyof typeof errors];
+      if (!fieldError) return false;
+      if (Array.isArray(fieldError)) {
+        // Array field: errors[f] is an array of per-item error objects
+        return (fieldError as Record<string, unknown>[]).some(
+          (item) => item && Object.keys(item).length > 0,
+        );
+      }
+      return true;
+    });
+
+    if (!stepHasError) {
       if (activeStep < WIZARD_STEPS.length - 1) setActiveStep((s) => s + 1);
     } else {
-      const firstErrorField = step.fields.find((f) => form.getFieldState(f).invalid);
+      const firstErrorField = step.fields.find(
+        (f) => form.getFieldState(f as keyof JobWizardFormData).invalid,
+      );
       if (firstErrorField) {
         document
           .getElementById(firstErrorField)
