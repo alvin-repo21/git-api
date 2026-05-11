@@ -20,18 +20,26 @@
 import { useMemo, useState } from 'react';
 import { Plug, Search } from 'lucide-react';
 import { Input } from '@payezy/ui';
-import type { IntegrationCategory, ProviderListItem } from '@payezy/contracts';
+import type { IntegrationCategory, IntegrationProvider, ProviderListItem } from '@payezy/contracts';
 
+import { useDisconnectIntegration } from '@/features/recruit/hooks/useDisconnectIntegration';
 import { useIntegrationsOverview } from '@/features/recruit/hooks/useIntegrationsOverview';
 
 import CategoryTabStrip, { type CategoryTab } from './CategoryTabStrip';
-import { CATEGORY_LABELS, visibleCategories } from './integration-feature-flags';
+import { visibleCategories } from './integration-feature-flags';
+import ProviderCard from './ProviderCard';
 import SummaryCards from './SummaryCards';
 
 export default function SettingsIntegrations() {
   const overviewQuery = useIntegrationsOverview();
+  const disconnectMutation = useDisconnectIntegration();
   const [activeTab, setActiveTab] = useState<CategoryTab>('ALL');
   const [search, setSearch] = useState('');
+
+  // Permission gating + Connect/Configure wiring land in the next commit.
+  // For now we render the cards with placeholder no-op handlers for the
+  // actions that need the OAuth popup or the drawer.
+  const canManage = true;
 
   const categories = useMemo(() => visibleCategories(), []);
 
@@ -47,6 +55,15 @@ export default function SettingsIntegrations() {
     }
     return { counts: localCounts, allProviders: flat };
   }, [overviewQuery.data, categories]);
+
+  // Stubbed handlers — OAuth popup + Configure drawer land in subsequent commits.
+  // Wiring them in now keeps ProviderCard's signature stable across commits.
+  function handleConnect(_key: IntegrationProvider): void {
+    // no-op until commit #6
+  }
+  function handleConfigure(_key: IntegrationProvider): void {
+    // no-op until commit #5
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -84,21 +101,19 @@ export default function SettingsIntegrations() {
       {overviewQuery.isError && <ErrorState error={overviewQuery.error} />}
       {overviewQuery.isSuccess && filtered.length === 0 && <EmptyState search={search} />}
       {overviewQuery.isSuccess && filtered.length > 0 && (
-        // Placeholder grid — ProviderCard component lands in the next commit.
-        // Rendering a minimal name/status pair here so the search + tab filter
-        // are exercisable and the page is shippable on its own.
-        <ul className="grid grid-cols-3 gap-3" data-testid="provider-list-placeholder">
+        <div className="grid grid-cols-3 gap-3" data-testid="provider-grid">
           {filtered.map((p) => (
-            <li
+            <ProviderCard
               key={p.key}
-              className="rounded-2xl border border-slate-100 bg-white p-4 text-[13px]"
-            >
-              <div className="font-semibold text-slate-900">{p.displayName}</div>
-              <div className="text-slate-500 text-[11px]">{CATEGORY_LABELS[p.category]}</div>
-              <div className="text-slate-400 text-[11px] mt-2">{p.status}</div>
-            </li>
+              item={p}
+              canManage={canManage}
+              busy={disconnectMutation.isPending}
+              onConnect={() => handleConnect(p.key)}
+              onConfigure={() => handleConfigure(p.key)}
+              onDisconnect={() => disconnectMutation.mutate(p.key)}
+            />
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
