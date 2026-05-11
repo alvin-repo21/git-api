@@ -2,6 +2,7 @@
 
 import { ExternalLink, Clock } from 'lucide-react';
 import { relativeTime, formatShortDate } from '../applicantUtils';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 
 const RIGHT_TO_WORK_LABEL = {
   CONFIRMED: '✓ Confirmed',
@@ -10,6 +11,7 @@ const RIGHT_TO_WORK_LABEL = {
 };
 
 export default function ApplicationsDetails({ applicant }) {
+  const { formatDate } = useDateTimeFormat();
   const fullName = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
 
   const rows = [
@@ -29,12 +31,12 @@ export default function ApplicationsDetails({ applicant }) {
     [
       'GDPR Consent',
       applicant.gdpr_consent_at
-        ? `✓ Granted on ${formatShortDate(applicant.gdpr_consent_at)}`
+        ? `✓ Granted on ${formatShortDate(applicant.gdpr_consent_at, formatDate)}`
         : '✗ Not given',
     ],
     [
       'Applied',
-      applicant.applied_at ? formatShortDate(applicant.applied_at) : null,
+      applicant.applied_at ? formatShortDate(applicant.applied_at, formatDate) : null,
     ],
   ].filter(([, v]) => v);
 

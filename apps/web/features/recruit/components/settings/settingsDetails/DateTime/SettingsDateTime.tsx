@@ -1,68 +1,70 @@
 'use client';
 import { CheckCircle, Pencil, CalendarClock, Clock4, CalendarDays } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@payezy/ui';
-
-type TimeFormat = '12-hour (AM/PM)' | '24-hour';
-type DateFormat = 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' | 'DD MMM YYYY';
+import {
+  TimeFormatSchema,
+  DateFormatSchema,
+  DATE_TIME_SETTINGS_DEFAULTS,
+  type TimeFormat,
+  type DateFormat,
+} from '@payezy/contracts';
+import { useSettingsDateTime } from '@/features/recruit/hooks/useSettingsDateTime';
+import { useUpdateDateTimeSettings } from '@/features/recruit/hooks/useUpdateDateTimeSettings';
+import { useUiStore } from '@/features/recruit/stores/uiStore';
 
 interface FormatDraft {
   time: TimeFormat;
   date: DateFormat;
 }
 
-const TIME_FORMATS: TimeFormat[] = ['12-hour (AM/PM)', '24-hour'];
-const DATE_FORMATS: DateFormat[] = ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD', 'DD MMM YYYY'];
+const TIME_FORMATS = TimeFormatSchema.options;
+const DATE_FORMATS = DateFormatSchema.options;
 
-const DEFAULT: FormatDraft = { time: '24-hour', date: 'DD/MM/YYYY' };
+function getTimeFormatLabel(fmt: TimeFormat): string {
+  const hours = fmt.replace('_hour', '');
+  return `${hours}-hour${fmt === '12_hour' ? ' (AM/PM)' : ''}`;
+}
 
-const MONTH_NAMES = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+const DEFAULT: FormatDraft = {
+  time: DATE_TIME_SETTINGS_DEFAULTS.timeFormat,
+  date: DATE_TIME_SETTINGS_DEFAULTS.dateFormat,
+};
 
-function formatTime(fmt: TimeFormat): string {
+function previewTime(fmt: TimeFormat): string {
   const now = new Date();
   return now.toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: fmt === '12-hour (AM/PM)',
+    hour12: fmt === '12_hour',
   });
 }
 
-function formatDate(fmt: DateFormat): string {
+function previewDate(fmt: DateFormat): string {
   const now = new Date();
-  const d = String(now.getDate()).padStart(2, '0');
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const y = now.getFullYear();
-  const mon = MONTH_NAMES[now.getMonth()] ?? '';
-  switch (fmt) {
-    case 'DD/MM/YYYY':
-      return `${d}/${m}/${y}`;
-    case 'MM/DD/YYYY':
-      return `${m}/${d}/${y}`;
-    case 'YYYY-MM-DD':
-      return `${y}-${m}-${d}`;
-    case 'DD MMM YYYY':
-      return `${d} ${mon} ${y}`;
-  }
+  const DD = String(now.getDate()).padStart(2, '0');
+  const MM = String(now.getMonth() + 1).padStart(2, '0');
+  const YYYY = String(now.getFullYear());
+  return fmt.replace('DD', DD).replace('MM', MM).replace('YYYY', YYYY);
 }
 
 export default function SettingsDateTime() {
+  const { data, isLoading } = useSettingsDateTime();
+  const updateMutation = useUpdateDateTimeSettings();
+  const addToast = useUiStore((s) => s.addToast);
+
   const [editMode, setEditMode] = useState(false);
   const [success, setSuccess] = useState(false);
   const [saved, setSaved] = useState<FormatDraft>(DEFAULT);
   const [draft, setDraft] = useState<FormatDraft>(DEFAULT);
+
+  useEffect(() => {
+    if (data) {
+      const loaded: FormatDraft = { time: data.timeFormat, date: data.dateFormat };
+      setSaved(loaded);
+      setDraft((prev) => (editMode ? prev : loaded));
+    }
+  }, [data, editMode]);
 
   function handleEdit() {
     setDraft(saved);
@@ -75,10 +77,15 @@ export default function SettingsDateTime() {
     setEditMode(false);
   }
 
-  function handleUpdate() {
-    setSaved(draft);
-    setSuccess(true);
-    setEditMode(false);
+  async function handleUpdate() {
+    try {
+      await updateMutation.mutateAsync({ timeFormat: draft.time, dateFormat: draft.date });
+      setSaved(draft);
+      setSuccess(true);
+      setEditMode(false);
+    } catch {
+      addToast({ type: 'error', title: 'Failed to save settings. Please try again.' });
+    }
   }
 
   return (
@@ -103,7 +110,7 @@ export default function SettingsDateTime() {
             className="flex items-center gap-2 px-4 rounded-full text-[12px] font-bold h-9"
           >
             <Pencil size={13} />
-            Edit Password
+            Edit Settings
           </Button>
         )}
         {editMode && (
@@ -118,9 +125,10 @@ export default function SettingsDateTime() {
             <Button
               variant="primary"
               onClick={handleUpdate}
-              className="flex items-center gap-2 px-4 rounded-full text-[12px] font-bold h-9"
+              disabled={updateMutation.isPending}
+              className="flex items-center gap-2 px-4 rounded-full text-[12px] font-bold h-9 disabled:opacity-60"
             >
-              Update Settings
+              {updateMutation.isPending ? 'Saving…' : 'Update Settings'}
             </Button>
           </div>
         )}
@@ -137,24 +145,43 @@ export default function SettingsDateTime() {
             )}
 
             <div className="flex gap-8">
-              <div>
-                <p className="text-[13px] font-bold text-gray-500 uppercase tracking-wide mb-1.5">
-                  Current Time
-                </p>
-                <span className="flex items-center gap-2 text-[14px] font-semibold text-gray-800">
-                  <Clock4 size="18" /> {formatTime(saved.time)}{' '}
-                  <span className="text-[12px] font-normal text-gray-400">({saved.time})</span>
-                </span>
-              </div>
-              <div>
-                <p className="text-[13px] font-bold text-gray-500 uppercase tracking-wide mb-1.5">
-                  Current Date
-                </p>
-                <span className="flex items-center gap-2 text-[14px] font-semibold text-gray-800">
-                  <CalendarDays size="18" /> {formatDate(saved.date)}{' '}
-                  <span className="text-[12px] font-normal text-gray-400">({saved.date})</span>
-                </span>
-              </div>
+              {isLoading ? (
+                <>
+                  <div className="space-y-2">
+                    <div className="h-3 w-24 rounded bg-gray-200 animate-pulse" />
+                    <div className="h-5 w-36 rounded bg-gray-200 animate-pulse" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-3 w-24 rounded bg-gray-200 animate-pulse" />
+                    <div className="h-5 w-36 rounded bg-gray-200 animate-pulse" />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <p className="text-[13px] font-bold text-gray-500 uppercase tracking-wide mb-1.5">
+                      Current Time
+                    </p>
+                    <span className="flex items-center gap-2 text-[14px] font-semibold text-gray-800">
+                      <Clock4 size="18" /> {previewTime(saved.time)}{' '}
+                      <span className="text-[12px] font-normal text-gray-400">
+                        ({getTimeFormatLabel(saved.time)})
+                      </span>
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-[13px] font-bold text-gray-500 uppercase tracking-wide mb-1.5">
+                      Current Date
+                    </p>
+                    <span className="flex items-center gap-2 text-[14px] font-semibold text-gray-800">
+                      <CalendarDays size="18" /> {previewDate(saved.date)}{' '}
+                      <span className="text-[12px] font-normal text-gray-400">
+                        ({saved.date})
+                      </span>
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Time format */}
@@ -184,7 +211,7 @@ export default function SettingsDateTime() {
                       >
                         {selected && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />}
                       </span>
-                      {fmt}
+                      {getTimeFormatLabel(fmt)}
                       {!editMode && selected && (
                         <span className="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500 text-white">
                           Active
@@ -210,7 +237,7 @@ export default function SettingsDateTime() {
                       type="button"
                       disabled={!editMode}
                       onClick={() => setDraft((d) => ({ ...d, date: fmt }))}
-                      className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[14px] font-medium transition-colors h-10  ${
+                      className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[14px] font-medium transition-colors h-10 ${
                         selected
                           ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
                           : 'border-gray-200 bg-white text-gray-600'
@@ -223,7 +250,7 @@ export default function SettingsDateTime() {
                       >
                         {selected && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />}
                       </span>
-                      <span className="">{fmt}</span>
+                      {fmt}
                       {!editMode && selected && (
                         <span className="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500 text-white">
                           Active

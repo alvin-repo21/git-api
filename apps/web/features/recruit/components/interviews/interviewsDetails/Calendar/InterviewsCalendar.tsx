@@ -5,7 +5,11 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Button,
-  Select, SelectTrigger, SelectContent, SelectItem, SelectValue,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
   Card,
 } from '@payezy/ui';
 import { InterviewTypeSchema } from '@payezy/contracts';
@@ -13,6 +17,7 @@ import type { InterviewScheduleResponse, InterviewType } from '@payezy/contracts
 import { fetchAllInterviews } from '../../../../api/interviews';
 import { fetchJobs } from '../../../../api/jobs';
 import { useAuthStore } from '../../../../stores/authStore';
+import { useDateTimeFormat } from '../../../../hooks/useDateTimeFormat';
 import { InterviewDetailPanel } from '../AllInterviews/InterviewDetailPanel';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -23,11 +28,11 @@ const START_HOUR = 0;
 const DAY_LABELS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
 const TYPE_COLORS: Record<string, { bg: string; color: string }> = {
-  PHONE:     { bg: '#FEF9C3', color: '#854D0E' },
-  VIDEO:     { bg: '#DBEAFE', color: '#1D4ED8' },
+  PHONE: { bg: '#FEF9C3', color: '#854D0E' },
+  VIDEO: { bg: '#DBEAFE', color: '#1D4ED8' },
   IN_PERSON: { bg: '#DCFCE7', color: '#166534' },
   TECHNICAL: { bg: '#EDE9FE', color: '#5B21B6' },
-  PANEL:     { bg: '#FCE7F3', color: '#9D174D' },
+  PANEL: { bg: '#FCE7F3', color: '#9D174D' },
 };
 
 function getTypeColor(type: string) {
@@ -81,22 +86,8 @@ function isSameMonth(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 }
 
-function formatWeekRange(weekStart: Date): string {
-  const weekEnd = addDays(weekStart, 6);
-  const sm = weekStart.toLocaleDateString('en-GB', { month: 'short' });
-  const em = weekEnd.toLocaleDateString('en-GB', { month: 'short' });
-  const ey = weekEnd.getFullYear();
-  return `${weekStart.getDate()} ${sm} – ${weekEnd.getDate()} ${em} ${ey}`;
-}
-
 function formatMonthYear(date: Date): string {
   return date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-}
-
-function formatDayFull(date: Date): string {
-  return date.toLocaleDateString('en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  });
 }
 
 function isToday(date: Date): boolean {
@@ -108,10 +99,6 @@ function isWeekend(date: Date): boolean {
   return d === 0 || d === 6;
 }
 
-function pad(n: number) {
-  return String(n).padStart(2, '0');
-}
-
 function dateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -119,12 +106,14 @@ function dateKey(date: Date): string {
 function resolveName(iv: InterviewScheduleResponse): string {
   const r = iv as Record<string, unknown>;
   const first = (r['candidateFirstName'] as string | undefined) ?? '';
-  const last  = (r['candidateLastName']  as string | undefined) ?? '';
+  const last = (r['candidateLastName'] as string | undefined) ?? '';
   if (first || last) return `${first} ${last}`.trim();
   return iv.title ?? '—';
 }
 
-function toEventsByDate(items: InterviewScheduleResponse[]): Map<string, InterviewScheduleResponse[]> {
+function toEventsByDate(
+  items: InterviewScheduleResponse[],
+): Map<string, InterviewScheduleResponse[]> {
   const map = new Map<string, InterviewScheduleResponse[]>();
   for (const iv of items) {
     const k = dateKey(new Date(iv.scheduledAt));
@@ -146,15 +135,17 @@ function toCalendarEvents(items: InterviewScheduleResponse[], weekStart: Date): 
     const dt = new Date(iv.scheduledAt);
     const dayOffset = Math.round((new Date(dt).setHours(0, 0, 0, 0) - wsTime) / 86_400_000);
     if (dayOffset < 0 || dayOffset > 6) return [];
-    return [{
-      id: iv.id ?? '',
-      dayOffset,
-      candidateName: resolveName(iv),
-      startHour: dt.getHours(),
-      startMin: dt.getMinutes(),
-      durationMinutes: iv.durationMinutes,
-      interviewers: resolveInterviewerNames(iv),
-    }];
+    return [
+      {
+        id: iv.id ?? '',
+        dayOffset,
+        candidateName: resolveName(iv),
+        startHour: dt.getHours(),
+        startMin: dt.getMinutes(),
+        durationMinutes: iv.durationMinutes,
+        interviewers: resolveInterviewerNames(iv),
+      },
+    ];
   });
 }
 
@@ -179,13 +170,14 @@ function toDayEvents(items: InterviewScheduleResponse[], date: Date): CalendarEv
 // ── EventBlock (used by week + day views) ─────────────────────────────────────
 
 function EventBlock({ ev, onClick }: { ev: CalendarEvent; onClick?: () => void }) {
+  const { formatTimeParts } = useDateTimeFormat();
   const top = (ev.startHour - START_HOUR + ev.startMin / 60) * HOUR_HEIGHT;
   const height = Math.max((ev.durationMinutes / 60) * HOUR_HEIGHT, 24);
   const endTotalMin = ev.startHour * 60 + ev.startMin + ev.durationMinutes;
   const endH = Math.floor(endTotalMin / 60);
   const endM = endTotalMin % 60;
-  const firstName   = ev.interviewers[0] ?? '';
-  const extraCount  = ev.interviewers.length - 1;
+  const firstName = ev.interviewers[0] ?? '';
+  const extraCount = ev.interviewers.length - 1;
 
   return (
     <div
@@ -198,15 +190,17 @@ function EventBlock({ ev, onClick }: { ev: CalendarEvent; onClick?: () => void }
       </div>
       {height >= 36 && (
         <div className="text-[10px] text-gray-500 leading-tight truncate">
-          {pad(ev.startHour)}:{pad(ev.startMin)} – {pad(endH)}:{pad(endM)}
+          {formatTimeParts(ev.startHour, ev.startMin)} – {formatTimeParts(endH, endM)}
         </div>
       )}
       {height >= 48 && firstName && (
         <div className="flex items-center gap-1 text-[10px] text-gray-400">
           <span className="truncate">{firstName}</span>
           {extraCount > 0 && (
-            <span className="shrink-0 font-bold rounded-full px-1 py-0.5 leading-none"
-              style={{ background: '#EEF2FF', color: '#4F46E5', fontSize: 9 }}>
+            <span
+              className="shrink-0 font-bold rounded-full px-1 py-0.5 leading-none"
+              style={{ background: '#EEF2FF', color: '#4F46E5', fontSize: 9 }}
+            >
               +{extraCount}
             </span>
           )}
@@ -226,7 +220,10 @@ function CurrentTimeLine() {
       const now = new Date();
       const h = now.getHours();
       const m = now.getMinutes();
-      if (h < START_HOUR || h >= START_HOUR + HOURS.length) { setTop(null); return; }
+      if (h < START_HOUR || h >= START_HOUR + HOURS.length) {
+        setTop(null);
+        return;
+      }
       setTop((h - START_HOUR + m / 60) * HOUR_HEIGHT);
     }
     update();
@@ -335,14 +332,14 @@ function MonthView({
                 {extra > 0 && (
                   <div className="relative">
                     {hoveredKey === k && (
-                      <div
-                        className="fixed inset-0 z-40"
-                        onClick={() => setHoveredKey(null)}
-                      />
+                      <div className="fixed inset-0 z-40" onClick={() => setHoveredKey(null)} />
                     )}
                     <div
                       className="text-[10px] text-gray-500 px-1 font-semibold cursor-pointer hover:text-indigo-600"
-                      onClick={(e) => { e.stopPropagation(); setHoveredKey(hoveredKey === k ? null : k); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setHoveredKey(hoveredKey === k ? null : k);
+                      }}
                     >
                       +{extra} more
                     </div>
@@ -359,7 +356,10 @@ function MonthView({
                               key={iv.id ?? j}
                               className="rounded px-2 py-1 text-[11px] font-medium cursor-pointer hover:opacity-80 truncate"
                               style={{ background: bg, color }}
-                              onClick={() => { setHoveredKey(null); onSelect?.(iv); }}
+                              onClick={() => {
+                                setHoveredKey(null);
+                                onSelect?.(iv);
+                              }}
                             >
                               {resolveName(iv)}
                             </div>
@@ -380,7 +380,16 @@ function MonthView({
 
 // ── DayView ───────────────────────────────────────────────────────────────────
 
-function DayView({ items, date, onSelectId }: { items: InterviewScheduleResponse[]; date: Date; onSelectId?: (id: string) => void }) {
+function DayView({
+  items,
+  date,
+  onSelectId,
+}: {
+  items: InterviewScheduleResponse[];
+  date: Date;
+  onSelectId?: (id: string) => void;
+}) {
+  const { formatTimeParts } = useDateTimeFormat();
   const events = toDayEvents(items, date);
   const isCurrentDay = isToday(date);
 
@@ -398,7 +407,9 @@ function DayView({ items, date, onSelectId }: { items: InterviewScheduleResponse
               className="absolute w-full flex items-start justify-end pr-2"
               style={{ top: (h - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}
             >
-              <span className="text-[11px] text-gray-400 -mt-2">{pad(h)}:00</span>
+              <span className="text-[11px] text-gray-400 -mt-2">
+                {formatTimeParts(h, 0)}
+              </span>
             </div>
           ))}
         </div>
@@ -411,7 +422,8 @@ function DayView({ items, date, onSelectId }: { items: InterviewScheduleResponse
               style={{
                 position: 'absolute',
                 top: (h - START_HOUR) * HOUR_HEIGHT,
-                left: 0, right: 0,
+                left: 0,
+                right: 0,
                 height: HOUR_HEIGHT,
                 borderTop: '1px solid #F3F4F6',
               }}
@@ -432,9 +444,12 @@ function DayView({ items, date, onSelectId }: { items: InterviewScheduleResponse
 type ViewMode = 'day' | 'week' | 'month';
 
 export default function InterviewsCalendar() {
+  const { formatTimeParts, formatDate } = useDateTimeFormat();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<ViewMode>('week');
-  const [selectedInterview, setSelectedInterview] = useState<InterviewScheduleResponse | null>(null);
+  const [selectedInterview, setSelectedInterview] = useState<InterviewScheduleResponse | null>(
+    null,
+  );
 
   const [jobFilter, setJobFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState<InterviewType | 'all'>('all');
@@ -451,10 +466,11 @@ export default function InterviewsCalendar() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['all-interviews-calendar', tenantId, jobFilter, typeFilter],
-    queryFn: () => fetchAllInterviews(tenantId!, {
-      ...(jobFilter  !== 'all' && { jobPostingId: jobFilter }),
-      ...(typeFilter !== 'all' && { interviewType: typeFilter }),
-    } as unknown as Parameters<typeof fetchAllInterviews>[1]),
+    queryFn: () =>
+      fetchAllInterviews(tenantId!, {
+        ...(jobFilter !== 'all' && { jobPostingId: jobFilter }),
+        ...(typeFilter !== 'all' && { interviewType: typeFilter }),
+      } as unknown as Parameters<typeof fetchAllInterviews>[1]),
     enabled: !!tenantId,
     staleTime: 30_000,
   });
@@ -468,16 +484,18 @@ export default function InterviewsCalendar() {
   const todayColIdx = weekDays.findIndex((d) => isToday(d));
 
   function prev() {
-    if (view === 'day')   setCurrentDate((d) => addDays(d, -1));
+    if (view === 'day') setCurrentDate((d) => addDays(d, -1));
     else if (view === 'week') setCurrentDate((d) => addDays(d, -7));
-    else                  setCurrentDate((d) => addMonths(d, -1));
+    else setCurrentDate((d) => addMonths(d, -1));
   }
   function next() {
-    if (view === 'day')   setCurrentDate((d) => addDays(d, 1));
+    if (view === 'day') setCurrentDate((d) => addDays(d, 1));
     else if (view === 'week') setCurrentDate((d) => addDays(d, 7));
-    else                  setCurrentDate((d) => addMonths(d, 1));
+    else setCurrentDate((d) => addMonths(d, 1));
   }
-  function goToday() { setCurrentDate(new Date()); }
+  function goToday() {
+    setCurrentDate(new Date());
+  }
 
   function handleSelectId(id: string) {
     const iv = allItems.find((x) => x.id === id);
@@ -485,209 +503,229 @@ export default function InterviewsCalendar() {
   }
 
   const toolbarLabel =
-    view === 'day'  ? formatDayFull(currentDate) :
-    view === 'week' ? formatWeekRange(weekStart)  :
-    formatMonthYear(currentDate);
+    view === 'day'
+      ? `${currentDate.toLocaleDateString('en-GB', { weekday: 'long' })}, ${formatDate(currentDate)}`
+      : view === 'week'
+        ? `${formatDate(weekStart)} to ${formatDate(addDays(weekStart, 6))}`
+        : formatMonthYear(currentDate);
 
   return (
     <>
-    <Card className="rounded-xl overflow-hidden py-0 gap-0">
-      {/* ── Toolbar ── */}
-      <div
-        className="flex items-center justify-between px-4 py-3 flex-wrap gap-3"
-        style={{ borderBottom: '1px solid #F1F5F9' }}
-      >
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" onClick={prev} className="h-7 w-7 rounded-full">
-            <ChevronLeft size={14} />
-          </Button>
-          <span className="text-[14px] font-bold text-gray-900 whitespace-nowrap px-1">
-            {toolbarLabel}
-          </span>
-          <Button variant="ghost" size="icon" onClick={next} className="h-7 w-7 rounded-full">
-            <ChevronRight size={14} />
-          </Button>
-          <Button variant="outline" size="sm" onClick={goToday} className="ml-1 h-7 rounded-full text-[12px]">
-            Today
-          </Button>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <Select value={jobFilter} onValueChange={setJobFilter}>
-            <SelectTrigger className="h-8 w-32 text-[12px]">
-              <SelectValue placeholder="All Jobs" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Jobs</SelectItem>
-              {jobOptions.map((job) => (
-                <SelectItem key={job.id} value={job.id}>{job.title}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as InterviewType | 'all')}>
-            <SelectTrigger className="h-8 w-32 text-[12px]">
-              <SelectValue placeholder="All Types" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              {InterviewTypeSchema.options.map((t) => (
-                <SelectItem key={t} value={t}>
-                  {t.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <div
-            className="flex items-center rounded-lg overflow-hidden"
-            style={{ border: '1px solid #E5E7EB' }}
-          >
-            {(['day', 'week', 'month'] as ViewMode[]).map((v) => (
-              <Button
-                key={v}
-                onClick={() => setView(v)}
-                size="sm"
-                className="rounded-none h-8 text-[12px] capitalize"
-                style={{
-                  background: view === v ? '#6366F1' : 'white',
-                  color: view === v ? 'white' : '#6B7280',
-                }}
-              >
-                {v.charAt(0).toUpperCase() + v.slice(1)}
-              </Button>
-            ))}
+      <Card className="rounded-xl overflow-hidden py-0 gap-0">
+        {/* ── Toolbar ── */}
+        <div
+          className="flex items-center justify-between px-4 py-3 flex-wrap gap-3"
+          style={{ borderBottom: '1px solid #F1F5F9' }}
+        >
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" onClick={prev} className="h-7 w-7 rounded-full">
+              <ChevronLeft size={14} />
+            </Button>
+            <span className="text-[14px] font-bold text-gray-900 whitespace-nowrap px-1">
+              {toolbarLabel}
+            </span>
+            <Button variant="ghost" size="icon" onClick={next} className="h-7 w-7 rounded-full">
+              <ChevronRight size={14} />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={goToday}
+              className="ml-1 h-7 rounded-full text-[12px]"
+            >
+              Today
+            </Button>
           </div>
-        </div>
-      </div>
 
-      {/* ── Month view ── */}
-      {view === 'month' && (
-        isLoading ? (
-          <div className="flex items-center justify-center py-16 text-[13px] text-gray-400">
-            Loading…
-          </div>
-        ) : (
-          <MonthView items={allItems} currentDate={currentDate} onSelect={setSelectedInterview} />
-        )
-      )}
+          <div className="flex items-center gap-2 flex-wrap">
+            <Select value={jobFilter} onValueChange={setJobFilter}>
+              <SelectTrigger className="h-8 w-32 text-[12px]">
+                <SelectValue placeholder="All Jobs" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Jobs</SelectItem>
+                {jobOptions.map((job) => (
+                  <SelectItem key={job.id} value={job.id}>
+                    {job.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-      {/* ── Day view ── */}
-      {view === 'day' && (
-        isLoading ? (
-          <div className="flex items-center justify-center py-16 text-[13px] text-gray-400">
-            Loading…
-          </div>
-        ) : (
-          <DayView items={allItems} date={currentDate} onSelectId={handleSelectId} />
-        )
-      )}
+            <Select
+              value={typeFilter}
+              onValueChange={(v) => setTypeFilter(v as InterviewType | 'all')}
+            >
+              <SelectTrigger className="h-8 w-32 text-[12px]">
+                <SelectValue placeholder="All Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                {InterviewTypeSchema.options.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {t
+                      .toLowerCase()
+                      .replace(/_/g, ' ')
+                      .replace(/\b\w/g, (c) => c.toUpperCase())}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-      {/* ── Week view ── */}
-      {view === 'week' && (
-        <div className="overflow-y-auto" style={{ maxHeight: 560 }}>
-          {/* Sticky day header */}
-          <div
-            className="sticky top-0 z-20 bg-white grid"
-            style={{
-              gridTemplateColumns: '56px repeat(7, 1fr)',
-              borderBottom: '1px solid #F1F5F9',
-            }}
-          >
-            <div />
-            {weekDays.map((day, i) => {
-              const today = isToday(day);
-              const weekend = isWeekend(day);
-              return (
-                <div
-                  key={i}
-                  className="flex flex-col items-center py-2"
-                  style={{ borderLeft: '1px solid #F1F5F9' }}
+            <div
+              className="flex items-center rounded-lg overflow-hidden"
+              style={{ border: '1px solid #E5E7EB' }}
+            >
+              {(['day', 'week', 'month'] as ViewMode[]).map((v) => (
+                <Button
+                  key={v}
+                  onClick={() => setView(v)}
+                  size="sm"
+                  className="rounded-none h-8 text-[12px] capitalize"
+                  style={{
+                    background: view === v ? '#6366F1' : 'white',
+                    color: view === v ? 'white' : '#6B7280',
+                  }}
                 >
-                  <span
-                    className="text-[10px] font-bold uppercase tracking-wide"
-                    style={{ color: weekend ? '#D1D5DB' : '#9CA3AF' }}
-                  >
-                    {DAY_LABELS[i]}
-                  </span>
-                  <div
-                    className="w-7 h-7 flex items-center justify-center rounded-full mt-0.5 text-[14px] font-bold"
-                    style={{
-                      background: today ? '#6366F1' : 'transparent',
-                      color: today ? 'white' : weekend ? '#D1D5DB' : '#111827',
-                    }}
-                  >
-                    {day.getDate()}
-                  </div>
-                </div>
-              );
-            })}
+                  {v.charAt(0).toUpperCase() + v.slice(1)}
+                </Button>
+              ))}
+            </div>
           </div>
+        </div>
 
-          {isLoading ? (
+        {/* ── Month view ── */}
+        {view === 'month' &&
+          (isLoading ? (
             <div className="flex items-center justify-center py-16 text-[13px] text-gray-400">
               Loading…
             </div>
           ) : (
+            <MonthView items={allItems} currentDate={currentDate} onSelect={setSelectedInterview} />
+          ))}
+
+        {/* ── Day view ── */}
+        {view === 'day' &&
+          (isLoading ? (
+            <div className="flex items-center justify-center py-16 text-[13px] text-gray-400">
+              Loading…
+            </div>
+          ) : (
+            <DayView items={allItems} date={currentDate} onSelectId={handleSelectId} />
+          ))}
+
+        {/* ── Week view ── */}
+        {view === 'week' && (
+          <div className="overflow-y-auto" style={{ maxHeight: 560 }}>
+            {/* Sticky day header */}
             <div
-              className="grid relative"
+              className="sticky top-0 z-20 bg-white grid"
               style={{
                 gridTemplateColumns: '56px repeat(7, 1fr)',
-                height: HOURS.length * HOUR_HEIGHT,
+                borderBottom: '1px solid #F1F5F9',
               }}
             >
-              {/* Hour labels */}
-              <div className="relative">
-                {HOURS.map((h) => (
-                  <div
-                    key={h}
-                    className="absolute w-full flex items-start justify-end pr-2"
-                    style={{ top: (h - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}
-                  >
-                    <span className="text-[11px] text-gray-400 -mt-2">{pad(h)}:00</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Day columns */}
-              {weekDays.map((day, colIdx) => {
-                const eventsForDay = weekEvents.filter((e) => e.dayOffset === colIdx);
-                const isCurrentDay = isToday(day);
+              <div />
+              {weekDays.map((day, i) => {
+                const today = isToday(day);
+                const weekend = isWeekend(day);
                 return (
                   <div
-                    key={colIdx}
-                    className="relative"
+                    key={i}
+                    className="flex flex-col items-center py-2"
                     style={{ borderLeft: '1px solid #F1F5F9' }}
                   >
-                    {HOURS.map((h) => (
-                      <div
-                        key={h}
-                        style={{
-                          position: 'absolute',
-                          top: (h - START_HOUR) * HOUR_HEIGHT,
-                          left: 0, right: 0,
-                          height: HOUR_HEIGHT,
-                          borderTop: '1px solid #F3F4F6',
-                        }}
-                      />
-                    ))}
-                    {isCurrentDay && todayColIdx === colIdx && <CurrentTimeLine />}
-                    {eventsForDay.map((ev, i) => (
-                      <EventBlock key={ev.id ?? i} ev={ev} onClick={() => handleSelectId(ev.id)} />
-                    ))}
+                    <span
+                      className="text-[10px] font-bold uppercase tracking-wide"
+                      style={{ color: weekend ? '#D1D5DB' : '#9CA3AF' }}
+                    >
+                      {DAY_LABELS[i]}
+                    </span>
+                    <div
+                      className="w-7 h-7 flex items-center justify-center rounded-full mt-0.5 text-[14px] font-bold"
+                      style={{
+                        background: today ? '#6366F1' : 'transparent',
+                        color: today ? 'white' : weekend ? '#D1D5DB' : '#111827',
+                      }}
+                    >
+                      {day.getDate()}
+                    </div>
                   </div>
                 );
               })}
             </div>
-          )}
-        </div>
-      )}
-    </Card>
 
-    <InterviewDetailPanel
-      interview={selectedInterview}
-      onClose={() => setSelectedInterview(null)}
-    />
+            {isLoading ? (
+              <div className="flex items-center justify-center py-16 text-[13px] text-gray-400">
+                Loading…
+              </div>
+            ) : (
+              <div
+                className="grid relative"
+                style={{
+                  gridTemplateColumns: '56px repeat(7, 1fr)',
+                  height: HOURS.length * HOUR_HEIGHT,
+                }}
+              >
+                {/* Hour labels */}
+                <div className="relative">
+                  {HOURS.map((h) => (
+                    <div
+                      key={h}
+                      className="absolute w-full flex items-start justify-end px-2"
+                      style={{ top: (h - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}
+                    >
+                      <span className="text-[11px] text-gray-400 -mt-2">
+                        {formatTimeParts(h, 0)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Day columns */}
+                {weekDays.map((day, colIdx) => {
+                  const eventsForDay = weekEvents.filter((e) => e.dayOffset === colIdx);
+                  const isCurrentDay = isToday(day);
+                  return (
+                    <div
+                      key={colIdx}
+                      className="relative"
+                      style={{ borderLeft: '1px solid #F1F5F9' }}
+                    >
+                      {HOURS.map((h) => (
+                        <div
+                          key={h}
+                          style={{
+                            position: 'absolute',
+                            top: (h - START_HOUR) * HOUR_HEIGHT,
+                            left: 0,
+                            right: 0,
+                            height: HOUR_HEIGHT,
+                            borderTop: '1px solid #F3F4F6',
+                          }}
+                        />
+                      ))}
+                      {isCurrentDay && todayColIdx === colIdx && <CurrentTimeLine />}
+                      {eventsForDay.map((ev, i) => (
+                        <EventBlock
+                          key={ev.id ?? i}
+                          ev={ev}
+                          onClick={() => handleSelectId(ev.id)}
+                        />
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
+
+      <InterviewDetailPanel
+        interview={selectedInterview}
+        onClose={() => setSelectedInterview(null)}
+      />
     </>
   );
 }

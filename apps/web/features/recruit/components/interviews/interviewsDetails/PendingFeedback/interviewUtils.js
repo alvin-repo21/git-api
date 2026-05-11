@@ -32,8 +32,9 @@ export const RECOMMENDATION_STYLES = {
   strong_no: { bg: '#FEF2F2', color: '#991B1B', label: 'Strong No' },
 };
 
-export function formatInterviewTime(dt) {
+export function formatInterviewTime(dt, formatter) {
   if (!dt) return '';
+  if (formatter) return formatter(dt);
   return new Date(dt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 

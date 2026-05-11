@@ -25,6 +25,7 @@ import {
   EVENT_TYPE_LABELS,
 } from './applicantUtils';
 import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 
 const INTERVIEW_TYPE_LABEL: Record<string, string> = {
   PHONE: 'Phone Interview',
@@ -94,6 +95,7 @@ interface Comment {
 
 export default function ApplicationsOverviewSidebar({ applicantId }: { applicantId: string }) {
   const [collapsed, setCollapsed] = useState(false);
+  const { formatDate } = useDateTimeFormat();
   const { data, isLoading } = useApplicantDetail(applicantId);
 
   if (collapsed) {
@@ -262,13 +264,7 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
                 {
                   Icon: Calendar,
                   label: 'Applied',
-                  value: appliedDate
-                    ? appliedDate.toLocaleDateString('en-GB', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })
-                    : '—',
+                  value: appliedDate ? `${formatShortDate(appliedDate, formatDate)}` : '—',
                 },
                 {
                   Icon: Clock,
@@ -330,7 +326,7 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
           </div>
           {applicant.stage_changed_at && (
             <div className="text-[11px] text-gray-400 mt-1">
-              Since {formatShortDate(applicant.stage_changed_at)}
+              Since {formatShortDate(applicant.stage_changed_at, formatDate)}
             </div>
           )}
         </div>
@@ -395,7 +391,8 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
                         {ev.title}
                       </div>
                       <div className="text-[11px] text-gray-400">
-                        {formatShortDate(ev.scheduled_date)} · {ev.start_time?.slice(0, 5)}
+                        {formatShortDate(ev.scheduled_date, formatDate)} ·{' '}
+                        {ev.start_time?.slice(0, 5)}
                       </div>
                     </div>
                   </div>

@@ -11,6 +11,7 @@ import { sendReminder } from '@/features/recruit/api/interviews';
 import type { PendingFeedbackItem } from '@/features/recruit/api/interviews';
 import { useAuthStore } from '@/features/recruit/stores/authStore';
 import { useUiStore } from '@/features/recruit/stores/uiStore';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 
 interface Interview {
   id: string;
@@ -53,6 +54,7 @@ export default function InterviewsPendingFeedback() {
   const tenantId = useAuthStore((s) => s.activeTenantId);
   const addToast = useUiStore((s) => s.addToast);
 
+  const { formatDate } = useDateTimeFormat();
   const [selectedInterview, setSelectedInterview] = useState<Interview | null>(null);
   const [scorecardOpen, setScorecardOpen] = useState(false);
   const [pendingReminderId, setPendingReminderId] = useState<string | null>(null);
@@ -192,23 +194,14 @@ export default function InterviewsPendingFeedback() {
                       </div>
                       <div className="text-[12px] text-gray-400 mt-0.5">
                         Completed:{' '}
-                        {scheduledAt?.toLocaleDateString('en-GB', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
+                        {scheduledAt ? formatDate(scheduledAt) : '—'}
                       </div>
                       {deadlineAt && (
                         <div
                           className="text-[11px] mt-0.5"
                           style={{ color: isOverdue ? '#DC2626' : '#D97706' }}
                         >
-                          Deadline:{' '}
-                          {deadlineAt.toLocaleDateString('en-GB', {
-                            day: 'numeric',
-                            month: 'short',
-                          })}{' '}
-                          ({FEEDBACK_DEADLINE_HOURS}h policy)
+                          Deadline: {formatDate(deadlineAt)} ({FEEDBACK_DEADLINE_HOURS}h policy)
                         </div>
                       )}
                     </div>

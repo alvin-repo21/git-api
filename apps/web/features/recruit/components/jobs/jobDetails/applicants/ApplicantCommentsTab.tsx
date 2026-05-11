@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Send } from 'lucide-react';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 
 interface Comment {
   id: string;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function ApplicantCommentsTab({ applicantId, currentUser }: Props) {
+  const { formatDate, formatTime } = useDateTimeFormat();
   const [comments, setComments] = useState<Comment[]>([]);
   const [body, setBody] = useState('');
 
@@ -46,7 +48,7 @@ export default function ApplicantCommentsTab({ applicantId, currentUser }: Props
               <div className="flex items-center gap-2">
                 <span className="text-[12px] font-semibold text-slate-700">{c.author}</span>
                 <span className="text-[11px] text-slate-400">
-                  {new Date(c.created_at).toLocaleString()}
+                  {`${formatDate(c.created_at)} ${formatTime(c.created_at)}`}
                 </span>
               </div>
               <p className="text-[13px] text-slate-600 leading-snug">{c.body}</p>
