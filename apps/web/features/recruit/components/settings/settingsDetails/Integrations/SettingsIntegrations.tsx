@@ -26,6 +26,7 @@ import { useDisconnectIntegration } from '@/features/recruit/hooks/useDisconnect
 import { useIntegrationsOverview } from '@/features/recruit/hooks/useIntegrationsOverview';
 
 import CategoryTabStrip, { type CategoryTab } from './CategoryTabStrip';
+import ConfigureDrawer from './ConfigureDrawer';
 import { visibleCategories } from './integration-feature-flags';
 import ProviderCard from './ProviderCard';
 import SummaryCards from './SummaryCards';
@@ -35,10 +36,11 @@ export default function SettingsIntegrations() {
   const disconnectMutation = useDisconnectIntegration();
   const [activeTab, setActiveTab] = useState<CategoryTab>('ALL');
   const [search, setSearch] = useState('');
+  const [configuringKey, setConfiguringKey] = useState<IntegrationProvider | null>(null);
 
-  // Permission gating + Connect/Configure wiring land in the next commit.
-  // For now we render the cards with placeholder no-op handlers for the
-  // actions that need the OAuth popup or the drawer.
+  // Permission gating lands in the next commit. For now we render with full
+  // manage rights for any authenticated user; useIntegrationsOverview's
+  // `retry: false` on 403 still keeps the failure state clean.
   const canManage = true;
 
   const categories = useMemo(() => visibleCategories(), []);
@@ -56,13 +58,12 @@ export default function SettingsIntegrations() {
     return { counts: localCounts, allProviders: flat };
   }, [overviewQuery.data, categories]);
 
-  // Stubbed handlers — OAuth popup + Configure drawer land in subsequent commits.
-  // Wiring them in now keeps ProviderCard's signature stable across commits.
+  // OAuth popup wiring lands in the next commit (commit #6).
   function handleConnect(_key: IntegrationProvider): void {
-    // no-op until commit #6
+    // no-op until commit #6 wires useOAuthPopup
   }
-  function handleConfigure(_key: IntegrationProvider): void {
-    // no-op until commit #5
+  function handleConfigure(key: IntegrationProvider): void {
+    setConfiguringKey(key);
   }
 
   const filtered = useMemo(() => {
@@ -114,6 +115,10 @@ export default function SettingsIntegrations() {
             />
           ))}
         </div>
+      )}
+
+      {configuringKey && (
+        <ConfigureDrawer providerKey={configuringKey} onClose={() => setConfiguringKey(null)} />
       )}
     </div>
   );
