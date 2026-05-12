@@ -76,7 +76,12 @@ export function OfferActivityLog({ offerId }: { offerId: string }) {
         />
         <div className="space-y-4">
           {items.map((item) => {
-            const meta = ACTION_META[item.action] ?? ACTION_META.EDITED;
+            const meta = ACTION_META[item.action] ?? {
+              Icon: AlertCircle,
+              color: '#9CA3AF',
+              bg: '#F3F4F6',
+              label: item.action.replace(/_/g, ' ').toLowerCase(),
+            };
             const { Icon, color, bg, label } = meta;
             return (
               <div key={item.id} className="flex items-start gap-3 relative">

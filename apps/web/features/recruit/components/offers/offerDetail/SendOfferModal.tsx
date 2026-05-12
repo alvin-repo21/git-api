@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { X, Send } from 'lucide-react';
 import { addDays, format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
@@ -19,8 +19,6 @@ interface Props {
   mutations: Mutations;
 }
 
-const MIN_DATE = format(addDays(new Date(), 1), 'yyyy-MM-dd');
-
 export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
   const { data: templates = [], isLoading: loadingTemplates } = useOfferEmailTemplates(open);
 
@@ -29,6 +27,13 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
   const [expiresAt, setExpiresAt] = useState('');
 
   const selectedTemplate = templates.find((t) => t.id === templateId);
+
+  const previewText = useMemo(() => {
+    if (!selectedTemplate?.body) return '';
+    if (typeof window === 'undefined') return selectedTemplate.body.replace(/<[^>]+>/g, ' ');
+    const doc = new DOMParser().parseFromString(selectedTemplate.body, 'text/html');
+    return doc.body.textContent ?? '';
+  }, [selectedTemplate?.body]);
 
   useEffect(() => {
     if (selectedTemplate) setSubject(selectedTemplate.subject);
@@ -155,18 +160,15 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
               )}
             </Field>
 
-            {/* Preview */}
+            {/* Preview — rendered as plain text to avoid XSS from template HTML */}
             {selectedTemplate && (
               <Field label="Preview">
                 <div
-                  className="rounded-[8px] p-3 overflow-y-auto text-[12px] text-slate-700 leading-relaxed"
-                  style={{
-                    background: '#FAFAFA',
-                    border: '1.5px solid #E5E7EB',
-                    maxHeight: 260,
-                  }}
-                  dangerouslySetInnerHTML={{ __html: selectedTemplate.body }}
-                />
+                  className="rounded-[8px] p-3 overflow-y-auto text-[12px] text-slate-700 leading-relaxed whitespace-pre-wrap"
+                  style={{ background: '#FAFAFA', border: '1.5px solid #E5E7EB', maxHeight: 260 }}
+                >
+                  {previewText}
+                </div>
               </Field>
             )}
 
@@ -175,7 +177,7 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
               <input
                 type="date"
                 className={inputClass(false)}
-                min={MIN_DATE}
+                min={format(addDays(new Date(), 1), 'yyyy-MM-dd')}
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
               />

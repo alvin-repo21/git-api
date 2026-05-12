@@ -92,7 +92,13 @@ export function useOfferMutations(offerId: string, applicationId?: string) {
 
   const markAccepted = useMutation({
     mutationFn: () => markOfferAccepted(guard(), offerId),
-    onSuccess: () => { invalidate(); addToast({ type: 'success', title: 'Offer marked as accepted' }); },
+    onSuccess: () => {
+      invalidate();
+      if (applicationId) {
+        void queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId, applicationId] });
+      }
+      addToast({ type: 'success', title: 'Offer marked as accepted' });
+    },
     onError: (e: Error) => addToast({ type: 'error', title: e.message || 'Failed to mark offer accepted' }),
   });
 
@@ -115,6 +121,9 @@ export function useOfferMutations(offerId: string, applicationId?: string) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['offers'] });
+      if (applicationId) {
+        void queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId, applicationId] });
+      }
       addToast({ type: 'success', title: 'Candidate moved to Hired' });
     },
     onError: (e: Error) => addToast({ type: 'error', title: e.message || 'Failed to move to hired' }),
@@ -122,8 +131,14 @@ export function useOfferMutations(offerId: string, applicationId?: string) {
 
   const downloadDoc = useMutation({
     mutationFn: () => fetchOfferDocument(guard(), offerId),
-    onSuccess: ({ url }) => { window.open(url, '_blank', 'noopener'); },
-    onError: (e: Error) => addToast({ type: 'error', title: e.message || 'Failed to download offer letter' }),
+    onMutate: () => window.open('', '_blank', 'noopener') as Window | null,
+    onSuccess: ({ url }, _vars, win) => {
+      if (win) win.location.href = url;
+    },
+    onError: (e: Error, _vars, win) => {
+      win?.close();
+      addToast({ type: 'error', title: e.message || 'Failed to download offer letter' });
+    },
   });
 
   return {

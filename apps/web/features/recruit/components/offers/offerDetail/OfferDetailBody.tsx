@@ -1,7 +1,7 @@
 'use client';
 
 import { DollarSign, FileText } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { Card, CardContent, Separator, Progress } from '@payezy/ui';
 import type { OfferLetterResponse } from '@payezy/contracts';
 import type { ApplicantDetailResponse } from '../../../api/applicants';
@@ -178,7 +178,7 @@ export function OfferDetailBody({ offer, job }: OfferDetailBodyProps) {
             )}
             <TermRow
               label="Start Date"
-              value={format(new Date(offer.startDate), 'd MMM yyyy')}
+              value={format(parseISO(offer.startDate), 'd MMM yyyy')}
             />
           </div>
 

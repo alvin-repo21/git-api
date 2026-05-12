@@ -133,6 +133,7 @@ function DraftPanel({ mutations, onEdit }: { offer: OfferLetterResponse; mutatio
 // ── PENDING APPROVAL ──────────────────────────────────────────────────────────
 
 function PendingApprovalPanel({ mutations }: { offer: OfferLetterResponse; mutations: Mutations }) {
+  const [showApprove, setShowApprove] = useState(false);
   const [approvalNotes, setApprovalNotes] = useState('');
   const [showChanges, setShowChanges] = useState(false);
   const [changesNotes, setChangesNotes] = useState('');
@@ -145,22 +146,44 @@ function PendingApprovalPanel({ mutations }: { offer: OfferLetterResponse; mutat
         <p className="text-[11px] font-bold tracking-wider uppercase text-gray-400">
           Pending Approval
         </p>
-        <textarea
-          className="w-full rounded-xl border border-gray-200 text-[13px] p-3 resize-none placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-          rows={3}
-          placeholder="Approval notes (optional)..."
-          value={approvalNotes}
-          onChange={(e) => setApprovalNotes(e.target.value)}
-        />
-        <Button
-          className="w-full flex items-center justify-center gap-2 rounded-xl text-[13px] font-bold text-white"
-          style={{ background: 'linear-gradient(135deg, #22C55E, #16A34A)' }}
-          onClick={() => mutations.approve.mutate({ approvalNotes: approvalNotes || undefined })}
-          disabled={mutations.approve.isPending}
-        >
-          <CheckCircle2 size={14} />
-          Approve Offer
-        </Button>
+
+        {!showApprove ? (
+          <Button
+            className="w-full flex items-center justify-center gap-2 rounded-xl text-[13px] font-bold text-white"
+            style={{ background: 'linear-gradient(135deg, #22C55E, #16A34A)' }}
+            onClick={() => setShowApprove(true)}
+          >
+            <CheckCircle2 size={14} />
+            Approve Offer
+          </Button>
+        ) : (
+          <div className="space-y-2">
+            <textarea
+              className="w-full rounded-xl border border-green-200 text-[13px] p-3 resize-none placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-200"
+              rows={3}
+              placeholder="Approval notes (optional)..."
+              value={approvalNotes}
+              onChange={(e) => setApprovalNotes(e.target.value)}
+            />
+            <div className="flex gap-2">
+              <Button
+                className="flex-1 rounded-lg text-[12px] font-bold text-white"
+                style={{ background: '#16A34A' }}
+                onClick={() => mutations.approve.mutate({ approvalNotes: approvalNotes || undefined })}
+                disabled={mutations.approve.isPending}
+              >
+                Confirm Approval
+              </Button>
+              <Button
+                variant="outline"
+                className="flex-1 rounded-lg text-[12px]"
+                onClick={() => { setShowApprove(false); setApprovalNotes(''); }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
 
         {!showChanges ? (
           <Button
@@ -222,7 +245,7 @@ function PendingApprovalPanel({ mutations }: { offer: OfferLetterResponse; mutat
                 className="flex-1 rounded-lg text-[12px] font-bold text-white"
                 style={{ background: '#EF4444' }}
                 onClick={() => mutations.reject.mutate({ reason: rejectReason })}
-                disabled={mutations.reject.isPending}
+                disabled={mutations.reject.isPending || !rejectReason.trim()}
               >
                 Reject
               </Button>
@@ -290,6 +313,7 @@ function SentPanel({ offer, mutations }: { offer: OfferLetterResponse; mutations
 
   const expiresAt = offer.expiresAt ? new Date(offer.expiresAt) : null;
   const daysLeft = expiresAt ? differenceInDays(expiresAt, new Date()) : null;
+  const isExpired = offer.status === 'EXPIRED' || (daysLeft !== null && daysLeft <= 0);
   const expiryWarning =
     daysLeft !== null && daysLeft <= 1 ? 'red'
     : daysLeft !== null && daysLeft <= 7 ? 'amber'
@@ -330,6 +354,7 @@ function SentPanel({ offer, mutations }: { offer: OfferLetterResponse; mutations
             className="w-full flex items-center justify-center gap-2 rounded-xl text-[13px] font-bold text-white"
             style={{ background: 'linear-gradient(135deg, #22C55E, #16A34A)' }}
             onClick={() => setConfirmAccept(true)}
+            disabled={isExpired}
           >
             <CheckCircle2 size={14} />
             Mark as Accepted
@@ -394,6 +419,7 @@ function SentPanel({ offer, mutations }: { offer: OfferLetterResponse; mutations
             variant="outline"
             className="w-full rounded-xl text-[13px] font-semibold text-gray-700"
             onClick={() => setConfirmResend(true)}
+            disabled={isExpired}
           >
             Resend Offer
           </Button>
@@ -509,13 +535,6 @@ function DeclinedPanel({ offer }: { offer: OfferLetterResponse }) {
             &ldquo;{offer.rejectionReason ?? offer.requestedChangesNotes}&rdquo;
           </p>
         )}
-        <Button
-          variant="outline"
-          className="w-full rounded-xl text-[13px] font-semibold text-gray-700"
-          disabled
-        >
-          Create Revised Offer
-        </Button>
       </CardContent>
     </Card>
   );

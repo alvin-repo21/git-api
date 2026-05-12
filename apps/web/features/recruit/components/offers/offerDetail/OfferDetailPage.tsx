@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Check, Download, ChevronDown, Pencil, MinusCircle, Copy, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Download, ChevronDown, Pencil, MinusCircle, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -91,8 +91,9 @@ export function OfferDetailPage() {
 
   const currentIdx = getStepperCurrentIdx(offer);
   const step5Label =
-    offer.status === 'ACCEPTED' ? 'Accepted'
-    : offer.status === 'DECLINED' ? 'Declined'
+    offer.status === 'ACCEPTED'  ? 'Accepted'
+    : offer.status === 'DECLINED'  ? 'Declined'
+    : offer.status === 'WITHDRAWN' ? 'Withdrawn'
     : 'Response';
   const steps = BASE_STEPS.map((s, i) => (i === 4 ? { ...s, label: step5Label } : s));
 
@@ -221,10 +222,6 @@ export function OfferDetailPage() {
               >
                 <Pencil size={13} className="text-gray-400" />
                 Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem className="gap-2 text-[13px] cursor-pointer" disabled>
-                <Copy size={13} className="text-gray-400" />
-                Duplicate
               </DropdownMenuItem>
               <DropdownMenuSeparator />
 

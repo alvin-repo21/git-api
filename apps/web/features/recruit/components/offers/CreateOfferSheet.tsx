@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X, FileText, AlertTriangle, AlertCircle } from 'lucide-react';
-import { format, parse, parseISO } from 'date-fns';
+import { format, isValid, parse, parseISO } from 'date-fns';
 import {
   Button,
   Input,
@@ -161,6 +161,7 @@ export default function CreateOfferSheet({
     if (!open || mode !== 'edit' || !offer) return;
     reset({
       applicationId: offer.applicationId as CreateOfferFormValues['applicationId'],
+      jobPostingId: '',
       jobTitleOffered: offer.jobTitleOffered,
       salary: offer.salary,
       currency: offer.currency,
@@ -215,6 +216,7 @@ export default function CreateOfferSheet({
   async function onSubmit(values: CreateOfferFormValues, action: 'draft' | 'submit') {
     if (mode === 'edit' && onSave) {
       const parsedDate = parse(values.startDate, 'dd/MM/yyyy', new Date());
+      if (!isValid(parsedDate)) return;
       await onSave({
         jobTitleOffered: values.jobTitleOffered,
         salary: values.salary,
