@@ -32,54 +32,14 @@ import {
   Settings,
 } from 'lucide-react';
 
+import { useMemo } from 'react';
 import AppShell from '@/components/shell/AppShell';
 import ToastContainer from '@/components/shell/ToastContainer';
 import type { NavItem } from '@/components/shell/Navbar';
-
-// ─── Recruit navigation config ───────────────────────────────────────────────
-// Each entry maps to an existing page under app/(platform)/recruit/.
-// The badge property is optional — set it when you want to show a count
-// (e.g. number of active jobs). In production this would come from an API
-// query; for now the values are static placeholders.
-
-const RECRUIT_NAV_ITEMS: NavItem[] = [
-  {
-    label: 'Dashboard',
-    href: '/recruit/dashboard',
-    icon: LayoutDashboard,
-  },
-  {
-    label: 'Jobs',
-    href: '/recruit/jobs',
-    icon: Briefcase,
-    badge: 3,
-  },
-  {
-    label: 'Applicants',
-    href: '/recruit/applicants',
-    icon: Users,
-  },
-  {
-    label: 'Interviews',
-    href: '/recruit/interviews',
-    icon: Calendar,
-  },
-  {
-    label: 'Offers',
-    href: '/recruit/offers',
-    icon: FileCheck,
-  },
-  {
-    label: 'Reports',
-    href: '/recruit/reports',
-    icon: BarChart3,
-  },
-  {
-    label: 'Settings',
-    href: '/recruit/settings',
-    icon: Settings,
-  },
-];
+import { useJobs } from '@/features/recruit/hooks/useJobs';
+import { useApplicants } from '@/features/recruit/hooks/useApplicants';
+import { useInterviewOverview } from '@/features/recruit/hooks/useInterviewOverview';
+import { useOfferStats } from '@/features/recruit/hooks/useOfferStats';
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
@@ -88,8 +48,65 @@ interface RecruitLayoutProps {
 }
 
 export default function RecruitLayout({ children }: RecruitLayoutProps) {
+  const { data: jobsData } = useJobs({ limit: 1, status: 'ACTIVE' });
+  const jobCount = jobsData?.total ?? null;
+
+  const { data: applicantsData } = useApplicants({ limit: 1 });
+  const applicantCount = applicantsData?.meta.total ?? null;
+
+  const { data: interviewOverview, isSuccess: interviewOverviewReady } = useInterviewOverview();
+  const todayInterviewCount = interviewOverviewReady ? (interviewOverview?.interviewsToday || null) : null;
+
+  const { data: offerStats, isSuccess: offerStatsReady } = useOfferStats();
+  const activeOfferCount = offerStatsReady ? (offerStats?.pendingApproval || null) : null;
+
+  const navItems: NavItem[] = useMemo(
+    () => [
+      {
+        label: 'Dashboard',
+        href: '/recruit/dashboard',
+        icon: LayoutDashboard,
+      },
+      {
+        label: 'Jobs',
+        href: '/recruit/jobs',
+        icon: Briefcase,
+        badge: jobCount,
+      },
+      {
+        label: 'Applicants',
+        href: '/recruit/applicants',
+        icon: Users,
+        badge: applicantCount,
+      },
+      {
+        label: 'Interviews',
+        href: '/recruit/interviews',
+        icon: Calendar,
+        badge: todayInterviewCount,
+      },
+      {
+        label: 'Offers',
+        href: '/recruit/offers',
+        icon: FileCheck,
+        badge: activeOfferCount,
+      },
+      {
+        label: 'Reports',
+        href: '/recruit/reports',
+        icon: BarChart3,
+      },
+      {
+        label: 'Settings',
+        href: '/recruit/settings',
+        icon: Settings,
+      },
+    ],
+    [jobCount, applicantCount, todayInterviewCount, activeOfferCount],
+  );
+
   return (
-    <AppShell navItems={RECRUIT_NAV_ITEMS} moduleName="Recruit" logoHref="/recruit/dashboard">
+    <AppShell navItems={navItems} moduleName="Recruit" logoHref="/recruit/dashboard">
       {children}
       <ToastContainer />
     </AppShell>

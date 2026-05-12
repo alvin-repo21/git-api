@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
@@ -271,7 +271,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     }}
                     onFocus={() => setPickerOpen(true)}
                     placeholder="Search candidates in Offer stage…"
-                    className={`inputClass(!!errors.applicationId) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.applicationId)} h-9.5! rounded-xl`}
                     autoComplete="off"
                   />
                   {candidatesLoading && (
@@ -354,7 +354,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                   render={({ field }) => (
                     <Select value={field.value ?? ''} onValueChange={field.onChange}>
                       <SelectTrigger
-                        className={`triggerClass(!!errors.jobPostingId) h-9.5! rounded-xl w-full`}
+                        className={`${triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
                       >
                         <SelectValue placeholder="Select an open job (optional)…" />
                       </SelectTrigger>
@@ -377,7 +377,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                 <Input
                   {...register('jobTitleOffered')}
                   placeholder="e.g. Senior HR Advisor"
-                  className={`inputClass(!!errors.jobTitleOffered) h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.jobTitleOffered)} h-9.5! rounded-xl`}
                 />
               </Field>
               <div className="grid grid-cols-2 gap-3">
@@ -388,7 +388,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     render={({ field }) => (
                       <Select value={field.value ?? ''} onValueChange={field.onChange}>
                         <SelectTrigger
-                          className={`triggerClass(!!errors.employmentType) h-9.5! rounded-xl w-full`}
+                          className={`${triggerClass(!!errors.employmentType)} h-9.5! rounded-xl w-full`}
                         >
                           <SelectValue placeholder="Select…" />
                         </SelectTrigger>
@@ -410,7 +410,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     render={({ field }) => (
                       <Select value={field.value ?? ''} onValueChange={field.onChange}>
                         <SelectTrigger
-                          className={`triggerClass(!!errors.offerType) h-9.5! rounded-xl w-full`}
+                          className={`${triggerClass(!!errors.offerType)} h-9.5! rounded-xl w-full`}
                         >
                           <SelectValue placeholder="Select…" />
                         </SelectTrigger>
@@ -436,7 +436,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                   <Input
                     {...register('salary')}
                     placeholder="e.g. 45000"
-                    className={`inputClass(!!errors.salary) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.salary)} h-9.5! rounded-xl`}
                   />
                 </Field>
                 <Field label="Period" error={errors.salaryPeriod?.message}>
@@ -446,7 +446,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     render={({ field }) => (
                       <Select value={field.value ?? 'ANNUAL'} onValueChange={field.onChange}>
                         <SelectTrigger
-                          className={`triggerClass(!!errors.salaryPeriod) h-9.5! rounded-xl`}
+                          className={`${triggerClass(!!errors.salaryPeriod)} h-9.5! rounded-xl`}
                           style={{ minWidth: 110 }}
                         >
                           <SelectValue />
@@ -470,14 +470,14 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                   <Input
                     {...register('bonusAmount')}
                     placeholder="Optional"
-                    className={`inputClass(!!errors.bonusAmount) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.bonusAmount)} h-9.5! rounded-xl`}
                   />
                 </Field>
                 <Field label="Bonus Description" error={errors.bonusDescription?.message}>
                   <Input
                     {...register('bonusDescription')}
                     placeholder="e.g. Performance bonus"
-                    className={`inputClass(!!errors.bonusDescription) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.bonusDescription)} h-9.5! rounded-xl`}
                   />
                 </Field>
               </div>
@@ -517,7 +517,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     render={({ field }) => (
                       <Select value={field.value ?? ''} onValueChange={field.onChange}>
                         <SelectTrigger
-                          className={`triggerClass(!!errors.workModel) h-9.5! rounded-xl w-full`}
+                          className={`${triggerClass(!!errors.workModel)} h-9.5! rounded-xl w-full`}
                         >
                           <SelectValue placeholder="Select…" />
                         </SelectTrigger>
@@ -539,19 +539,20 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                   name="startDate"
                   control={control}
                   render={({ field }) => {
-                    const iso = field.value
-                      ? field.value.split('/').reverse().join('-')
-                      : undefined;
+                    const iso = (() => {
+                      if (!field.value) return undefined;
+                      const p = field.value.split('/');
+                      if (p.length !== 3 || !p[2] || p[2].length !== 4) return undefined;
+                      return `${p[2]}-${(p[1] ?? '').padStart(2, '0')}-${(p[0] ?? '').padStart(2, '0')}`;
+                    })();
                     return (
                       <DatePicker
                         value={iso}
                         onChange={(v) => {
-                          if (!v) {
-                            field.onChange('');
-                            return;
-                          }
-                          const [yyyy, mm, dd] = v.split('-');
-                          field.onChange(`${dd}/${mm}/${yyyy}`);
+                          if (!v) { field.onChange(''); return; }
+                          const p = v.split('-');
+                          if (p.length !== 3 || !p[0] || !p[1] || !p[2]) return;
+                          field.onChange(`${p[2]}/${p[1]}/${p[0]}`);
                         }}
                         placeholder="Pick a start date"
                         disablePast
@@ -571,7 +572,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     min={1}
                     max={168}
                     placeholder="37.5"
-                    className={`inputClass(!!errors.hoursPerWeek) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.hoursPerWeek)} h-9.5! rounded-xl`}
                   />
                 </Field>
                 <Field label="Probation (months)" error={errors.probationMonths?.message}>
@@ -581,7 +582,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     min={0}
                     max={24}
                     placeholder="3"
-                    className={`inputClass(!!errors.probationMonths) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.probationMonths)} h-9.5! rounded-xl`}
                   />
                 </Field>
               </div>
@@ -591,14 +592,14 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                   <Input
                     {...register('noticeEmployer')}
                     placeholder="e.g. 1 month"
-                    className={`inputClass(!!errors.noticeEmployer) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.noticeEmployer)} h-9.5! rounded-xl`}
                   />
                 </Field>
                 <Field label="Notice — Employee" error={errors.noticeEmployee?.message}>
                   <Input
                     {...register('noticeEmployee')}
                     placeholder="e.g. 1 month"
-                    className={`inputClass(!!errors.noticeEmployee) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.noticeEmployee)} h-9.5! rounded-xl`}
                   />
                 </Field>
               </div>
@@ -616,7 +617,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                   min={28}
                   max={365}
                   placeholder="28"
-                  className={`inputClass(!!errors.annualLeaveDays) h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.annualLeaveDays)} h-9.5! rounded-xl`}
                 />
               </Field>
 
@@ -625,7 +626,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                   {...register('notes')}
                   placeholder="Any additional terms or conditions…"
                   rows={3}
-                  className={`textareaClass(!!errors.notes) min-h-25! rounded-xl`}
+                  className={`${textareaClass(!!errors.notes)} min-h-25! rounded-xl`}
                 />
               </Field>
             </Section>
@@ -645,7 +646,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     min={0}
                     max={100}
                     placeholder="3"
-                    className={`inputClass(!!errors.employerPensionPct) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.employerPensionPct)} h-9.5! rounded-xl`}
                   />
                 </Field>
                 <Field
@@ -660,7 +661,7 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                     min={0}
                     max={100}
                     placeholder="5"
-                    className={`inputClass(!!errors.employeePensionPct) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.employeePensionPct)} h-9.5! rounded-xl`}
                   />
                 </Field>
               </div>

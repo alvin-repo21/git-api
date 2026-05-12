@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
@@ -17,14 +17,14 @@ import {
 } from '@payezy/ui';
 
 import { useJobs } from '../../hooks/useJobs';
-import { useAddCandidate } from '../../hooks/useAddCandidate';
+import { useAddApplicant } from '../../hooks/useAddApplicant';
 import { useLocations } from '../../hooks/useRefData';
 import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
-  addCandidateSchema,
-  type AddCandidateFormValues,
-} from '../../schemas/add-candidate.schema';
+  addApplicantSchema,
+  type AddApplicantFormValues,
+} from '../../schemas/add-applicant.schema';
 
 const STAGE_OPTIONS = [
   { value: 'APPLIED', label: 'Applied' },
@@ -70,8 +70,8 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
     setValue,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<AddCandidateFormValues>({
-    resolver: zodResolver(addCandidateSchema),
+  } = useForm<AddApplicantFormValues>({
+    resolver: zodResolver(addApplicantSchema),
     defaultValues: {
       stage: 'APPLIED',
       gdprConsent: undefined as unknown as true,
@@ -80,7 +80,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
 
   const selectedCv = watch('cv');
 
-  const { mutateAsync, error: mutationError } = useAddCandidate();
+  const { mutateAsync, error: mutationError } = useAddApplicant();
 
   useEffect(() => {
     if (!open) reset();
@@ -100,7 +100,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
     return String(mutationError);
   })();
 
-  async function onSubmit(values: AddCandidateFormValues) {
+  async function onSubmit(values: AddApplicantFormValues) {
     await mutateAsync(values);
     reset();
     onOpenChange(false);
@@ -168,14 +168,14 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 <Input
                   {...register('firstName')}
                   placeholder="e.g. Jane"
-                  className={`inputClass(!!errors.firstName) h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.firstName)} h-9.5! rounded-xl`}
                 />
               </Field>
               <Field label="Last Name" required error={errors.lastName?.message}>
                 <Input
                   {...register('lastName')}
                   placeholder="e.g. Smith"
-                  className={`inputClass(!!errors.lastName) h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.lastName)} h-9.5! rounded-xl`}
                 />
               </Field>
             </div>
@@ -186,7 +186,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 {...register('email')}
                 type="email"
                 placeholder="jane.smith@example.com"
-                className={`inputClass(!!errors.email) h-9.5! rounded-xl`}
+                className={`${inputClass(!!errors.email)} h-9.5! rounded-xl`}
               />
             </Field>
 
@@ -197,14 +197,14 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                   {...register('phone')}
                   type="tel"
                   placeholder="+447700900000"
-                  className={`inputClass(!!errors.phone) h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.phone)} h-9.5! rounded-xl`}
                 />
               </Field>
               <Field label="Current Title" error={errors.currentTitle?.message}>
                 <Input
                   {...register('currentTitle')}
                   placeholder="e.g. Senior HR Advisor"
-                  className={`inputClass(!!errors.currentTitle) h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.currentTitle)} h-9.5! rounded-xl`}
                 />
               </Field>
             </div>
@@ -217,7 +217,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 render={({ field }) => (
                   <Select value={field.value ?? ''} onValueChange={field.onChange}>
                     <SelectTrigger
-                      className={`triggerClass(!!errors.jobPostingId) h-9.5! rounded-xl w-full`}
+                      className={`${triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
                     >
                       <SelectValue placeholder="Select a job…" />
                     </SelectTrigger>
@@ -242,7 +242,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                   control={control}
                   render={({ field }) => (
                     <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                      <SelectTrigger className={triggerClass(!!errors.source)}>
+                      <SelectTrigger className={`${triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}>
                         <SelectValue placeholder="Select source…" />
                       </SelectTrigger>
                       <SelectContent>
@@ -262,7 +262,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                   control={control}
                   render={({ field }) => (
                     <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                      <SelectTrigger className={triggerClass(!!errors.stage)}>
+                      <SelectTrigger className={`${triggerClass(!!errors.stage)} h-9.5! rounded-xl w-full`}>
                         <SelectValue placeholder="Select stage…" />
                       </SelectTrigger>
                       <SelectContent>
@@ -285,7 +285,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                    <SelectTrigger className={triggerClass(!!errors.location)}>
+                    <SelectTrigger className={`${triggerClass(!!errors.location)} h-9.5! rounded-xl w-full`}>
                       <SelectValue placeholder="Select location…" />
                     </SelectTrigger>
                     <SelectContent>
@@ -363,7 +363,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 placeholder="Optional cover letter text…"
                 rows={6}
                 maxLength={5000}
-                className={`textareaClass(!!errors.coverLetter) min-h-27.5 rounded-xl`}
+                className={`${textareaClass(!!errors.coverLetter)} min-h-27.5 rounded-xl`}
               />
             </Field>
 

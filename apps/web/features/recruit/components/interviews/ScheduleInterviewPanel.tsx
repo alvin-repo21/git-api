@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
@@ -145,6 +145,7 @@ export default function ScheduleInterviewPanel({
   const { mutateAsync, isPending, error: mutationError } = useCreateInterview();
   const { data: teamMembers = [] } = useTeamMembers();
   const addToast = useUiStore((s) => s.addToast);
+  const { timeFormat } = useDateTimeFormat();
 
   const [interviewerSearch, setInterviewerSearch] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -549,7 +550,7 @@ export default function ScheduleInterviewPanel({
                     ? 'e.g. Follow up with candidate'
                     : `e.g. Round 1 ${interviewType.replace('_', ' ').toLowerCase()} interview`
                 }
-                className={`inputClass(!!errors.title) h-9.5! rounded-xl`}
+                className={`${inputClass(!!errors.title)} h-9.5! rounded-xl`}
               />
             </Field>
 
@@ -643,6 +644,7 @@ export default function ScheduleInterviewPanel({
                         value={field.value}
                         onChange={field.onChange}
                         placeholder="Select time"
+                        timeFormat={timeFormat}
                       />
                     )}
                   />
@@ -749,7 +751,7 @@ export default function ScheduleInterviewPanel({
                     {...register('selfScheduleMessage')}
                     placeholder="Hi [name], please select a time that works for you..."
                     rows={8}
-                    className={`textareaClass(!!errors.selfScheduleMessage) min-h-25! rounded-xl`}
+                    className={`${textareaClass(!!errors.selfScheduleMessage)} min-h-25! rounded-xl`}
                   />
                 </Field>
               </div>
@@ -760,7 +762,7 @@ export default function ScheduleInterviewPanel({
                 <Input
                   {...register('location')}
                   placeholder="Office address or room name"
-                  className={`inputClass(!!errors.location) h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.location)} h-9.5! rounded-xl`}
                 />
               </Field>
             )}
@@ -777,7 +779,7 @@ export default function ScheduleInterviewPanel({
                   <Input
                     {...register('meetingUrl')}
                     placeholder="https://meet.google.com/…"
-                    className={`inputClass(!!errors.meetingUrl) h-9.5! rounded-xl`}
+                    className={`${inputClass(!!errors.meetingUrl)} h-9.5! rounded-xl`}
                   />
                 </Field>
               )}
@@ -898,7 +900,7 @@ export default function ScheduleInterviewPanel({
                     : 'Add agenda items or notes for interviewers…'
                 }
                 rows={3}
-                className={`textareaClass(!!errors.notes) min-h-25! rounded-xl`}
+                className={`${textareaClass(!!errors.notes)} min-h-25! rounded-xl`}
               />
             </Field>
 

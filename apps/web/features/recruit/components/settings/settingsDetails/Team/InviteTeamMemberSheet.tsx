@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
@@ -139,7 +139,7 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
               <Input
                 {...register('fullName')}
                 placeholder="Optional — they can set it when they accept"
-                className={`inputClass(!!errors.fullName) h-9.5! rounded-xl`}
+                className={`${inputClass(!!errors.fullName)} h-9.5! rounded-xl`}
               />
             </Field>
 
@@ -148,7 +148,7 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
                 {...register('email')}
                 type="email"
                 placeholder="jane.smith@example.com"
-                className={`inputClass(!!errors.email) h-9.5! rounded-xl`}
+                className={`${inputClass(!!errors.email)} h-9.5! rounded-xl`}
               />
             </Field>
 
@@ -156,7 +156,7 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
               <Input
                 {...register('title')}
                 placeholder="e.g. Senior Recruiter"
-                className={`inputClass(!!errors.title) h-9.5! rounded-xl`}
+                className={`${inputClass(!!errors.title)} h-9.5! rounded-xl`}
               />
             </Field>
 
@@ -167,7 +167,7 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
                 render={({ field }) => (
                   <Select value={field.value ?? ''} onValueChange={field.onChange}>
                     <SelectTrigger
-                      className={`triggerClass(!!errors.accessLevel) h-9.5! rounded-xl w-full`}
+                      className={`${triggerClass(!!errors.accessLevel)} h-9.5! rounded-xl w-full`}
                     >
                       <SelectValue placeholder="Select an access level…" />
                     </SelectTrigger>
