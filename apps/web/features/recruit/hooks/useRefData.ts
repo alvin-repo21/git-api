@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/authStore';
-import { fetchDepartments, fetchLocations, fetchSources } from '../api/ref-data';
+import { fetchDepartments, fetchLocations, fetchSources, fetchRefTeamMembers } from '../api/ref-data';
 
 export function useDepartments() {
   const tenantId = useAuthStore((state) => state.activeTenantId);
@@ -40,6 +40,20 @@ export function useSources() {
     queryFn: () => {
       if (!tenantId) throw new Error('No tenantId — user not authenticated');
       return fetchSources(tenantId);
+    },
+    enabled: !!tenantId,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useRefTeamMembers() {
+  const tenantId = useAuthStore((state) => state.activeTenantId);
+
+  return useQuery({
+    queryKey: ['ref-team-members', tenantId],
+    queryFn: () => {
+      if (!tenantId) throw new Error('No tenantId — user not authenticated');
+      return fetchRefTeamMembers(tenantId);
     },
     enabled: !!tenantId,
     staleTime: 5 * 60 * 1000,

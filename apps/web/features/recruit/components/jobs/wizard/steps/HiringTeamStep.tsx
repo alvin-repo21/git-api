@@ -5,7 +5,6 @@ import type { UseFormReturn } from 'react-hook-form';
 import { Plus, Trash2, UserCircle2 } from 'lucide-react';
 import {
   Button,
-  Input,
   Label,
   Select,
   SelectContent,
@@ -14,17 +13,24 @@ import {
   SelectValue,
 } from '@payezy/ui';
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
+import { useRefTeamMembers } from '../../../../hooks/useRefData';
+import { HiringTeamRoleSchema } from '@payezy/contracts';
 
 interface Props {
   form: UseFormReturn<JobWizardFormData>;
 }
 
-const ROLES = [
-  { value: 'HIRING_MANAGER', label: 'Hiring Manager' },
-  { value: 'RECRUITER', label: 'Recruiter' },
-  { value: 'INTERVIEWER', label: 'Interviewer' },
-  { value: 'OBSERVER', label: 'Observer' },
-] as const;
+const ROLE_LABELS: Record<string, string> = {
+  HIRING_MANAGER: 'Hiring Manager',
+  RECRUITER: 'Recruiter',
+  INTERVIEWER: 'Interviewer',
+  OBSERVER: 'Observer',
+};
+
+const ROLES = HiringTeamRoleSchema.options.map((value) => ({
+  value,
+  label: ROLE_LABELS[value] ?? value,
+}));
 
 const ROLE_COLOURS: Record<string, string> = {
   HIRING_MANAGER: 'bg-violet-50 text-violet-700 border-violet-200',
@@ -44,11 +50,12 @@ function RoleBadge({ role }: { role: string }) {
 }
 
 export function HiringTeamStep({ form }: Props) {
-  const { control, register, formState: { errors } } = form;
+  const { control, formState: { errors } } = form;
 
   const { fields, append, remove } = useFieldArray({ control, name: 'hiringTeam' });
-
   const members = useWatch({ control, name: 'hiringTeam' }) ?? [];
+
+  const { data: teamMembers = [], isLoading: loadingMembers } = useRefTeamMembers();
 
   function addMember() {
     append({ userId: '', role: 'INTERVIEWER' });
@@ -75,19 +82,32 @@ export function HiringTeamStep({ form }: Props) {
         <div className="space-y-3">
           {/* Header */}
           <div className="grid grid-cols-[1fr_160px_36px] gap-3 px-1">
-            <Label className="text-xs font-semibold text-gray-400 uppercase tracking-wide">User ID</Label>
+            <Label className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Team Member</Label>
             <Label className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Role</Label>
             <span />
           </div>
 
           {fields.map((field, idx) => (
             <div key={field.id} className="grid grid-cols-[1fr_160px_36px] gap-3 items-start">
-              {/* User ID */}
+              {/* Team member dropdown */}
               <div className="space-y-1">
-                <Input
-                  {...register(`hiringTeam.${idx}.userId`)}
-                  placeholder="User ID (UUID)"
-                  className="h-10 rounded-lg font-mono text-sm"
+                <Controller
+                  control={control}
+                  name={`hiringTeam.${idx}.userId`}
+                  render={({ field: f }) => (
+                    <Select value={f.value} onValueChange={f.onChange} disabled={loadingMembers}>
+                      <SelectTrigger className="h-10 rounded-lg text-sm">
+                        <SelectValue placeholder={loadingMembers ? 'Loading…' : 'Select team member'} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {teamMembers.map((m) => (
+                          <SelectItem key={m.id} value={m.id}>
+                            {m.fullName ?? m.email}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 />
                 {errors.hiringTeam?.[idx]?.userId && (
                   <p className="text-xs text-red-500">
