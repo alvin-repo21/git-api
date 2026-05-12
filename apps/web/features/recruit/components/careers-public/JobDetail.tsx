@@ -1,8 +1,50 @@
-import DOMPurify from 'isomorphic-dompurify'
+import sanitizeHtml from 'sanitize-html'
 import type { PublicJobDetailResponse, PublicJobDetail } from '@payezy/contracts'
 import Link from 'next/link'
 
 import { formatSalaryRange } from './formatters'
+
+/**
+ * Allowlist for sanitized recruiter HTML (job description / requirements /
+ * benefits / EEO statement). Keeps basic typography, lists, and links, drops
+ * everything else. `sanitize-html` is pure JS — no jsdom — so it bundles
+ * cleanly into Next's standalone runtime (the prior `isomorphic-dompurify`
+ * choice failed at runtime on Vercel because jsdom's relative file requires
+ * don't survive the standalone bundle layout).
+ */
+const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+  allowedTags: [
+    'p',
+    'br',
+    'b',
+    'i',
+    'em',
+    'strong',
+    'u',
+    'ul',
+    'ol',
+    'li',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'a',
+    'span',
+    'blockquote',
+    'code',
+    'pre',
+  ],
+  allowedAttributes: {
+    a: ['href', 'name', 'target', 'rel'],
+  },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  // Ensure outbound recruiter-supplied links open safely.
+  transformTags: {
+    a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer', target: '_blank' }),
+  },
+}
 
 interface Props {
   data: PublicJobDetailResponse
@@ -75,10 +117,11 @@ export function JobDetail({ data, applyForm }: Props) {
 }
 
 function Section({ title, html }: { title: string; html: string }) {
-  // `isomorphic-dompurify` strips scripts, event handlers, javascript: URLs,
-  // and any tag/attr not on the safe allowlist. Server-rendered, so the
-  // sanitized markup is in the SSR HTML — crawlers see it on first paint.
-  const safe = DOMPurify.sanitize(html)
+  // `sanitize-html` runs in plain Node (no jsdom), so this works under Next's
+  // standalone bundle on Vercel where `isomorphic-dompurify` 500'd. Output is
+  // strictly the tag/attr allowlist above — scripts, event handlers, exotic
+  // protocols, etc. are stripped.
+  const safe = sanitizeHtml(html, SANITIZE_OPTIONS)
   return (
     <section className="mt-8">
       <h2 className="text-[16px] font-semibold text-slate-800">{title}</h2>
