@@ -13,7 +13,7 @@ import {
 export const jobDetailsSchema = z.object({
   title: z.string().trim().min(3, 'Minimum 3 characters').max(120, 'Maximum 120 characters').regex(/[a-zA-Z0-9]/, 'Must contain at least one letter or number'),
   departmentId: z.string().optional(),
-  employmentType: JobTypeSchema,
+  employmentType: z.string({ required_error: 'Please select an employment type' }).pipe(JobTypeSchema),
   workModel: WorkModelSchema,
   officeLocation: z.string().optional(),
   experienceLevel: ExperienceLevelSchema.optional(),
