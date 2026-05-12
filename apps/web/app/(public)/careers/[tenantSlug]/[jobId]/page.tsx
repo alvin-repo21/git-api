@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { fetchPublicJobDetail } from '@/features/recruit/api/public-careers'
+import { ApplyForm } from '@/features/recruit/components/careers-public/ApplyForm'
 import { JobDetail } from '@/features/recruit/components/careers-public/JobDetail'
 import { JobPostingJsonLd } from '@/features/recruit/components/careers-public/JobPostingJsonLd'
 
@@ -26,11 +27,15 @@ export default async function Page({ params }: Props) {
       <JobDetail
         data={data}
         applyForm={
-          // The real `<ApplyForm>` lands in the next commit — until then,
-          // a static placeholder keeps the route renderable end-to-end.
-          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-[13px] text-slate-500">
-            Application form coming online shortly.
-          </div>
+          <ApplyForm
+            tenantSlug={data.tenant.slug}
+            tenantName={data.tenant.name}
+            jobId={data.job.id}
+            requireCoverLetter={data.job.requireCoverLetter}
+            rightToWorkCheck={data.job.rightToWorkCheck}
+            gdprConsent={data.job.gdprConsent}
+            equalOpportunityStatement={data.job.equalOpportunityStatement}
+          />
         }
       />
     </>
