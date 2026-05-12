@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { cvFileSchema } from './add-candidate.schema'
+import { cvFileSchema } from './add-applicant.schema'
 
 /**
  * PE-263 — FE-side Zod schema for the public apply form. Mirrors the backend's

@@ -14,7 +14,7 @@ import {
 import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
-} from '../../schemas/add-candidate.schema'
+} from '../../schemas/add-applicant.schema'
 import {
   applySchemaForJob,
   type PublicApplyFormValues,
