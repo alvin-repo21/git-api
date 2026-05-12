@@ -28,7 +28,7 @@ export const cvFileSchema = z
   )
   .refine((f) => f.size <= MAX_CV_SIZE_BYTES, 'File size must not exceed 10MB');
 
-export const addCandidateSchema = z.object({
+export const addApplicantSchema = z.object({
   firstName: z
     .string()
     .min(2, 'First name must be at least 2 characters')
@@ -68,4 +68,4 @@ export const addCandidateSchema = z.object({
   }),
 });
 
-export type AddCandidateFormValues = z.infer<typeof addCandidateSchema>;
+export type AddApplicantFormValues = z.infer<typeof addApplicantSchema>;

@@ -11,7 +11,7 @@ import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
   MAX_CV_SIZE_BYTES,
-} from '../../../../schemas/add-candidate.schema';
+} from '../../../../schemas/add-applicant.schema';
 
 interface CVPreviewCardProps {
   /** Candidate id — required for replace-CV. When null, replace is disabled. */

@@ -6,10 +6,10 @@ import { useAuthStore } from '../stores/authStore';
 import { useUiStore } from '../stores/uiStore';
 import { createCandidate, uploadCandidateCv } from '../api/candidates';
 import { createApplication } from '../api/applications';
-import type { AddCandidateFormValues } from '../schemas/add-candidate.schema';
+import type { AddApplicantFormValues } from '../schemas/add-applicant.schema';
 
 /**
- * Orchestrates the multi-step "manually add a candidate" flow from the global
+ * Orchestrates the multi-step "manually add an applicant" flow from the global
  * Applicants page (PE-191):
  *   1. POST /recruit/candidates             → creates the candidate (with GDPR
  *      timestamp + free-text cover letter)
@@ -24,13 +24,13 @@ import type { AddCandidateFormValues } from '../schemas/add-candidate.schema';
  *
  * On success the global applicants query is invalidated so the list refreshes.
  */
-export function useAddCandidate() {
+export function useAddApplicant() {
   const queryClient = useQueryClient();
   const tenantId = useAuthStore((s) => s.activeTenantId);
   const addToast = useUiStore((s) => s.addToast);
 
   return useMutation({
-    mutationFn: async (values: AddCandidateFormValues) => {
+    mutationFn: async (values: AddApplicantFormValues) => {
       if (!tenantId) throw new Error('No tenantId — user not authenticated');
 
       // Step 1 — create candidate (cover letter goes here, NOT into application notes)

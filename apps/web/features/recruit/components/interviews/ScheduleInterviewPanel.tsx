@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
@@ -25,10 +25,7 @@ import type { CandidateForInterviewItem } from '@payezy/contracts';
 import { useUiStore } from '../../stores/uiStore';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { useCandidatesForInterview } from '../../hooks/useCandidatesForInterview';
-import {
-  useCreateInterview,
-  useTeamMembers,
-} from '../../hooks/useScheduleInterview';
+import { useCreateInterview, useTeamMembers } from '../../hooks/useScheduleInterview';
 import {
   scheduleInterviewSchema,
   type ScheduleInterviewFormValues,
@@ -39,6 +36,22 @@ import {
   AVAILABLE_DAYS_DEFAULT,
   toScheduledAt,
 } from '../../schemas/schedule-interview.schema';
+import {
+  Button,
+  Input,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+  DatePicker,
+  TimePicker,
+  Textarea,
+  Label,
+  SELECT_NONE,
+  toSelectValue,
+  fromSelectValue,
+} from '@payezy/ui';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -132,6 +145,7 @@ export default function ScheduleInterviewPanel({
   const { mutateAsync, isPending, error: mutationError } = useCreateInterview();
   const { data: teamMembers = [] } = useTeamMembers();
   const addToast = useUiStore((s) => s.addToast);
+  const { timeFormat } = useDateTimeFormat();
 
   const [interviewerSearch, setInterviewerSearch] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -315,7 +329,9 @@ export default function ScheduleInterviewPanel({
     } catch {
       addToast({
         type: 'error',
-        title: isSelfSchedule ? 'Failed to send self-schedule link' : 'Failed to schedule interview',
+        title: isSelfSchedule
+          ? 'Failed to send self-schedule link'
+          : 'Failed to schedule interview',
       });
     }
   }
@@ -346,7 +362,7 @@ export default function ScheduleInterviewPanel({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-40"
+        className="fixed inset-0 z-40 h-full"
         style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
         onClick={onClose}
       />
@@ -361,38 +377,31 @@ export default function ScheduleInterviewPanel({
         }}
       >
         {/* Header */}
-        <div
-          className="shrink-0 px-5 py-4"
-          style={{ borderBottom: '1.5px solid #F1F5F9' }}
-        >
+        <div className="shrink-0 px-5 py-4" style={{ borderBottom: '1.5px solid #F1F5F9' }}>
           <div className="flex items-center justify-between">
             <div className="text-[15px] font-black text-gray-900">{panelTitle}</div>
             <div className="flex items-center gap-2">
               {!isEvent && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={() => {
                     const next = isSelfSchedule ? 'MANUAL' : 'SELF_SCHEDULE';
                     setValue('scheduleMode', next);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all"
-                  style={{
-                    border: '1.5px solid #1D4ED8',
-                    color: '#1D4ED8',
-                    background: 'white',
-                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all h-8"
                 >
                   <Link2 size={12} />
                   {isSelfSchedule ? 'Manual Schedule' : 'Self-Schedule Link'}
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 onClick={onClose}
-                className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors"
+                variant="ghost"
+                className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-gray-100 transition-colors p-0"
                 aria-label="Close"
               >
                 <X size={16} style={{ color: '#9CA3AF' }} />
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -434,11 +443,11 @@ export default function ScheduleInterviewPanel({
                       size={13}
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                     />
-                    <input
+                    <Input
                       value={candidateSearch}
                       onChange={(e) => setCandidateSearch(e.target.value)}
                       placeholder="Search candidates in Panel Interview stage…"
-                      className="w-full pl-8 pr-3 py-2.5 rounded-[10px] text-[13px] outline-none transition-all"
+                      className="w-full pl-8 pr-3 py-2.5 rounded-[10px] text-[13px] outline-none transition-all h-9.5"
                       style={{
                         border: `1.5px solid ${errors.applicationId ? '#F87171' : '#E5E7EB'}`,
                         fontFamily: 'inherit',
@@ -534,14 +543,14 @@ export default function ScheduleInterviewPanel({
 
             {/* ─── Title ─── */}
             <Field label="Title" error={errors.title?.message}>
-              <input
+              <Input
                 {...register('title')}
                 placeholder={
                   isEvent
                     ? 'e.g. Follow up with candidate'
                     : `e.g. Round 1 ${interviewType.replace('_', ' ').toLowerCase()} interview`
                 }
-                className={inputClass(!!errors.title)}
+                className={`${inputClass(!!errors.title)} h-9.5! rounded-xl`}
               />
             </Field>
 
@@ -553,17 +562,21 @@ export default function ScheduleInterviewPanel({
                     name="round"
                     control={control}
                     render={({ field }) => (
-                      <select
-                        value={field.value}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                        className={selectClass(!!errors.round)}
+                      <Select
+                        value={String(field.value)}
+                        onValueChange={(v) => field.onChange(Number(v))}
                       >
-                        {ROUND_OPTIONS.map((r) => (
-                          <option key={r} value={r}>
-                            Round {r}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger className="h-9.5! w-full rounded-xl">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ROUND_OPTIONS.map((r) => (
+                            <SelectItem key={r} value={String(r)}>
+                              Round {r}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
                   />
                 </Field>
@@ -572,17 +585,21 @@ export default function ScheduleInterviewPanel({
                     name="durationMinutes"
                     control={control}
                     render={({ field }) => (
-                      <select
-                        value={field.value}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                        className={selectClass(!!errors.durationMinutes)}
+                      <Select
+                        value={String(field.value)}
+                        onValueChange={(v) => field.onChange(Number(v))}
                       >
-                        {DURATION_OPTIONS.map((d) => (
-                          <option key={d} value={d}>
-                            {d} min
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger className="h-9.5! w-full rounded-xl">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DURATION_OPTIONS.map((d) => (
+                            <SelectItem key={d} value={String(d)}>
+                              {d} min
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
                   />
                 </Field>
@@ -592,11 +609,24 @@ export default function ScheduleInterviewPanel({
             {/* ─── Date & Time (manual mode only) ─── */}
             {!isSelfSchedule && (
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Date" required error={errors.date?.message} icon={<Calendar size={9} />}>
-                  <input
-                    type="date"
-                    {...register('date')}
-                    className={inputClass(!!errors.date)}
+                <Field
+                  label="Date"
+                  required
+                  error={errors.date?.message}
+                  icon={<Calendar size={9} />}
+                >
+                  <Controller
+                    name="date"
+                    control={control}
+                    render={({ field }) => (
+                      <DatePicker
+                        className="h-9.5! rounded-xl"
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Pick a date"
+                        disablePast
+                      />
+                    )}
                   />
                 </Field>
                 <Field
@@ -605,10 +635,18 @@ export default function ScheduleInterviewPanel({
                   error={errors.startTime?.message}
                   icon={<Clock size={9} />}
                 >
-                  <input
-                    type="time"
-                    {...register('startTime')}
-                    className={inputClass(!!errors.startTime)}
+                  <Controller
+                    name="startTime"
+                    control={control}
+                    render={({ field }) => (
+                      <TimePicker
+                        className="h-9.5! rounded-xl"
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select time"
+                        timeFormat={timeFormat}
+                      />
+                    )}
                   />
                 </Field>
               </div>
@@ -625,10 +663,18 @@ export default function ScheduleInterviewPanel({
                     error={errors.selfScheduleAvailableFrom?.message}
                     icon={<Calendar size={9} />}
                   >
-                    <input
-                      type="date"
-                      {...register('selfScheduleAvailableFrom')}
-                      className={inputClass(!!errors.selfScheduleAvailableFrom)}
+                    <Controller
+                      name="selfScheduleAvailableFrom"
+                      control={control}
+                      render={({ field }) => (
+                        <DatePicker
+                          value={field.value}
+                          className="h-9.5! rounded-xl"
+                          onChange={field.onChange}
+                          placeholder="Pick a date"
+                          disablePast
+                        />
+                      )}
                     />
                   </Field>
                   <Field
@@ -637,10 +683,18 @@ export default function ScheduleInterviewPanel({
                     error={errors.selfScheduleAvailableUntil?.message}
                     icon={<Calendar size={9} />}
                   >
-                    <input
-                      type="date"
-                      {...register('selfScheduleAvailableUntil')}
-                      className={inputClass(!!errors.selfScheduleAvailableUntil)}
+                    <Controller
+                      name="selfScheduleAvailableUntil"
+                      control={control}
+                      render={({ field }) => (
+                        <DatePicker
+                          className="h-9.5! rounded-xl"
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Pick a date"
+                          disablePast
+                        />
+                      )}
                     />
                   </Field>
                 </div>
@@ -656,7 +710,8 @@ export default function ScheduleInterviewPanel({
                         {WEEKDAY_OPTIONS.map(({ value, label }) => {
                           const selected = field.value?.includes(value) ?? false;
                           return (
-                            <button
+                            <Button
+                              variant="primary"
                               key={value}
                               type="button"
                               onClick={() => {
@@ -666,7 +721,7 @@ export default function ScheduleInterviewPanel({
                                   : [...current, value];
                                 field.onChange(next);
                               }}
-                              className="flex-1 py-1.5 rounded-full text-[11px] font-bold transition-all"
+                              className="flex-1 py-1.5 rounded-full text-[11px] font-bold transition-all h-8"
                               style={
                                 selected
                                   ? {
@@ -682,7 +737,7 @@ export default function ScheduleInterviewPanel({
                               }
                             >
                               {label}
-                            </button>
+                            </Button>
                           );
                         })}
                       </div>
@@ -692,44 +747,42 @@ export default function ScheduleInterviewPanel({
 
                 {/* Message to candidate */}
                 <Field label="Message to Candidate" error={errors.selfScheduleMessage?.message}>
-                  <textarea
+                  <Textarea
                     {...register('selfScheduleMessage')}
                     placeholder="Hi [name], please select a time that works for you..."
-                    rows={3}
-                    className={textareaClass(!!errors.selfScheduleMessage)}
+                    rows={8}
+                    className={`${textareaClass(!!errors.selfScheduleMessage)} min-h-25! rounded-xl`}
                   />
                 </Field>
               </div>
             )}
-
             {/* ─── Location / Meeting URL (contextual, manual mode only) ─── */}
-            {!isSelfSchedule &&
-              (interviewType === 'IN_PERSON' || interviewType === 'PANEL') && (
+            {!isSelfSchedule && (interviewType === 'IN_PERSON' || interviewType === 'PANEL') && (
               <Field label="Location" error={errors.location?.message} icon={<MapPin size={9} />}>
-                <input
+                <Input
                   {...register('location')}
                   placeholder="Office address or room name"
-                  className={inputClass(!!errors.location)}
+                  className={`${inputClass(!!errors.location)} h-9.5! rounded-xl`}
                 />
               </Field>
             )}
 
             {!isSelfSchedule &&
               (interviewType === 'VIDEO' ||
-              interviewType === 'PHONE' ||
-              interviewType === 'TECHNICAL') && (
-              <Field
-                label="Meeting Link"
-                error={errors.meetingUrl?.message}
-                icon={<LinkIcon size={9} />}
-              >
-                <input
-                  {...register('meetingUrl')}
-                  placeholder="https://meet.google.com/…"
-                  className={inputClass(!!errors.meetingUrl)}
-                />
-              </Field>
-            )}
+                interviewType === 'PHONE' ||
+                interviewType === 'TECHNICAL') && (
+                <Field
+                  label="Meeting Link"
+                  error={errors.meetingUrl?.message}
+                  icon={<LinkIcon size={9} />}
+                >
+                  <Input
+                    {...register('meetingUrl')}
+                    placeholder="https://meet.google.com/…"
+                    className={`${inputClass(!!errors.meetingUrl)} h-9.5! rounded-xl`}
+                  />
+                </Field>
+              )}
 
             {/* ─── Interviewers (interview only) ─── */}
             {!isEvent && (
@@ -749,16 +802,11 @@ export default function ScheduleInterviewPanel({
                     size={13}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                   />
-                  <input
+                  <Input
                     value={interviewerSearch}
                     onChange={(e) => setInterviewerSearch(e.target.value)}
                     placeholder="Search team members…"
-                    className="w-full pl-8 pr-3 py-2 rounded-[10px] text-[13px] outline-none transition-all"
-                    style={{
-                      border: '1.5px solid #E5E7EB',
-                      fontFamily: 'inherit',
-                      color: '#111827',
-                    }}
+                    className="w-full pl-8 pr-3 py-2  h-9.5! rounded-xl text-[13px] outline-none border border-input transition-colors"
                   />
                 </div>
 
@@ -772,16 +820,21 @@ export default function ScheduleInterviewPanel({
                         <span
                           key={id}
                           className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold"
-                          style={{ background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE' }}
+                          style={{
+                            background: '#EFF6FF',
+                            color: '#1D4ED8',
+                            border: '1px solid #BFDBFE',
+                          }}
                         >
                           {member.fullName}
-                          <button
+                          <Button
+                            variant="ghost"
                             type="button"
                             onClick={() => toggleInterviewer(id)}
-                            className="ml-0.5 hover:text-red-500 transition-colors"
+                            className="ml-0.5 hover:text-red-500 transition-colors p-0 h-auto w-auto"
                           >
-                            <X size={10} />
-                          </button>
+                            <X size={12} />
+                          </Button>
                         </span>
                       );
                     })}
@@ -790,21 +843,19 @@ export default function ScheduleInterviewPanel({
 
                 {/* Member list */}
                 <div
-                  className="space-y-1.5 max-h-[160px] overflow-y-auto rounded-[10px] p-1"
+                  className="space-y-1.5 max-h-40 overflow-y-auto rounded-[10px] p-1"
                   style={{ border: '1.5px solid #F1F5F9' }}
                 >
                   {filteredMembers.length === 0 ? (
                     <p className="text-[12px] text-gray-400 text-center py-3">
-                      {teamMembers.length === 0
-                        ? 'No team members available'
-                        : 'No results found'}
+                      {teamMembers.length === 0 ? 'No team members available' : 'No results found'}
                     </p>
                   ) : (
                     filteredMembers.map((member) => {
                       const checked = selectedInterviewerIds.includes(member.id);
                       const [g1, g2] = nameToColor(member.fullName);
                       return (
-                        <label
+                        <Label
                           key={member.id}
                           className="flex items-center gap-3 px-3 py-2 rounded-[8px] cursor-pointer hover:bg-gray-50 transition-colors"
                           style={{
@@ -812,7 +863,7 @@ export default function ScheduleInterviewPanel({
                             background: checked ? '#F0F7FF' : 'transparent',
                           }}
                         >
-                          <input
+                          <Input
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleInterviewer(member.id)}
@@ -829,11 +880,9 @@ export default function ScheduleInterviewPanel({
                             <div className="text-[12px] font-semibold text-gray-800 truncate">
                               {member.fullName}
                             </div>
-                            <div className="text-[11px] text-gray-400 truncate">
-                              {member.email}
-                            </div>
+                            <div className="text-[11px] text-gray-400 truncate">{member.email}</div>
                           </div>
-                        </label>
+                        </Label>
                       );
                     })
                   )}
@@ -843,7 +892,7 @@ export default function ScheduleInterviewPanel({
 
             {/* ─── Notes ─── */}
             <Field label="Notes" error={errors.notes?.message}>
-              <textarea
+              <Textarea
                 {...register('notes')}
                 placeholder={
                   isEvent
@@ -851,21 +900,22 @@ export default function ScheduleInterviewPanel({
                     : 'Add agenda items or notes for interviewers…'
                 }
                 rows={3}
-                className={textareaClass(!!errors.notes)}
+                className={`${textareaClass(!!errors.notes)} min-h-25! rounded-xl`}
               />
             </Field>
 
             {/* ─── Advanced Options (interview only, manual mode only) ─── */}
             {!isEvent && !isSelfSchedule && (
               <div>
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={() => setShowAdvanced((p) => !p)}
-                  className="flex items-center gap-1.5 text-[12px] font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
+                  className="flex items-center p-0! h-auto w-auto gap-1.5 text-[12px] font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
                 >
                   {showAdvanced ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                   {showAdvanced ? 'Hide' : 'Show'} advanced options
-                </button>
+                </Button>
 
                 {showAdvanced && (
                   <div className="mt-3 space-y-4 p-4 rounded-[12px] bg-slate-50 border border-slate-100">
@@ -875,24 +925,26 @@ export default function ScheduleInterviewPanel({
                         name="scorecardTemplateKey"
                         control={control}
                         render={({ field }) => (
-                          <select
-                            value={field.value ?? ''}
-                            onChange={(e) =>
-                              field.onChange(e.target.value || undefined)
-                            }
-                            className={selectClass(false)}
+                          <Select
+                            value={toSelectValue(field.value)}
+                            onValueChange={(v) => field.onChange(fromSelectValue(v))}
                           >
-                            <option value="">
-                              Auto (based on interview type)
-                            </option>
-                            {INTERVIEW_TYPE_CONFIG.filter((t) => !t.isEvent).map(
-                              ({ value, label }) => (
-                                <option key={value} value={value}>
-                                  {label}
-                                </option>
-                              ),
-                            )}
-                          </select>
+                            <SelectTrigger className="w-full h-9.5! rounded-xl">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={SELECT_NONE}>
+                                Auto (based on interview type)
+                              </SelectItem>
+                              {INTERVIEW_TYPE_CONFIG.filter((t) => !t.isEvent).map(
+                                ({ value, label }) => (
+                                  <SelectItem key={value} value={value}>
+                                    {label}
+                                  </SelectItem>
+                                ),
+                              )}
+                            </SelectContent>
+                          </Select>
                         )}
                       />
                     </Field>
@@ -938,22 +990,24 @@ export default function ScheduleInterviewPanel({
             className="shrink-0 px-5 py-4 flex items-center justify-between gap-3"
             style={{ borderTop: '1.5px solid #F1F5F9' }}
           >
-            <button
-              type="button"
+            <Button
+              variant="outline"
               onClick={onClose}
               className="px-5 py-2.5 rounded-full text-[13px] font-bold text-gray-600 hover:bg-gray-100 transition-all"
-              style={{ border: '1.5px solid #E5E7EB' }}
             >
               Cancel
-            </button>
-            <button
-              type="submit"
+            </Button>
+            <Button
+              variant="primary"
               disabled={isPending}
               className="flex items-center gap-2 px-6 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
             >
               {isPending ? (
-                isSelfSchedule ? 'Sending…' : 'Scheduling…'
+                isSelfSchedule ? (
+                  'Sending…'
+                ) : (
+                  'Scheduling…'
+                )
               ) : (
                 <>
                   <Send size={13} />
@@ -964,7 +1018,7 @@ export default function ScheduleInterviewPanel({
                       : 'Schedule Interview'}
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -1011,14 +1065,14 @@ function SelectedCandidateCard({
           <div className="text-[13px] font-semibold text-gray-800">{fullName}</div>
           <div className="text-[11px] text-gray-400 truncate">{candidate.email}</div>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           onClick={onClear}
           className="text-gray-400 hover:text-red-500 transition-colors"
-          aria-label="Clear candidate"
+          aria-label="Clear candidate px-0!"
         >
           <X size={14} />
-        </button>
+        </Button>
       </div>
 
       {onlyApp ? (
@@ -1048,10 +1102,7 @@ function SelectedCandidateCard({
                     background: selected ? 'white' : '#FAFAFA',
                   }}
                 >
-                  <Briefcase
-                    size={12}
-                    style={{ color: selected ? '#1D4ED8' : '#9CA3AF' }}
-                  />
+                  <Briefcase size={12} style={{ color: selected ? '#1D4ED8' : '#9CA3AF' }} />
                   <div className="flex-1 min-w-0">
                     <div
                       className="text-[12px] font-semibold truncate"
@@ -1077,9 +1128,9 @@ function SelectedCandidateCard({
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <label className="block text-[11px] font-black text-gray-500 uppercase tracking-wide mb-2">
+    <Label className="block text-[11px] font-black text-gray-500 uppercase tracking-wide mb-2">
       {children}
-    </label>
+    </Label>
   );
 }
 
@@ -1098,11 +1149,11 @@ function Field({
 }) {
   return (
     <div>
-      <label className="flex items-center gap-1 text-[11px] font-black text-gray-500 uppercase tracking-wide mb-1.5">
+      <Label className="flex items-center gap-1 text-[11px] font-black text-gray-500 uppercase tracking-wide mb-1.5">
         {icon}
         {label}
         {required && <span className="text-red-500">*</span>}
-      </label>
+      </Label>
       {children}
       {error && <p className="mt-1 text-[11px] text-red-500">{error}</p>}
     </div>
@@ -1114,14 +1165,14 @@ function CheckboxRow({
   ...inputProps
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className="flex items-center gap-2.5 cursor-pointer">
-      <input
+    <Label className="flex items-center gap-2.5 cursor-pointer">
+      <Input
         type="checkbox"
         {...inputProps}
         className="h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0"
       />
       <span className="text-[12px] text-slate-700">{label}</span>
-    </label>
+    </Label>
   );
 }
 

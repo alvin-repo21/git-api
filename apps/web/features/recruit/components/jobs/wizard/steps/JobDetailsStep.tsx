@@ -14,6 +14,7 @@ import {
   SELECT_NONE,
   toSelectValue,
   fromSelectValue,
+  DatePicker,
 } from '@payezy/ui';
 import { Building2, Wifi, MapPin } from 'lucide-react';
 import { SalaryPeriodSchema } from '@payezy/contracts';
@@ -75,7 +76,7 @@ export function JobDetailsStep({ form }: Props) {
         <Input
           {...register('title')}
           placeholder="e.g. Senior Software Engineer"
-          className="h-11 rounded-xl"
+          className="h-9.5 rounded-xl"
         />
         {errors.title && <p className="text-xs text-red-500 font-medium">{errors.title.message}</p>}
       </div>
@@ -92,7 +93,7 @@ export function JobDetailsStep({ form }: Props) {
                 value={toSelectValue(field.value)}
                 onValueChange={(v) => field.onChange(fromSelectValue(v))}
               >
-                <SelectTrigger className="h-11 w-full rounded-xl">
+                <SelectTrigger className="h-9.5! w-full rounded-xl">
                   <SelectValue placeholder="Select department" />
                 </SelectTrigger>
                 <SelectContent>
@@ -119,7 +120,7 @@ export function JobDetailsStep({ form }: Props) {
             name="employmentType"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="h-11 w-full rounded-xl">
+                <SelectTrigger className="h-9.5! w-full rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -188,7 +189,7 @@ export function JobDetailsStep({ form }: Props) {
                 value={toSelectValue(field.value)}
                 onValueChange={(v) => field.onChange(fromSelectValue(v))}
               >
-                <SelectTrigger className="h-11 w-full rounded-xl">
+                <SelectTrigger className="h-9.5! w-full rounded-xl">
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
@@ -219,7 +220,7 @@ export function JobDetailsStep({ form }: Props) {
                 value={toSelectValue(field.value)}
                 onValueChange={(v) => field.onChange(fromSelectValue(v))}
               >
-                <SelectTrigger className="h-11 w-full rounded-xl">
+                <SelectTrigger className="h-9.5! w-full rounded-xl">
                   <SelectValue placeholder="Select level" />
                 </SelectTrigger>
                 <SelectContent>
@@ -248,7 +249,7 @@ export function JobDetailsStep({ form }: Props) {
                 value={toSelectValue(field.value)}
                 onValueChange={(v) => field.onChange(fromSelectValue(v))}
               >
-                <SelectTrigger className="h-11 w-full rounded-xl">
+                <SelectTrigger className="h-9.5! w-full rounded-xl">
                   <SelectValue placeholder="Select manager" />
                 </SelectTrigger>
                 <SelectContent>
@@ -266,7 +267,7 @@ export function JobDetailsStep({ form }: Props) {
             type="number"
             min={1}
             {...register('headcount', { valueAsNumber: true })}
-            className="h-11 rounded-xl"
+            className="h-9.5! rounded-xl"
           />
         </div>
       </div>
@@ -280,7 +281,7 @@ export function JobDetailsStep({ form }: Props) {
             min={0}
             {...register('salaryMin', { valueAsNumber: true })}
             placeholder="e.g. 40000"
-            className="h-11 rounded-xl"
+            className="h-9.5! rounded-xl"
           />
           {errors.salaryMin && (
             <p className="text-xs text-red-500 font-medium">{errors.salaryMin.message}</p>
@@ -294,7 +295,7 @@ export function JobDetailsStep({ form }: Props) {
             min={0}
             {...register('salaryMax', { valueAsNumber: true })}
             placeholder="e.g. 60000"
-            className="h-11 rounded-xl"
+            className="h-9.5! rounded-xl"
           />
           {errors.salaryMax && (
             <p className="text-xs text-red-500 font-medium">{errors.salaryMax.message}</p>
@@ -311,7 +312,7 @@ export function JobDetailsStep({ form }: Props) {
                 value={toSelectValue(field.value)}
                 onValueChange={(v) => field.onChange(fromSelectValue(v))}
               >
-                <SelectTrigger className="h-11 w-full rounded-xl" aria-label="Salary type">
+                <SelectTrigger className="h-9.5! w-full rounded-xl" aria-label="Salary type">
                   <SelectValue placeholder="Select salary type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -332,7 +333,19 @@ export function JobDetailsStep({ form }: Props) {
       <div className="grid grid-cols-2 gap-4 items-end">
         <div id="closingDate" className="space-y-1.5">
           <Label className="text-sm font-semibold text-gray-700">Application Deadline</Label>
-          <Input type="date" {...register('closingDate')} className="h-11 rounded-xl" />
+          <Controller
+            control={control}
+            name="closingDate"
+            render={({ field }) => (
+              <DatePicker
+                value={field.value}
+                onChange={field.onChange}
+                placeholder="Pick a deadline"
+                disablePast
+                className="h-9.5!"
+              />
+            )}
+          />
           {errors.closingDate && (
             <p className="text-xs text-red-500 font-medium">{errors.closingDate.message}</p>
           )}
