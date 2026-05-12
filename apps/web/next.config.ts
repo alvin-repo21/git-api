@@ -13,16 +13,6 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@payezy/ui'],
 
   /**
-   * Keep `isomorphic-dompurify` (and its transitive `jsdom`) out of the Next
-   * server bundler — PE-263 uses it in a server component to sanitize public
-   * job description HTML. Without this, jsdom's relative require for
-   * `browser/default-stylesheet.css` resolves to the wrong place and the
-   * detail page 500s. Same fix applies to any future server-side jsdom
-   * consumer.
-   */
-  serverExternalPackages: ['isomorphic-dompurify', 'jsdom'],
-
-  /**
    * Image domains — add hostnames for external images here.
    * Candidate avatars are stored in S3; company logos may be external.
    */
