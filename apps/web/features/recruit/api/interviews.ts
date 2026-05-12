@@ -203,3 +203,17 @@ export async function fetchAllInterviews(
   return Array.isArray(res) ? res : res.data;
 }
 
+/** Lightweight count-only call — fetches limit=1 and reads meta.total. */
+export async function fetchInterviewCount(
+  tenantId: string,
+  status?: string,
+): Promise<number> {
+  const qp = new URLSearchParams({ limit: '1', page: '1' });
+  if (status) qp.set('status', status);
+  const res = await apiClient<InterviewListPage | InterviewScheduleResponse[]>(
+    `/recruit/interviews?${qp.toString()}`,
+    { tenantId },
+  );
+  return Array.isArray(res) ? res.length : (res.meta?.total ?? 0);
+}
+

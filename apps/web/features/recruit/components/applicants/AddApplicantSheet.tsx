@@ -1,25 +1,30 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X, UserPlus, FileText, Upload } from 'lucide-react';
 import {
+  Button,
+  Input,
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@payezy/ui';
 
 import { useJobs } from '../../hooks/useJobs';
-import { useAddCandidate } from '../../hooks/useAddCandidate';
+import { useAddApplicant } from '../../hooks/useAddApplicant';
+import { useLocations } from '../../hooks/useRefData';
 import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
-  addCandidateSchema,
-  type AddCandidateFormValues,
-} from '../../schemas/add-candidate.schema';
+  addApplicantSchema,
+  type AddApplicantFormValues,
+} from '../../schemas/add-applicant.schema';
 
 const STAGE_OPTIONS = [
   { value: 'APPLIED', label: 'Applied' },
@@ -47,11 +52,13 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-export default function AddCandidateSheet({ open, onOpenChange }: Props) {
+export default function AddApplicantSheet({ open, onOpenChange }: Props) {
   const { data: jobsData } = useJobs({ enabled: open });
   const activeJobs = (jobsData?.data ?? []).filter(
     (j) => j.status === 'ACTIVE' || j.status === 'PAUSED',
   );
+  const { data: locationsData } = useLocations();
+  const activeLocations = (locationsData ?? []).filter((l) => l.isActive);
 
   const cvInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -63,8 +70,8 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
     setValue,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<AddCandidateFormValues>({
-    resolver: zodResolver(addCandidateSchema),
+  } = useForm<AddApplicantFormValues>({
+    resolver: zodResolver(addApplicantSchema),
     defaultValues: {
       stage: 'APPLIED',
       gdprConsent: undefined as unknown as true,
@@ -73,7 +80,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
 
   const selectedCv = watch('cv');
 
-  const { mutateAsync, error: mutationError } = useAddCandidate();
+  const { mutateAsync, error: mutationError } = useAddApplicant();
 
   useEffect(() => {
     if (!open) reset();
@@ -93,7 +100,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
     return String(mutationError);
   })();
 
-  async function onSubmit(values: AddCandidateFormValues) {
+  async function onSubmit(values: AddApplicantFormValues) {
     await mutateAsync(values);
     reset();
     onOpenChange(false);
@@ -110,7 +117,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-40"
+        className="fixed inset-0 z-40 h-full"
         style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
         onClick={handleClose}
       />
@@ -128,20 +135,24 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
           <div className="flex items-center gap-2.5">
             <div
               className="flex items-center justify-center rounded-lg"
-              style={{ width: 32, height: 32, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
+              style={{
+                width: 32,
+                height: 32,
+                background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+              }}
             >
               <UserPlus size={15} color="white" />
             </div>
             <span className="text-[15px] font-semibold text-slate-800">Add Applicant</span>
           </div>
-          <button
+          <Button
+            variant="ghost"
             onClick={handleClose}
-            className="flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-            style={{ width: 28, height: 28 }}
+            className="flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors p-0 w-6! h-6!"
             aria-label="Close"
           >
             <X size={15} />
-          </button>
+          </Button>
         </div>
 
         {/* Body */}
@@ -154,46 +165,46 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
             {/* Name row */}
             <div className="grid grid-cols-2 gap-3">
               <Field label="First Name" required error={errors.firstName?.message}>
-                <input
+                <Input
                   {...register('firstName')}
                   placeholder="e.g. Jane"
-                  className={inputClass(!!errors.firstName)}
+                  className={`${inputClass(!!errors.firstName)} h-9.5! rounded-xl`}
                 />
               </Field>
               <Field label="Last Name" required error={errors.lastName?.message}>
-                <input
+                <Input
                   {...register('lastName')}
                   placeholder="e.g. Smith"
-                  className={inputClass(!!errors.lastName)}
+                  className={`${inputClass(!!errors.lastName)} h-9.5! rounded-xl`}
                 />
               </Field>
             </div>
 
             {/* Email */}
             <Field label="Email Address" required error={errors.email?.message}>
-              <input
+              <Input
                 {...register('email')}
                 type="email"
                 placeholder="jane.smith@example.com"
-                className={inputClass(!!errors.email)}
+                className={`${inputClass(!!errors.email)} h-9.5! rounded-xl`}
               />
             </Field>
 
             {/* Phone + Current Title row */}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Phone Number" error={errors.phone?.message}>
-                <input
+                <Input
                   {...register('phone')}
                   type="tel"
                   placeholder="+447700900000"
-                  className={inputClass(!!errors.phone)}
+                  className={`${inputClass(!!errors.phone)} h-9.5! rounded-xl`}
                 />
               </Field>
               <Field label="Current Title" error={errors.currentTitle?.message}>
-                <input
+                <Input
                   {...register('currentTitle')}
                   placeholder="e.g. Senior HR Advisor"
-                  className={inputClass(!!errors.currentTitle)}
+                  className={`${inputClass(!!errors.currentTitle)} h-9.5! rounded-xl`}
                 />
               </Field>
             </div>
@@ -205,13 +216,16 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                    <SelectTrigger className={triggerClass(!!errors.jobPostingId)}>
+                    <SelectTrigger
+                      className={`${triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
+                    >
                       <SelectValue placeholder="Select a job…" />
                     </SelectTrigger>
                     <SelectContent>
                       {activeJobs.map((job) => (
                         <SelectItem key={job.id} value={job.id}>
-                          {job.title}{job.status === 'PAUSED' ? ' (Paused)' : ''}
+                          {job.title}
+                          {job.status === 'PAUSED' ? ' (Paused)' : ''}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -228,7 +242,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
                   control={control}
                   render={({ field }) => (
                     <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                      <SelectTrigger className={triggerClass(!!errors.source)}>
+                      <SelectTrigger className={`${triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}>
                         <SelectValue placeholder="Select source…" />
                       </SelectTrigger>
                       <SelectContent>
@@ -248,7 +262,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
                   control={control}
                   render={({ field }) => (
                     <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                      <SelectTrigger className={triggerClass(!!errors.stage)}>
+                      <SelectTrigger className={`${triggerClass(!!errors.stage)} h-9.5! rounded-xl w-full`}>
                         <SelectValue placeholder="Select stage…" />
                       </SelectTrigger>
                       <SelectContent>
@@ -266,10 +280,23 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
 
             {/* Location */}
             <Field label="Location" error={errors.location?.message}>
-              <input
-                {...register('location')}
-                placeholder="e.g. London"
-                className={inputClass(!!errors.location)}
+              <Controller
+                name="location"
+                control={control}
+                render={({ field }) => (
+                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                    <SelectTrigger className={`${triggerClass(!!errors.location)} h-9.5! rounded-xl w-full`}>
+                      <SelectValue placeholder="Select location…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {activeLocations.map((l) => (
+                        <SelectItem key={l.id} value={l.name}>
+                          {l.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               />
             </Field>
 
@@ -279,7 +306,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
               error={errors.cv?.message as string | undefined}
               hint="Accepted formats: PDF, DOC, DOCX. Max size: 10MB"
             >
-              <input
+              <Input
                 ref={cvInputRef}
                 type="file"
                 accept={`${ACCEPTED_CV_EXTENSIONS},${ACCEPTED_CV_MIME_TYPES.join(',')}`}
@@ -293,7 +320,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
                 <div
                   className="flex items-center justify-between rounded-[8px] px-3"
                   style={{
-                    height: 34,
+                    height: 38,
                     background: '#F5F3FF',
                     border: '1.5px solid #DDD6FE',
                   }}
@@ -331,12 +358,12 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
 
             {/* Cover Letter */}
             <Field label="Cover Letter" error={errors.coverLetter?.message}>
-              <textarea
+              <Textarea
                 {...register('coverLetter')}
                 placeholder="Optional cover letter text…"
-                rows={4}
+                rows={6}
                 maxLength={5000}
-                className={textareaClass(!!errors.coverLetter)}
+                className={`${textareaClass(!!errors.coverLetter)} min-h-27.5 rounded-xl`}
               />
             </Field>
 
@@ -345,8 +372,8 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
               className="rounded-[8px] p-3"
               style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
             >
-              <label className="flex items-start gap-2.5 cursor-pointer">
-                <input
+              <Label className="flex items-start gap-2.5 cursor-pointer">
+                <Input
                   type="checkbox"
                   {...register('gdprConsent')}
                   className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0"
@@ -357,7 +384,7 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
                   processed in connection with this recruitment process in accordance with GDPR
                   requirements.
                 </span>
-              </label>
+              </Label>
               {errors.gdprConsent && (
                 <p className="mt-1.5 text-[11px] text-red-500 pl-6">{errors.gdprConsent.message}</p>
               )}
@@ -379,22 +406,20 @@ export default function AddCandidateSheet({ open, onOpenChange }: Props) {
             className="flex items-center justify-between shrink-0 px-6 py-4 mt-auto"
             style={{ borderTop: '1px solid #F1F5F9' }}
           >
-            <button
-              type="button"
+            <Button
+              variant="outline"
               onClick={handleClose}
-              className="text-[13px] font-medium text-slate-600 hover:text-slate-800 rounded-[8px] px-4 transition-colors"
-              style={{ height: 34 }}
+              className="text-[13px] font-medium text-slate-600 hover:text-slate-800 rounded-[8px] px-4 transition-colors h-9.5"
             >
               Cancel
-            </button>
-            <button
-              type="submit"
+            </Button>
+            <Button
+              variant="primary"
               disabled={isSubmitting}
-              className="text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60"
-              style={{ height: 36, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
+              className="text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60 h-9.5"
             >
               {isSubmitting ? 'Adding…' : 'Add Applicant'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -430,7 +455,7 @@ function Field({
 
 function inputClass(hasError: boolean) {
   const base =
-    'w-full h-[34px] rounded-[8px] text-[13px] font-medium text-slate-700 outline-none bg-[#FAFAFA] px-3 transition-colors';
+    'w-full h-[38px] rounded-[8px] text-[13px] font-medium text-slate-700 outline-none bg-[#FAFAFA] px-3 transition-colors';
   const border = hasError
     ? 'border-[1.5px] border-red-400 focus:border-red-500'
     : 'border-[1.5px] border-[#E5E7EB] focus:border-indigo-400';

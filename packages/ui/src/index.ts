@@ -40,6 +40,20 @@ export { Textarea } from './primitives/textarea';
 
 // ── Composed (multi-primitive PayEzy components) ─────────────────────────────
 export { StatusBadge } from './composed/StatusBadge';
+export { DatePicker } from './composed/DatePicker';
+export type { DatePickerProps } from './composed/DatePicker';
+export { TimePicker } from './composed/TimePicker';
+export type { TimePickerProps } from './composed/TimePicker';
+
+// ── Popover ───────────────────────────────────────────────────────────────────
+export {
+  Popover,
+  PopoverTrigger,
+  PopoverPortal,
+  PopoverClose,
+  PopoverAnchor,
+  PopoverContent,
+} from './primitives/popover';
 
 // ── Card ─────────────────────────────────────────────────────────────────────
 export {

@@ -111,7 +111,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
     const displayName = tm?.fullName?.trim() || email || '';
     const roleLabel = isCompanyAdmin
       ? 'Company Admin'
-      : (activeRole && ROLE_LABELS[activeRole.role]) ?? '';
+      : ((activeRole && ROLE_LABELS[activeRole.role]) ?? '');
     return {
       displayName,
       email: email ?? tm?.email ?? '',
@@ -132,20 +132,20 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
   }, []);
 
   return (
-    <nav className="nav-glass sticky top-0 z-50 border-b border-black/[0.06]">
+    <nav className="nav-glass sticky top-0 z-50 border-b border-black/6">
       {/* ── Desktop bar ─────────────────────────────────────────────── */}
-      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-6 px-6">
+      <div className="mx-auto flex h-topbar max-w-360 items-center justify-between gap-6 px-6">
         {/* Left — Logo + module badge ─────────────────────────────── */}
         <div className="flex shrink-0 items-center gap-3">
           <Link href={logoHref} className="group flex items-center gap-3">
             {/* Logo circle — gradient matching the brand primary→secondary */}
-            <div className="flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary text-lg font-black text-white transition-transform group-hover:scale-105">
+            <div className="flex h-10.5 w-10.5 items-center justify-center rounded-xl bg-linear-to-br from-primary to-secondary text-lg font-black text-white transition-transform group-hover:scale-105">
               P
             </div>
 
             {/* Wordmark + module badge */}
             <div className="flex items-center gap-2">
-              <span className="hidden sm:inline text-2xl font-black text-transparent bg-clip-text bg-gradient-to-b from-primary to-secondary">
+              <span className="hidden sm:inline text-2xl font-black text-transparent bg-clip-text bg-linear-to-b from-primary to-secondary">
                 PayEzy
               </span>
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary">
@@ -167,10 +167,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
               <Link
                 key={item.href}
                 href={item.href}
-                className={`
-                  relative flex items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-all duration-200
-                  ${active ? 'bg-primary/[0.08] text-primary' : 'text-muted hover:bg-foreground/[0.04] hover:text-foreground'}                 
-                `}
+                className={`relative flex items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] font-semibold transition-all duration-200 ${active ? 'bg-primary/8 text-primary' : 'text-muted hover:bg-foreground/4 hover:text-foreground'}`}
               >
                 <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
                 {/* Label — hidden at lg (icons only), visible at xl+ */}
@@ -178,11 +175,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                 {/* Badge — hidden at lg, visible at xl+ */}
                 {item.badge != null && (
                   <span
-                    className={`
-                      hidden xl:inline min-w-[18px] rounded-full px-1.5 py-0.5
-                      text-center text-[10px] font-bold
-                      ${active ? 'bg-gradient-to-b from-primary to-primary-hover text-white' : 'bg-gradient-to-b from-[#eef2ff] to-[#e0e7ff] text-primary-hover'}
-                    `}
+                    className={`hidden xl:inline min-w-4.5 rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold ${active ? 'bg-linear-to-b from-primary to-primary-hover text-white' : 'bg-linear-to-b from-[#eef2ff] to-[#e0e7ff] text-primary-hover'}`}
                   >
                     {item.badge}
                   </span>
@@ -190,7 +183,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                 {active && (
                   <span
                     className={
-                      'absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-gradient-to-b from-primary to-secondary'
+                      'absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-linear-to-b from-primary to-secondary'
                     }
                   ></span>
                 )}
@@ -204,7 +197,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
           {/* Search */}
           <button
             type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/[0.04] hover:text-foreground"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/4 hover:text-foreground"
             aria-label="Search"
           >
             <Search size={20} strokeWidth={1.8} />
@@ -217,7 +210,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
           <div ref={userMenuRef} className="relative">
             <button
               type="button"
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary text-sm font-bold text-white transition-transform hover:scale-105"
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br from-primary to-secondary text-sm font-bold text-white transition-transform hover:scale-105"
               aria-label="User menu"
               onClick={() => setUserMenuOpen((prev) => !prev)}
             >
@@ -232,12 +225,10 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                     {currentUser.displayName || '—'}
                   </div>
                   {currentUser.email && (
-                    <div className="text-xs text-muted truncate mt-0.5">
-                      {currentUser.email}
-                    </div>
+                    <div className="text-xs text-muted truncate mt-0.5">{currentUser.email}</div>
                   )}
                   {currentUser.roleLabel && (
-                    <div className="mt-1.5 inline-flex items-center rounded-full bg-primary/[0.08] px-2 py-0.5 text-[11px] font-semibold text-primary">
+                    <div className="mt-1.5 inline-flex items-center rounded-full bg-primary/8 px-2 py-0.5 text-[11px] font-semibold text-primary">
                       {currentUser.roleLabel}
                     </div>
                   )}
@@ -272,7 +263,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
           {/* Mobile hamburger (hidden at lg and above) */}
           <button
             type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/[0.04] lg:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/4 lg:hidden"
             aria-label="Toggle navigation menu"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
           >
@@ -283,7 +274,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
 
       {/* ── Mobile dropdown menu ──────────────────────────────────── */}
       {mobileMenuOpen && (
-        <div className="border-t border-black/[0.06] bg-white/90 px-4 py-2 backdrop-blur-xl lg:hidden">
+        <div className="border-t border-black/6 bg-white/90 px-4 py-2 backdrop-blur-xl lg:hidden">
           {navItems.map((item) => {
             const active = isActive(pathname, item.href);
             const Icon = item.icon;
@@ -298,8 +289,8 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                   text-[14px] font-semibold transition-all
                   ${
                     active
-                      ? 'bg-primary/[0.08] text-primary'
-                      : 'text-muted hover:bg-foreground/[0.04] hover:text-foreground'
+                      ? 'bg-primary/8 text-primary'
+                      : 'text-muted hover:bg-foreground/4 hover:text-foreground'
                   }
                 `}
               >
@@ -309,7 +300,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                 {item.badge != null && (
                   <span
                     className={`
-                      ml-auto min-w-[20px] rounded-full px-1.5 py-px text-center
+                      ml-auto min-w-5 rounded-full px-1.5 py-px text-center
                       text-[11px] font-bold leading-tight
                       ${active ? 'bg-primary/15 text-primary' : 'bg-foreground/[0.07] text-muted'}
                     `}

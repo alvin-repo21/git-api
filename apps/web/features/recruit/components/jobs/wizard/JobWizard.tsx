@@ -73,21 +73,38 @@ function toApiPayload(data: JobWizardFormData): CreateJobPosting {
  */
 const FIELD_TO_STEP: Record<string, number> = {
   // Step 0 — Job Details
-  title: 0, departmentId: 0, employmentType: 0, jobType: 0,
-  workModel: 0, officeLocation: 0, experienceLevel: 0,
-  hiringManagerId: 0, headcount: 0, salaryMin: 0, salaryMax: 0, salaryPeriod: 0,
-  closingDate: 0, isConfidential: 0,
+  title: 0,
+  departmentId: 0,
+  employmentType: 0,
+  jobType: 0,
+  workModel: 0,
+  officeLocation: 0,
+  experienceLevel: 0,
+  hiringManagerId: 0,
+  headcount: 0,
+  salaryMin: 0,
+  salaryMax: 0,
+  salaryPeriod: 0,
+  closingDate: 0,
+  isConfidential: 0,
   // Step 1 — Description
-  description: 1, requirements: 1, benefits: 1,
+  description: 1,
+  requirements: 1,
+  benefits: 1,
   // Step 2 — Application Settings
-  requireCoverLetter: 2, rightToWorkCheck: 2, remoteEligible: 2,
-  equalOpportunityStatement: 2, gdprConsent: 2,
+  requireCoverLetter: 2,
+  rightToWorkCheck: 2,
+  remoteEligible: 2,
+  equalOpportunityStatement: 2,
+  gdprConsent: 2,
   // Step 3 — Screening Questions
   screeningQuestions: 3,
   // Step 4 — Hiring Team
   hiringTeam: 4,
   // Step 5 — Publishing
-  publishToCareersPage: 5, jobBoards: 5, internalNotes: 5,
+  publishToCareersPage: 5,
+  jobBoards: 5,
+  internalNotes: 5,
 };
 
 /**
@@ -151,9 +168,7 @@ const STEP_COMPONENTS = [
 export function JobWizard({ mode, initialData }: JobWizardProps) {
   const router = useRouter();
   const [activeStep, setActiveStep] = useState(0);
-  const [savedJobId, setSavedJobId] = useState<string | null>(
-    initialData?.id ?? null,
-  );
+  const [savedJobId, setSavedJobId] = useState<string | null>(initialData?.id ?? null);
   const [isSaving, setIsSaving] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
 
@@ -193,7 +208,9 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     } else {
       const firstErrorField = step.fields.find((f) => form.getFieldState(f).invalid);
       if (firstErrorField) {
-        document.getElementById(firstErrorField)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document
+          .getElementById(firstErrorField)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
   }, [activeStep, form]);
@@ -234,7 +251,10 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
 
     // Check job boards first — fast feedback before running full validation
     if (values.jobBoards.length === 0) {
-      form.setError('jobBoards', { type: 'manual', message: 'Please select at least one job board' });
+      form.setError('jobBoards', {
+        type: 'manual',
+        message: 'Please select at least one job board',
+      });
       setActiveStep(WIZARD_STEPS.length - 1);
       return;
     }
@@ -253,7 +273,9 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         const firstErrorField = failingStep?.fields.find((f) => form.getFieldState(f).invalid);
         if (firstErrorField) {
           setTimeout(() => {
-            document.getElementById(firstErrorField)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document
+              .getElementById(firstErrorField)
+              ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }, 50);
         }
       }
@@ -283,11 +305,15 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         // Navigate to the step that caused the API error, then scroll the banner
         setActiveStep(stepIndex);
         setTimeout(() => {
-          document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          document
+            .getElementById('publish-error-banner')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 50);
       } else {
         setTimeout(() => {
-          document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          document
+            .getElementById('publish-error-banner')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 50);
       }
     } finally {
@@ -335,10 +361,8 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         />
 
         {/* Center — Form Content */}
-        <div className="bg-white rounded-[20px] shadow-sm p-8 min-h-[500px]">
-          {StepComponent && (
-            <StepComponent form={form as UseFormReturn<JobWizardFormData>} />
-          )}
+        <div className="bg-white rounded-modal shadow-sm p-8 min-h-125">
+          {StepComponent && <StepComponent form={form as UseFormReturn<JobWizardFormData>} />}
 
           {/* Navigation buttons */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-100">
@@ -358,7 +382,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center justify-center h-10 px-6 rounded-button bg-gradient-to-r from-primary to-secondary text-white font-bold text-[13px] hover:opacity-90 transition-all"
+                className="inline-flex items-center justify-center h-10 px-6 rounded-button bg-linear-to-r from-primary to-secondary text-white font-bold text-[13px] hover:opacity-90 transition-all"
               >
                 Next
               </button>
@@ -367,7 +391,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
                 type="button"
                 onClick={handlePublish}
                 disabled={isSaving}
-                className="inline-flex items-center justify-center gap-2 h-10 px-6 rounded-button bg-gradient-to-r from-primary to-secondary text-white font-bold text-[13px] hover:opacity-90 transition-all disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 h-10 px-6 rounded-button bg-linear-to-r from-primary to-secondary text-white font-bold text-[13px] hover:opacity-90 transition-all disabled:opacity-50"
               >
                 Publish Job
               </button>
