@@ -27,8 +27,9 @@ export function formatSalaryWithPeriod(
   return `${symbol}${formatted}${periodLabel ? ` ${periodLabel}` : ''}`;
 }
 
-export function formatOfferDate(date: string | null | undefined): string {
+export function formatOfferDate(date: string | null | undefined, formatter?: (d: string) => string): string {
   if (!date) return '—';
+  if (formatter) return formatter(date);
   return format(new Date(date), 'd MMM yyyy');
 }
 

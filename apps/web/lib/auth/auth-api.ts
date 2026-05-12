@@ -140,6 +140,22 @@ export function resetPassword(token: string, newPassword: string): Promise<{ suc
   });
 }
 
+/**
+ * Change the authenticated user's password.
+ * Requires the current password for verification before accepting the new one.
+ */
+export function changePassword(
+  accessToken: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ success: true }> {
+  return authFetch<{ success: true }>('/change-password', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
 /** Refresh access token using HTTP-only cookie. No body required. */
 export function refresh(): Promise<TokenResponse> {
   return authFetch<TokenResponse>('/refresh', {

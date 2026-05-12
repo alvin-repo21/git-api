@@ -14,6 +14,7 @@ import { Button, Card, CardContent } from '@payezy/ui';
 import type { InterviewDashboardItem, InterviewScheduleResponse, PendingFeedbackItem } from '@payezy/contracts';
 import { useInterviewSchedule } from '../../../../hooks/useInterviewSchedule';
 import { useInterviewActions } from '../../../../hooks/useInterviewActions';
+import { useDateTimeFormat } from '../../../../hooks/useDateTimeFormat';
 import { fetchAllInterviews } from '../../../../api/interviews';
 import { useAuthStore } from '../../../../stores/authStore';
 import { InterviewDetailPanel } from '../AllInterviews/InterviewDetailPanel';
@@ -37,9 +38,6 @@ function isSameDay(a: Date, b: Date) {
   return a.toDateString() === b.toDateString();
 }
 
-function pad(n: number) {
-  return String(n).padStart(2, '0');
-}
 
 function calcOverdueDays(scheduledAt: string): number {
   return Math.max(0, Math.floor((Date.now() - new Date(scheduledAt).getTime()) / 86_400_000));
@@ -137,6 +135,7 @@ function toCalendarInterview(iv: InterviewScheduleResponse): CalendarInterview {
 // ── InterviewBlock ────────────────────────────────────────────────────────────
 
 function InterviewBlock({ iv, onClick }: { iv: CalendarInterview; onClick?: () => void }) {
+  const { formatTimeParts } = useDateTimeFormat();
   const top = (iv.startHour - START_HOUR + iv.startMin / 60) * HOUR_HEIGHT;
   const height = Math.max((iv.durationMinutes / 60) * HOUR_HEIGHT, 48);
   const endMin = iv.startMin + iv.durationMinutes;
@@ -173,7 +172,7 @@ function InterviewBlock({ iv, onClick }: { iv: CalendarInterview; onClick?: () =
         {iv.title} — {iv.candidateName}
       </div>
       <div className="text-[11px] text-gray-500 mt-0.5">
-        {pad(iv.startHour)}:{pad(iv.startMin)} – {pad(endHour)}:{pad(endMinRem)}
+        {formatTimeParts(iv.startHour, iv.startMin)} – {formatTimeParts(endHour, endMinRem)}
       </div>
       {iv.interviewers.length > 0 && (
         <div className="text-[11px] text-gray-400 mt-0.5">With: {iv.interviewers.join(', ')}</div>
@@ -203,6 +202,7 @@ function DayCalendarView({
   onSelectId?: (id: string) => void;
   onSchedule?: () => void;
 }) {
+  const { formatLongDate, formatTimeParts } = useDateTimeFormat();
   const isToday = isSameDay(date, new Date());
 
   return (
@@ -217,7 +217,7 @@ function DayCalendarView({
       >
         <div className="flex items-center gap-2">
           <span className="text-[15px] font-bold text-gray-900">
-            {format(date, 'EEEE, d MMMM yyyy')}
+            {formatLongDate(date)}
           </span>
           <span className="text-[13px] text-gray-400 font-medium">
             {isLoading
@@ -281,7 +281,7 @@ function DayCalendarView({
                   className="text-[11px] text-gray-400 select-none pt-1 pr-3 text-right"
                   style={{ width: 52 }}
                 >
-                  {String(hour).padStart(2, '0')}:00
+                  {formatTimeParts(hour, 0)}
                 </span>
                 <div className="flex-1 border-t border-gray-100 h-full" />
               </div>
@@ -309,6 +309,7 @@ function Sidebar({
   loadingSchedule: boolean;
   loadingActions: boolean;
 }) {
+  const { formatTime } = useDateTimeFormat();
   const [scorecardInterview, setScorecardInterview] = useState<{
     id: string; title: string; interview_type: string; round: number;
     status: string; scorecard_submitted: boolean; scheduled_at: string;
@@ -427,7 +428,7 @@ function Sidebar({
                                 <div className="flex items-center gap-1 shrink-0">
                                   <Clock size={10} className="text-gray-400" />
                                   <span className="text-[13px] font-bold text-gray-800">
-                                    {pad(dt.getHours())}:{pad(dt.getMinutes())}
+                                    {formatTime(dt)}
                                   </span>
                                 </div>
                               </div>

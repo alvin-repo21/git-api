@@ -4,7 +4,9 @@
  * This component eliminates status colour duplication across the codebase.
  * All colour-to-status mapping lives here. If a status is renamed, update it once.
  *
- * Covers statuses from: candidates, jobs, onboarding tasks, payroll runs.
+ * Covers statuses from: candidates, jobs, onboarding tasks, payroll runs,
+ * and integrations (PE-261: CONNECTED / DISCONNECTED / NOT_CONNECTED /
+ * EXPIRED / REVOKED / ERROR).
  *
  * Usage:
  *   <StatusBadge status="ACTIVE" />        → green badge
@@ -41,7 +43,16 @@ type Status =
   | 'PROCESSING'
   | 'APPROVED'
   | 'PAID'
-  | 'FAILED';
+  | 'FAILED'
+  // Integration event statuses (PE-262)
+  | 'SUCCESS'
+  // Integration statuses (PE-261)
+  | 'CONNECTED'
+  | 'DISCONNECTED'
+  | 'NOT_CONNECTED'
+  | 'EXPIRED'
+  | 'REVOKED'
+  | 'ERROR';
 
 const STATUS_STYLES: Record<Status, string> = {
   // Green — success / hired / active
@@ -70,9 +81,22 @@ const STATUS_STYLES: Record<Status, string> = {
   FAILED: 'bg-danger/10 text-danger border-danger/20',
   OVERDUE: 'bg-danger/10 text-danger border-danger/20',
 
+  // Green — integration event SUCCESS (PE-262)
+  SUCCESS: 'bg-success/10 text-success border-success/20',
+
   // Grey — closed / ended / archived
   CLOSED: 'bg-muted/10 text-muted border-muted/20',
   ARCHIVED: 'bg-muted/10 text-muted border-muted/20',
+
+  // Integration statuses (PE-261) — green when an integration is healthy,
+  // amber for expired tokens that need user reconnection, red for revoked
+  // or error states, grey for never-connected / disconnected.
+  CONNECTED: 'bg-success/10 text-success border-success/20',
+  DISCONNECTED: 'bg-muted/10 text-muted border-muted/20',
+  NOT_CONNECTED: 'bg-muted/10 text-muted border-muted/20',
+  EXPIRED: 'bg-warning/10 text-warning border-warning/20',
+  REVOKED: 'bg-danger/10 text-danger border-danger/20',
+  ERROR: 'bg-danger/10 text-danger border-danger/20',
 };
 
 const STATUS_LABELS: Record<Status, string> = {
@@ -96,6 +120,17 @@ const STATUS_LABELS: Record<Status, string> = {
   PAID: 'Paid',
   FAILED: 'Failed',
   ARCHIVED: 'Archived',
+
+  // Integration statuses (PE-261)
+  CONNECTED: 'Connected',
+  DISCONNECTED: 'Disconnected',
+  NOT_CONNECTED: 'Not Connected',
+  EXPIRED: 'Expired',
+  REVOKED: 'Revoked',
+  ERROR: 'Error',
+
+  // Integration event statuses (PE-262)
+  SUCCESS: 'Success',
 };
 
 interface StatusBadgeProps {

@@ -3,7 +3,7 @@
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { Badge, Progress, Separator } from '@payezy/ui';
 import { Check, Circle, Eye, Link2 } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import type { JobWizardFormData } from '../../../schemas/job-wizard.schema';
 
 interface JobWizardPreviewProps {
@@ -44,6 +44,7 @@ function computeCompletion(values: Record<string, unknown>): number {
 
 export function JobWizardPreview({ form }: JobWizardPreviewProps) {
   const values = useWatch({ control: form.control });
+  const { formatDate } = useDateTimeFormat();
 
   const title = values.title || 'Untitled Role';
   const workModel = values.workModel ? WORK_MODEL_LABELS[values.workModel] ?? values.workModel : '';
@@ -123,7 +124,7 @@ export function JobWizardPreview({ form }: JobWizardPreviewProps) {
           <span className="text-xs font-medium text-gray-500">Deadline</span>
           <span className="text-xs font-bold text-gray-900">
             {values.closingDate
-              ? format(parseISO(values.closingDate), 'dd/MM/yyyy')
+              ? formatDate(values.closingDate)
               : '\u2014'}
           </span>
         </div>

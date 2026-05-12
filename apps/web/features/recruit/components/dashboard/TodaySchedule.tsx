@@ -2,6 +2,7 @@
 import { Video, Building2, Phone, Users, ExternalLink, Clock, CalendarX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { InterviewDashboardItem } from '@payezy/contracts';
+import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 
 const TYPE_CONFIG: Record<
   string,
@@ -35,14 +36,6 @@ const TYPE_CONFIG: Record<
   reminder: { icon: Clock, color: '#6B7280', bg: '#F9FAFB', label: 'Reminder', border: '#9CA3AF' },
 };
 
-function formatTime(isoStr: string) {
-  return new Date(isoStr).toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-}
-
 function isNowBetween(start: string, durationMins = 60) {
   const now = Date.now();
   const s = new Date(start).getTime();
@@ -61,6 +54,7 @@ export default function TodaySchedule({
   loading: boolean;
 }) {
   const router = useRouter();
+  const { formatTime } = useDateTimeFormat();
 
   return (
     <div
