@@ -5,18 +5,25 @@ import { Controller } from 'react-hook-form';
 import { Label, Switch, Textarea } from '@payezy/ui';
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
 
+import { LinkedInBoardRow } from './LinkedInBoardRow';
+
 interface Props {
   form: UseFormReturn<JobWizardFormData>;
 }
 
-const JOB_BOARDS = [
+// PE-264 — LinkedIn is rendered as a separate state-aware row (LinkedInBoardRow)
+// because it is the only board backed by a real integration as of the
+// Integrations Platform v1. Other boards stay static placeholders until their
+// respective integrations land in a future epic.
+const STATIC_JOB_BOARDS = [
   { value: 'indeed', label: 'Indeed' },
-  { value: 'linkedin', label: 'LinkedIn' },
   { value: 'reed', label: 'Reed' },
   { value: 'totaljobs', label: 'Totaljobs' },
   { value: 'cv_library', label: 'CV Library' },
   { value: 'glassdoor', label: 'Glassdoor' },
 ] as const;
+
+const LINKEDIN_BOARD_VALUE = 'linkedin';
 
 export function PublishingStep({ form }: Props) {
   const { control, watch, formState: { errors } } = form;
@@ -66,14 +73,22 @@ export function PublishingStep({ form }: Props) {
               }
             };
 
+            const linkedInSelected = selected.includes(LINKEDIN_BOARD_VALUE);
+
             return (
-              <div className="space-y-2">
-                {/* Connected boards would show here — for now show all as not connected */}
+              <div className="space-y-3">
+                {/* PE-264 — LinkedIn row reflects live integration status from the
+                    overview API. State-disabled when LinkedIn isn't CONNECTED. */}
+                <LinkedInBoardRow
+                  selected={linkedInSelected}
+                  onToggle={() => toggleBoard(LINKEDIN_BOARD_VALUE)}
+                />
+                {/* Other boards stay static placeholders until their integrations land. */}
                 <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                   Not Connected
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {JOB_BOARDS.map((board) => {
+                  {STATIC_JOB_BOARDS.map((board) => {
                     const isSelected = selected.includes(board.value);
                     return (
                       <button
