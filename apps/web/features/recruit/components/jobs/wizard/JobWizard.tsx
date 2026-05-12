@@ -184,7 +184,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
       description: initialData?.description ?? '',
       requirements: '',
       benefits: '',
-      employmentType: (initialData?.type as JobWizardFormData['employmentType']) ?? 'FULL_TIME',
+      employmentType: initialData?.type as JobWizardFormData['employmentType'],
       workModel: 'HYBRID',
       headcount: 1,
       isConfidential: false,

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ElementType } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import {
@@ -17,52 +18,90 @@ import {
   DatePicker,
 } from '@payezy/ui';
 import { Building2, Wifi, MapPin } from 'lucide-react';
-import { SalaryPeriodSchema } from '@payezy/contracts';
+import {
+  JobTypeSchema,
+  WorkModelSchema,
+  ExperienceLevelSchema,
+  SalaryPeriodSchema,
+} from '@payezy/contracts';
+import type { JobType, WorkModel, ExperienceLevel } from '@payezy/contracts';
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
 import { useDepartments, useLocations } from '../../../../hooks/useRefData';
+import { FieldError } from '../FieldError';
 
 interface Props {
   form: UseFormReturn<JobWizardFormData>;
 }
+
+const EMPLOYMENT_TYPE_LABELS: Record<JobType, string> = {
+  FULL_TIME: 'Full Time',
+  PART_TIME: 'Part Time',
+  CONTRACT: 'Contract',
+  TEMPORARY: 'Temporary',
+  INTERNSHIP: 'Internship',
+};
+const EMPLOYMENT_TYPES = JobTypeSchema.options.map((value) => ({
+  value,
+  label: EMPLOYMENT_TYPE_LABELS[value],
+}));
+
+const EXPERIENCE_LEVEL_LABELS: Record<ExperienceLevel, string> = {
+  ENTRY: 'Entry-level',
+  JUNIOR: 'Junior',
+  MID_LEVEL: 'Mid-Level',
+  SENIOR: 'Senior',
+  LEAD: 'Lead',
+  EXECUTIVE: 'Executive',
+};
+const EXPERIENCE_LEVELS = ExperienceLevelSchema.options.map((value) => ({
+  value,
+  label: EXPERIENCE_LEVEL_LABELS[value],
+}));
+
+const WORK_MODEL_CONFIG: Record<WorkModel, { label: string; description: string; icon: ElementType }> = {
+  ON_SITE: { label: 'Onsite', description: 'Office-based', icon: Building2 },
+  HYBRID: { label: 'Hybrid', description: 'Mix of office & home', icon: Wifi },
+  REMOTE: { label: 'Remote', description: 'Fully remote', icon: MapPin },
+};
+const WORK_MODELS = WorkModelSchema.options.map((value) => ({ value, ...WORK_MODEL_CONFIG[value] }));
 
 const SALARY_PERIOD_OPTIONS = SalaryPeriodSchema.options.map((value) => ({
   value,
   label: { ANNUAL: 'Yearly', MONTHLY: 'Monthly', DAILY: 'Daily', HOURLY: 'Hourly' }[value],
 }));
 
-const EMPLOYMENT_TYPES = [
-  { value: 'FULL_TIME', label: 'Full Time' },
-  { value: 'PART_TIME', label: 'Part Time' },
-  { value: 'CONTRACT', label: 'Contract' },
-  { value: 'TEMPORARY', label: 'Temporary' },
-  { value: 'INTERNSHIP', label: 'Internship' },
-] as const;
-
-const EXPERIENCE_LEVELS = [
-  { value: 'ENTRY', label: 'Entry-level' },
-  { value: 'JUNIOR', label: 'Junior' },
-  { value: 'MID_LEVEL', label: 'Mid-Level' },
-  { value: 'SENIOR', label: 'Senior' },
-  { value: 'LEAD', label: 'Lead' },
-  { value: 'EXECUTIVE', label: 'Executive' },
-] as const;
-
-const WORK_MODELS = [
-  { value: 'ON_SITE', label: 'Onsite', description: 'Office-based', icon: Building2 },
-  { value: 'HYBRID', label: 'Hybrid', description: 'Mix of office & home', icon: Wifi },
-  { value: 'REMOTE', label: 'Remote', description: 'Fully remote', icon: MapPin },
-] as const;
-
 export function JobDetailsStep({ form }: Props) {
   const {
     register,
     control,
     watch,
+    trigger,
     formState: { errors },
   } = form;
   const workModel = watch('workModel');
+  const salaryMin = watch('salaryMin');
+  const salaryMax = watch('salaryMax');
+  // NaN is returned for empty number inputs (valueAsNumber:true) — !== undefined is true for NaN.
+  // Use Number.isFinite so the asterisk only appears when a real value is typed.
+  const salaryRequired = Number.isFinite(salaryMin as number) || Number.isFinite(salaryMax as number);
   const { data: departments } = useDepartments();
   const { data: locations } = useLocations();
+
+  /** Re-validate a single field only when it already has an error (avoids premature errors). */
+  function revalidateIfInvalid(name: keyof JobWizardFormData) {
+    if (form.getFieldState(name).invalid) void trigger(name);
+  }
+
+  /** Re-validate all three salary fields together (they share a cross-field superRefine rule). */
+  function revalidateSalary() {
+    if (
+      form.getFieldState('salaryMin').invalid ||
+      form.getFieldState('salaryMax').invalid ||
+      form.getFieldState('salaryPeriod').invalid
+    ) {
+      void trigger(['salaryMin', 'salaryMax', 'salaryPeriod']);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -74,11 +113,12 @@ export function JobDetailsStep({ form }: Props) {
           Job Title <span className="text-red-500">*</span>
         </Label>
         <Input
-          {...register('title')}
+          {...register('title', { onChange: () => revalidateIfInvalid('title') })}
           placeholder="e.g. Senior Software Engineer"
           className="h-9.5 rounded-xl"
+          aria-invalid={!!errors.title}
         />
-        {errors.title && <p className="text-xs text-red-500 font-medium">{errors.title.message}</p>}
+        <FieldError error={errors.title} />
       </div>
 
       {/* Department + Employment Type */}
@@ -119,11 +159,15 @@ export function JobDetailsStep({ form }: Props) {
             control={control}
             name="employmentType"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="h-9.5! w-full rounded-xl">
+              <Select
+                value={field.value}
+                onValueChange={(v) => { field.onChange(v); void trigger('employmentType'); }}
+              >
+                <SelectTrigger className="h-11 w-full rounded-xl" aria-invalid={!!errors.employmentType}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={SELECT_NONE}>Select employment type</SelectItem>
                   {EMPLOYMENT_TYPES.map((t) => (
                     <SelectItem key={t.value} value={t.value}>
                       {t.label}
@@ -133,9 +177,7 @@ export function JobDetailsStep({ form }: Props) {
               </Select>
             )}
           />
-          {errors.employmentType && (
-            <p className="text-xs text-red-500 font-medium">{errors.employmentType.message}</p>
-          )}
+          <FieldError error={errors.employmentType} />
         </div>
       </div>
 
@@ -154,7 +196,7 @@ export function JobDetailsStep({ form }: Props) {
                   <button
                     key={wm.value}
                     type="button"
-                    onClick={() => field.onChange(wm.value)}
+                    onClick={() => { field.onChange(wm.value); revalidateIfInvalid('officeLocation'); }}
                     className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
                       isSelected
                         ? 'border-primary bg-primary/5 text-primary'
@@ -187,9 +229,9 @@ export function JobDetailsStep({ form }: Props) {
             render={({ field }) => (
               <Select
                 value={toSelectValue(field.value)}
-                onValueChange={(v) => field.onChange(fromSelectValue(v))}
+                onValueChange={(v) => { field.onChange(fromSelectValue(v)); void trigger('officeLocation'); }}
               >
-                <SelectTrigger className="h-9.5! w-full rounded-xl">
+                <SelectTrigger className="h-9.5! w-full rounded-xl" aria-invalid={!!errors.officeLocation}>
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
@@ -205,9 +247,7 @@ export function JobDetailsStep({ form }: Props) {
               </Select>
             )}
           />
-          {errors.officeLocation && (
-            <p className="text-xs text-red-500 font-medium">{errors.officeLocation.message}</p>
-          )}
+          <FieldError error={errors.officeLocation} />
         </div>
 
         <div id="experienceLevel" className="space-y-1.5">
@@ -266,9 +306,11 @@ export function JobDetailsStep({ form }: Props) {
           <Input
             type="number"
             min={1}
-            {...register('headcount', { valueAsNumber: true })}
+            {...register('headcount', { valueAsNumber: true, onChange: () => revalidateIfInvalid('headcount') })}
             className="h-9.5! rounded-xl"
+            aria-invalid={!!errors.headcount}
           />
+          <FieldError error={errors.headcount} />
         </div>
       </div>
 
@@ -279,13 +321,12 @@ export function JobDetailsStep({ form }: Props) {
           <Input
             type="number"
             min={0}
-            {...register('salaryMin', { valueAsNumber: true })}
+            {...register('salaryMin', { valueAsNumber: true, onChange: revalidateSalary })}
             placeholder="e.g. 40000"
             className="h-9.5! rounded-xl"
+            aria-invalid={!!errors.salaryMin}
           />
-          {errors.salaryMin && (
-            <p className="text-xs text-red-500 font-medium">{errors.salaryMin.message}</p>
-          )}
+          <FieldError error={errors.salaryMin} />
         </div>
 
         <div id="salaryMax" className="space-y-1.5">
@@ -293,26 +334,30 @@ export function JobDetailsStep({ form }: Props) {
           <Input
             type="number"
             min={0}
-            {...register('salaryMax', { valueAsNumber: true })}
+            {...register('salaryMax', { valueAsNumber: true, onChange: revalidateSalary })}
             placeholder="e.g. 60000"
             className="h-9.5! rounded-xl"
+            aria-invalid={!!errors.salaryMax}
           />
-          {errors.salaryMax && (
-            <p className="text-xs text-red-500 font-medium">{errors.salaryMax.message}</p>
-          )}
+          <FieldError error={errors.salaryMax} />
         </div>
 
         <div id="salaryPeriod" className="space-y-1.5">
-          <Label className="text-sm font-semibold text-gray-700">Salary Type</Label>
+          <Label className="text-sm font-semibold text-gray-700">
+            Salary Type {salaryRequired && <span className="text-red-500">*</span>}
+          </Label>
           <Controller
             control={control}
             name="salaryPeriod"
             render={({ field }) => (
               <Select
                 value={toSelectValue(field.value)}
-                onValueChange={(v) => field.onChange(fromSelectValue(v))}
+                onValueChange={(v) => {
+                  field.onChange(fromSelectValue(v));
+                  void trigger(['salaryMin', 'salaryMax', 'salaryPeriod']);
+                }}
               >
-                <SelectTrigger className="h-9.5! w-full rounded-xl" aria-label="Salary type">
+                <SelectTrigger className="h-9.5! w-full rounded-xl" aria-label="Salary type" aria-invalid={!!errors.salaryPeriod}>
                   <SelectValue placeholder="Select salary type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -326,6 +371,7 @@ export function JobDetailsStep({ form }: Props) {
               </Select>
             )}
           />
+          <FieldError error={errors.salaryPeriod} />
         </div>
       </div>
 
@@ -339,16 +385,14 @@ export function JobDetailsStep({ form }: Props) {
             render={({ field }) => (
               <DatePicker
                 value={field.value}
-                onChange={field.onChange}
+                onChange={(v) => { field.onChange(v); revalidateIfInvalid('closingDate'); }}
                 placeholder="Pick a deadline"
                 disablePast
                 className="h-9.5!"
               />
             )}
           />
-          {errors.closingDate && (
-            <p className="text-xs text-red-500 font-medium">{errors.closingDate.message}</p>
-          )}
+          <FieldError error={errors.closingDate} />
         </div>
 
         <div className="flex items-center gap-3 h-11">
