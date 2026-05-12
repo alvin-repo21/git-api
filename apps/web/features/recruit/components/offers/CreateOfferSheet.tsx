@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X, FileText, AlertTriangle, AlertCircle } from 'lucide-react';
+import { format, isValid, parse, parseISO } from 'date-fns';
 import {
   Button,
   Input,
@@ -30,7 +31,11 @@ import {
   type CreateOfferFormValues,
 } from '../../schemas/create-offer.schema';
 import { SalaryPeriodSchema } from '@payezy/contracts';
-import type { CandidatePickerItem } from '@payezy/contracts';
+import type {
+  CandidatePickerItem,
+  OfferLetterResponse,
+  UpdateOfferLetter,
+} from '@payezy/contracts';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -61,11 +66,22 @@ const WORK_MODEL_OPTIONS = [
 interface CreateOfferSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  mode?: 'create' | 'edit';
+  offer?: OfferLetterResponse;
+  onSave?: (body: UpdateOfferLetter) => Promise<void>;
+  onUpdate?: () => void;
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferSheetProps) {
+export default function CreateOfferSheet({
+  open,
+  onOpenChange,
+  mode = 'create',
+  offer,
+  onSave,
+  onUpdate,
+}: CreateOfferSheetProps) {
   // ── Candidate picker state ───────────────────────────────────────────────────
   const [candidateSearch, setCandidateSearch] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -140,6 +156,34 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
     }
   }, [open, reset, resetMutation]);
 
+  // Pre-populate form when opening in edit mode
+  useEffect(() => {
+    if (!open || mode !== 'edit' || !offer) return;
+    reset({
+      applicationId: offer.applicationId as CreateOfferFormValues['applicationId'],
+      jobPostingId: '',
+      jobTitleOffered: offer.jobTitleOffered,
+      salary: offer.salary,
+      currency: offer.currency,
+      salaryPeriod: offer.salaryPeriod ?? 'ANNUAL',
+      bonusAmount: offer.bonusAmount ?? '',
+      bonusDescription: offer.bonusDescription ?? '',
+      workLocation: offer.workLocation ?? '',
+      workModel: offer.workModel ?? undefined,
+      employmentType: offer.employmentType ?? 'PERMANENT',
+      offerType: offer.offerType ?? 'FULL_TIME',
+      startDate: offer.startDate ? format(parseISO(offer.startDate), 'dd/MM/yyyy') : '',
+      hoursPerWeek: offer.hoursPerWeek ? parseFloat(offer.hoursPerWeek) : 37.5,
+      probationMonths: offer.probationMonths ?? 3,
+      noticeEmployer: offer.noticeEmployer ?? '1 month',
+      noticeEmployee: offer.noticeEmployee ?? '1 month',
+      annualLeaveDays: offer.annualLeaveDays ?? 28,
+      employerPensionPct: offer.employerPensionPct ? parseFloat(offer.employerPensionPct) : 3,
+      employeePensionPct: offer.employeePensionPct ? parseFloat(offer.employeePensionPct) : 5,
+      notes: offer.notes ?? '',
+    });
+  }, [open, mode, offer, reset]);
+
   // Debounce candidate search 300ms
   useEffect(() => {
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
@@ -170,6 +214,34 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
   }
 
   async function onSubmit(values: CreateOfferFormValues, action: 'draft' | 'submit') {
+    if (mode === 'edit' && onSave) {
+      const parsedDate = parse(values.startDate, 'dd/MM/yyyy', new Date());
+      if (!isValid(parsedDate)) return;
+      await onSave({
+        jobTitleOffered: values.jobTitleOffered,
+        salary: values.salary,
+        currency: values.currency,
+        salaryPeriod: values.salaryPeriod,
+        bonusAmount: values.bonusAmount || undefined,
+        bonusDescription: values.bonusDescription || undefined,
+        workLocation: values.workLocation || undefined,
+        workModel: values.workModel ?? undefined,
+        employmentType: values.employmentType,
+        offerType: values.offerType,
+        startDate: format(parsedDate, 'yyyy-MM-dd'),
+        hoursPerWeek: values.hoursPerWeek,
+        probationMonths: values.probationMonths,
+        noticeEmployer: values.noticeEmployer,
+        noticeEmployee: values.noticeEmployee,
+        annualLeaveDays: values.annualLeaveDays,
+        employerPensionPct: values.employerPensionPct,
+        employeePensionPct: values.employeePensionPct,
+        notes: values.notes || undefined,
+      } as UpdateOfferLetter);
+      onUpdate?.();
+      handleClose();
+      return;
+    }
     await mutateAsync({ values, action });
   }
 
@@ -223,7 +295,9 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
             >
               <FileText size={15} color="white" />
             </div>
-            <span className="text-[15px] font-semibold text-slate-800">Create Offer</span>
+            <span className="text-[15px] font-semibold text-slate-800">
+              {mode === 'edit' ? 'Edit Offer' : 'Create Offer'}
+            </span>
           </div>
           <Button
             variant="ghost"
@@ -247,129 +321,146 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
             </div>
           )}
 
+          {/* Re-approval warning — editing an already-approved offer resets it to pending */}
+          {mode === 'edit' && offer?.status === 'APPROVED' && (
+            <div
+              className="mx-6 mt-4 rounded-[8px] px-3 py-2.5 flex items-start gap-2"
+              style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
+            >
+              <AlertTriangle size={13} className="text-amber-600 mt-0.5 shrink-0" />
+              <p className="text-[12px] text-amber-700">
+                Saving will move this offer back to <strong>Pending Approval</strong>.
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-col gap-5 px-6 py-5">
             {/* ── Section 1: Candidate & Job ─────────────────────────────────── */}
-            <Section title="Candidate & Job">
-              {/* Candidate picker */}
-              <Field label="Candidate" required error={errors.applicationId?.message}>
-                {/* Hidden field for applicationId */}
-                <Input type="hidden" {...register('applicationId')} />
-                <div className="relative">
-                  <Input
-                    value={candidateSearch}
-                    onChange={(e) => {
-                      setCandidateSearch(e.target.value);
-                      setPickerOpen(true);
-                      if (!e.target.value) {
-                        setSelectedCandidate(null);
-                        setValue(
-                          'applicationId',
-                          '' as string as `${string}-${string}-${string}-${string}-${string}`,
-                          { shouldValidate: false },
-                        );
-                      }
-                    }}
-                    onFocus={() => setPickerOpen(true)}
-                    placeholder="Search candidates in Offer stage…"
-                    className={`${inputClass(!!errors.applicationId)} h-9.5! rounded-xl`}
-                    autoComplete="off"
-                  />
-                  {candidatesLoading && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
-                      Searching…
-                    </span>
-                  )}
-                  {/* Dropdown */}
-                  {pickerOpen && (
+            {mode !== 'edit' && (
+              <Section title="Candidate & Job">
+                {/* Candidate picker */}
+                <Field label="Candidate" required error={errors.applicationId?.message}>
+                  {/* Hidden field for applicationId */}
+                  <Input type="hidden" {...register('applicationId')} />
+                  <div className="relative">
+                    <Input
+                      value={candidateSearch}
+                      onChange={(e) => {
+                        setCandidateSearch(e.target.value);
+                        setPickerOpen(true);
+                        if (!e.target.value) {
+                          setSelectedCandidate(null);
+                          setValue(
+                            'applicationId',
+                            '' as string as `${string}-${string}-${string}-${string}-${string}`,
+                            { shouldValidate: false },
+                          );
+                        }
+                      }}
+                      onFocus={() => setPickerOpen(true)}
+                      placeholder="Search candidates in Offer stage…"
+                      className={`${inputClass(!!errors.applicationId)} h-9.5! rounded-xl`}
+                      autoComplete="off"
+                    />
+                    {candidatesLoading && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
+                        Searching…
+                      </span>
+                    )}
+                    {/* Dropdown */}
+                    {pickerOpen && (
+                      <div
+                        className="absolute left-0 right-0 top-full mt-1 rounded-[8px] bg-white shadow-lg z-10 overflow-hidden"
+                        style={{ border: '1px solid #E5E7EB', maxHeight: 240 }}
+                      >
+                        {!candidatesLoading &&
+                        (!candidateResults || candidateResults.length === 0) ? (
+                          <div className="px-3 py-2.5 text-[12px] text-slate-400">
+                            No candidates in Offer stage
+                          </div>
+                        ) : (
+                          <div className="overflow-y-auto" style={{ maxHeight: 240 }}>
+                            {(candidateResults ?? []).map((c) => (
+                              <button
+                                key={c.applicationId}
+                                type="button"
+                                onClick={() => handleCandidateSelect(c)}
+                                className="w-full text-left px-3 py-2 hover:bg-slate-50 transition-colors"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div>
+                                    <span className="text-[13px] font-medium text-slate-800">
+                                      {c.firstName} {c.lastName}
+                                    </span>
+                                    <span className="text-[12px] text-slate-400 ml-2">
+                                      {c.email}
+                                    </span>
+                                  </div>
+                                  <span
+                                    className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
+                                    style={{
+                                      background: '#EEF2FF',
+                                      color: '#6366F1',
+                                    }}
+                                  >
+                                    {c.stage.replace(/_/g, ' ')}
+                                  </span>
+                                </div>
+                                {c.rightToWork !== 'CONFIRMED' && (
+                                  <div className="flex items-center gap-1 mt-0.5">
+                                    <AlertTriangle size={10} className="text-amber-500" />
+                                    <span className="text-[10px] text-amber-600">
+                                      RTW not confirmed
+                                    </span>
+                                  </div>
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {/* Inline BR-013 RTW warning for selected candidate */}
+                  {rtwNotConfirmed && (
                     <div
-                      className="absolute left-0 right-0 top-full mt-1 rounded-[8px] bg-white shadow-lg z-10 overflow-hidden"
-                      style={{ border: '1px solid #E5E7EB', maxHeight: 240 }}
+                      className="mt-1.5 flex items-start gap-1.5 rounded-[6px] px-2.5 py-1.5"
+                      style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
                     >
-                      {!candidatesLoading &&
-                      (!candidateResults || candidateResults.length === 0) ? (
-                        <div className="px-3 py-2.5 text-[12px] text-slate-400">
-                          No candidates in Offer stage
-                        </div>
-                      ) : (
-                        <div className="overflow-y-auto" style={{ maxHeight: 240 }}>
-                          {(candidateResults ?? []).map((c) => (
-                            <button
-                              key={c.applicationId}
-                              type="button"
-                              onClick={() => handleCandidateSelect(c)}
-                              className="w-full text-left px-3 py-2 hover:bg-slate-50 transition-colors"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <div>
-                                  <span className="text-[13px] font-medium text-slate-800">
-                                    {c.firstName} {c.lastName}
-                                  </span>
-                                  <span className="text-[12px] text-slate-400 ml-2">{c.email}</span>
-                                </div>
-                                <span
-                                  className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
-                                  style={{
-                                    background: '#EEF2FF',
-                                    color: '#6366F1',
-                                  }}
-                                >
-                                  {c.stage.replace(/_/g, ' ')}
-                                </span>
-                              </div>
-                              {c.rightToWork !== 'CONFIRMED' && (
-                                <div className="flex items-center gap-1 mt-0.5">
-                                  <AlertTriangle size={10} className="text-amber-500" />
-                                  <span className="text-[10px] text-amber-600">
-                                    RTW not confirmed
-                                  </span>
-                                </div>
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                      <AlertCircle size={12} className="text-amber-600 shrink-0 mt-0.5" />
+                      <p className="text-[11px] text-amber-700">
+                        Right to Work has not been confirmed for this candidate. Verify before
+                        issuing an offer (BR-013).
+                      </p>
                     </div>
                   )}
-                </div>
-                {/* Inline BR-013 RTW warning for selected candidate */}
-                {rtwNotConfirmed && (
-                  <div
-                    className="mt-1.5 flex items-start gap-1.5 rounded-[6px] px-2.5 py-1.5"
-                    style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
-                  >
-                    <AlertCircle size={12} className="text-amber-600 shrink-0 mt-0.5" />
-                    <p className="text-[11px] text-amber-700">
-                      Right to Work has not been confirmed for this candidate. Verify before issuing
-                      an offer (BR-013).
-                    </p>
-                  </div>
-                )}
-              </Field>
+                </Field>
 
-              {/* Job dropdown */}
-              <Field label="Job" error={errors.jobPostingId?.message}>
-                <Controller
-                  name="jobPostingId"
-                  control={control}
-                  render={({ field }) => (
-                    <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                      <SelectTrigger
-                        className={`${triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
-                      >
-                        <SelectValue placeholder="Select an open job (optional)…" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {openJobs.map((job) => (
-                          <SelectItem key={job.id} value={job.id}>
-                            {job.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
-            </Section>
+                {/* Job dropdown */}
+                <Field label="Job" error={errors.jobPostingId?.message}>
+                  <Controller
+                    name="jobPostingId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                        <SelectTrigger
+                          className={`${triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
+                        >
+                          <SelectValue placeholder="Select an open job (optional)…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {openJobs.map((job) => (
+                            <SelectItem key={job.id} value={job.id}>
+                              {job.title}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </Field>
+              </Section>
+            )}
 
             {/* ── Section 2: Role Details ────────────────────────────────────── */}
             <Section title="Role Details">
@@ -549,7 +640,10 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
                       <DatePicker
                         value={iso}
                         onChange={(v) => {
-                          if (!v) { field.onChange(''); return; }
+                          if (!v) {
+                            field.onChange('');
+                            return;
+                          }
                           const p = v.split('-');
                           if (p.length !== 3 || !p[0] || !p[1] || !p[2]) return;
                           field.onChange(`${p[2]}/${p[1]}/${p[0]}`);
@@ -708,24 +802,38 @@ export default function CreateOfferSheet({ open, onOpenChange }: CreateOfferShee
             Cancel
           </Button>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
+          {mode === 'edit' ? (
+            <button
+              type="button"
               disabled={isSubmitting}
               onClick={handleSubmit((v) => onSubmit(v, 'draft'))}
-              className="text-[13px] font-medium rounded-xl px-4 transition-colors disabled:opacity-60 h-10!"
+              className="text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60"
+              style={{ height: 36, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
             >
-              {isSubmitting ? 'Saving…' : 'Save as Draft'}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={isSubmitting}
-              onClick={handleSubmit((v) => onSubmit(v, 'submit'))}
-              className="text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60 h-10!"
-            >
-              {isSubmitting ? 'Submitting…' : 'Submit for Approval'}
-            </Button>
-          </div>
+              {isSubmitting ? 'Saving…' : 'Save Changes'}
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSubmit((v) => onSubmit(v, 'draft'))}
+                className="text-[13px] font-medium text-slate-700 border border-slate-200 bg-white hover:bg-slate-50 rounded-xl px-4 transition-colors disabled:opacity-60"
+                style={{ height: 36 }}
+              >
+                {isSubmitting ? 'Saving…' : 'Save as Draft'}
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSubmit((v) => onSubmit(v, 'submit'))}
+                className="text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60"
+                style={{ height: 36, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
+              >
+                {isSubmitting ? 'Submitting…' : 'Submit for Approval'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </>
