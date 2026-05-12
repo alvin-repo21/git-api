@@ -23,7 +23,7 @@ export const WIZARD_STEPS: readonly WizardStepConfig[] = [
     id: 'details',
     label: 'Job Details',
     icon: Briefcase,
-    fields: ['title', 'departmentId', 'employmentType', 'workModel', 'officeLocation', 'experienceLevel', 'hiringManagerId', 'headcount', 'salaryMin', 'salaryMax', 'closingDate', 'isConfidential'],
+    fields: ['title', 'departmentId', 'employmentType', 'workModel', 'officeLocation', 'experienceLevel', 'hiringManagerId', 'headcount', 'salaryMin', 'salaryMax', 'salaryPeriod', 'closingDate', 'isConfidential'],
   },
   {
     id: 'description',

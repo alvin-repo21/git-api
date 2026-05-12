@@ -94,6 +94,15 @@ export const jobWizardSchema = jobDetailsSchema
       });
     }
 
+    // Salary period required when any salary value is provided
+    if ((data.salaryMin !== undefined || data.salaryMax !== undefined) && !data.salaryPeriod) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Salary Type is required when a salary value is entered',
+        path: ['salaryPeriod'],
+      });
+    }
+
     // Salary min must not exceed salary max
     if (data.salaryMin !== undefined && data.salaryMax !== undefined && data.salaryMin > data.salaryMax) {
       ctx.addIssue({
