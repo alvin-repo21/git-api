@@ -17,9 +17,10 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Activity, Plug, Search } from 'lucide-react';
+import { useQueryState } from 'nuqs';
 import { Input } from '@payezy/ui';
 import type { IntegrationCategory, IntegrationProvider, ProviderListItem } from '@payezy/contracts';
 
@@ -78,6 +79,14 @@ function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps
   const [search, setSearch] = useState('');
   const [configuringKey, setConfiguringKey] = useState<IntegrationProvider | null>(null);
 
+  // PE-264 — deep link from the job wizard's "Connect LinkedIn to enable"
+  // CTA (PublishingStep → LinkedInBoardRow). When the URL carries
+  // `?provider=LINKEDIN`, switch to that provider's category tab, scroll
+  // the card into view, briefly ring-highlight it, and clear the param
+  // so a refresh doesn't re-trigger the animation.
+  const [providerParam, setProviderParam] = useQueryState('provider');
+  const providerRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
   const categories = useMemo(() => visibleCategories(), []);
 
   const { counts, allProviders } = useMemo(() => {
@@ -125,6 +134,38 @@ function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps
     }
   }
 
+  // PE-264 — once the overview data is loaded and a `?provider=…` param is
+  // present, scroll the matching card into view + ring-highlight it for ~2s.
+  // Switching the activeTab before the scroll guarantees the card is in the
+  // current grid (the user may have landed on tab=ALL where it's already
+  // visible — switching is a no-op in that case).
+  useEffect(() => {
+    if (!providerParam) return;
+    const overview = overviewQuery.data;
+    if (!overview) return;
+    const match = allProviders.find((p) => p.key === providerParam);
+    if (!match) {
+      // Unknown provider key in the URL — clear the param silently.
+      void setProviderParam(null);
+      return;
+    }
+    setActiveTab(match.category);
+    setSearch('');
+
+    // Defer the scroll/highlight until the grid renders with the new tab.
+    const t = setTimeout(() => {
+      const target = providerRefs.current.get(match.key);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const ringClasses = ['ring-2', 'ring-primary', 'ring-offset-2', 'rounded-2xl'];
+        target.classList.add(...ringClasses);
+        window.setTimeout(() => target.classList.remove(...ringClasses), 2500);
+      }
+      void setProviderParam(null);
+    }, 50);
+    return () => clearTimeout(t);
+  }, [providerParam, overviewQuery.data, allProviders, setProviderParam]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return allProviders.filter((p) => {
@@ -163,15 +204,27 @@ function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps
       {overviewQuery.isSuccess && filtered.length > 0 && (
         <div className="grid grid-cols-3 gap-3" data-testid="provider-grid">
           {filtered.map((p) => (
-            <ProviderCard
+            // PE-264 — wrapping div carries the ref so the deep-link effect
+            // can scroll/highlight the card without coupling the ProviderCard
+            // component to URL state.
+            <div
               key={p.key}
-              item={p}
-              canManage={canManage}
-              busy={disconnectMutation.isPending}
-              onConnect={() => handleConnect(p.key)}
-              onConfigure={() => handleConfigure(p.key)}
-              onDisconnect={() => disconnectMutation.mutate(p.key)}
-            />
+              ref={(el) => {
+                if (el) providerRefs.current.set(p.key, el);
+                else providerRefs.current.delete(p.key);
+              }}
+              data-provider-key={p.key}
+              className="transition-shadow"
+            >
+              <ProviderCard
+                item={p}
+                canManage={canManage}
+                busy={disconnectMutation.isPending}
+                onConnect={() => handleConnect(p.key)}
+                onConfigure={() => handleConfigure(p.key)}
+                onDisconnect={() => disconnectMutation.mutate(p.key)}
+              />
+            </div>
           ))}
         </div>
       )}
