@@ -131,6 +131,9 @@ export function PublishingStep({ form }: Props) {
             />
           )}
         />
+        {errors.internalNotes && (
+          <p className="text-xs text-red-500 font-medium">{errors.internalNotes.message}</p>
+        )}
       </div>
     </div>
   );

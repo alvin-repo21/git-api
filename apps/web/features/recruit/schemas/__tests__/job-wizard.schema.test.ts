@@ -241,6 +241,103 @@ describe('Headcount', () => {
   });
 });
 
+// ── PE-265: Screening questions validation ────────────────────────────────
+describe('PE-265: Screening questions', () => {
+  it('passes with empty screeningQuestions array', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, screeningQuestions: [] }).success).toBe(true);
+  });
+
+  it('passes with a valid question', () => {
+    expect(
+      jobWizardSchema.safeParse({
+        ...VALID,
+        screeningQuestions: [{ id: 'q1', question: 'Do you have 5+ years experience?', type: 'TEXT', required: true }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('fails when question text is empty', () => {
+    const result = jobWizardSchema.safeParse({
+      ...VALID,
+      screeningQuestions: [{ id: 'q1', question: '', type: 'TEXT', required: false }],
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path.includes('question'))).toBe(true);
+    }
+  });
+});
+
+// ── PE-267: Hiring team validation ────────────────────────────────────────
+describe('PE-267: Hiring team', () => {
+  it('passes with empty hiringTeam array', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, hiringTeam: [] }).success).toBe(true);
+  });
+
+  it('passes with a valid team member', () => {
+    expect(
+      jobWizardSchema.safeParse({
+        ...VALID,
+        hiringTeam: [{ userId: 'user-abc-123', role: 'RECRUITER' }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('fails when userId is empty', () => {
+    const result = jobWizardSchema.safeParse({
+      ...VALID,
+      hiringTeam: [{ userId: '', role: 'INTERVIEWER' }],
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path.includes('userId'))).toBe(true);
+    }
+  });
+});
+
+// ── PE-268: Alphanumeric requirement ─────────────────────────────────────
+describe('PE-268: alphanumeric validation', () => {
+  // Title
+  it('fails when title contains only special characters', () => {
+    const errors = fieldErrors({ ...VALID, title: '!!!@@@###' });
+    expect(errors.title).toContain('Must contain at least one letter or number');
+  });
+
+  it('fails when title is only whitespace', () => {
+    const errors = fieldErrors({ ...VALID, title: '   ' });
+    expect(errors.title?.[0]).toBeTruthy();
+  });
+
+  it('passes when title has alphanumeric characters', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, title: 'Dev123' }).success).toBe(true);
+  });
+
+  // Description
+  it('fails when description contains only special characters', () => {
+    const errors = fieldErrors({ ...VALID, description: '!'.repeat(100) });
+    expect(errors.description).toContain('Must contain at least one letter or number');
+  });
+
+  it('passes when description has alphanumeric characters', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, description: 'x'.repeat(100) }).success).toBe(true);
+  });
+
+  // Internal Notes
+  it('passes when internalNotes is absent', () => {
+    const { ...rest } = VALID;
+    expect(jobWizardSchema.safeParse(rest).success).toBe(true);
+  });
+
+  it('passes when internalNotes has alphanumeric characters', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, internalNotes: 'Budget approved Q3' }).success).toBe(true);
+  });
+
+  it('fails when internalNotes contains only special characters', () => {
+    const errors = fieldErrors({ ...VALID, internalNotes: '!!!@@@###' });
+    expect(errors.internalNotes).toContain('Must contain at least one letter or number');
+  });
+});
+
 // ── Full valid payload ────────────────────────────────────────────────────
 describe('Full valid payload', () => {
   it('passes with all fields correctly filled', () => {
