@@ -18,6 +18,38 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { jobWizardSchema, type JobWizardFormData } from '../../../../schemas/job-wizard.schema';
 import { PublishingStep } from '../steps/PublishingStep';
 
+// PE-264 — LinkedIn board row reads live integration status. Default this to
+// CONNECTED so the pre-existing PE-52 assertions ("LinkedIn shows border-primary
+// when selected", etc.) keep working unchanged. Tests for the disconnected /
+// expired branches live in LinkedInBoardRow.test.tsx.
+vi.mock('../../../../hooks/useIntegrationsOverview', () => ({
+  useIntegrationsOverview: () => ({
+    data: {
+      byCategory: {
+        JOB_BOARD: [
+          {
+            key: 'LINKEDIN',
+            category: 'JOB_BOARD',
+            displayName: 'LinkedIn',
+            description: '',
+            iconUrl: '',
+            enabled: true,
+            status: 'CONNECTED',
+            accountLabel: 'Test User',
+          },
+        ],
+      },
+      summary: { connected: 1, available: 0, syncErrors: 0, lastSyncAt: null },
+    },
+  }),
+}));
+
+// Lucide icon used inside LinkedInBoardRow's disconnected branch — render as
+// a no-op span so jsdom doesn't choke on the SVG.
+vi.mock('lucide-react', () => ({
+  ExternalLink: () => <span />,
+}));
+
 // ── Lightweight @payezy/ui mocks ──────────────────────────────────────────
 vi.mock('@payezy/ui', () => ({
   Label: ({ children }: { children: React.ReactNode }) => <label>{children}</label>,
