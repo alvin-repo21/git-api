@@ -4,6 +4,15 @@ import type {
   OfferLetterResponse,
   OfferSummaryResponse,
   OfferStatsResponse,
+  OfferActivityItem,
+  ApproveOffer,
+  RequestChanges,
+  RejectOffer,
+  SendOffer,
+  MarkOfferDeclined,
+  UpdateOfferLetter,
+  EmailTemplateResponse,
+  EmailTemplateType,
 } from '@payezy/contracts';
 
 export type { OfferSummaryResponse, OfferStatsResponse };
@@ -83,4 +92,168 @@ export async function fetchOffers(
     pageSize: raw.meta.limit,
     totalPages: raw.meta.totalPages,
   };
+}
+
+// ── Offer detail ──────────────────────────────────────────────────────────────
+
+export async function fetchOffer(tenantId: string, id: string): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}`, { tenantId });
+}
+
+export interface OfferActivityPage {
+  data: OfferActivityItem[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export async function fetchOfferActivity(
+  tenantId: string,
+  id: string,
+  limit = 50,
+): Promise<OfferActivityPage> {
+  return apiClient<OfferActivityPage>(
+    `/recruit/offers/${id}/activity?limit=${limit}`,
+    { tenantId },
+  );
+}
+
+export interface OfferDocumentResponse {
+  url: string;
+  expiresAt: string;
+}
+
+export async function fetchOfferDocument(
+  tenantId: string,
+  id: string,
+): Promise<OfferDocumentResponse> {
+  return apiClient<OfferDocumentResponse>(`/recruit/offers/${id}/document`, { tenantId });
+}
+
+export async function fetchEmailTemplates(
+  tenantId: string,
+  type: EmailTemplateType,
+): Promise<EmailTemplateResponse[]> {
+  return apiClient<EmailTemplateResponse[]>(
+    `/recruit/email-templates?type=${type}`,
+    { tenantId },
+  );
+}
+
+// ── Offer transitions ─────────────────────────────────────────────────────────
+
+export async function submitOffer(tenantId: string, id: string): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/submit`, {
+    method: 'PATCH',
+    tenantId,
+  });
+}
+
+export async function updateOffer(
+  tenantId: string,
+  id: string,
+  body: UpdateOfferLetter,
+): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}`, {
+    method: 'PUT',
+    body,
+    tenantId,
+  });
+}
+
+export async function deleteOffer(tenantId: string, id: string): Promise<void> {
+  await apiClient<void>(`/recruit/offers/${id}`, { method: 'DELETE', tenantId });
+}
+
+export async function approveOffer(
+  tenantId: string,
+  id: string,
+  body: ApproveOffer,
+): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/approve`, {
+    method: 'PATCH',
+    body,
+    tenantId,
+  });
+}
+
+export async function requestChanges(
+  tenantId: string,
+  id: string,
+  body: RequestChanges,
+): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/request-changes`, {
+    method: 'PATCH',
+    body,
+    tenantId,
+  });
+}
+
+export async function rejectOffer(
+  tenantId: string,
+  id: string,
+  body: RejectOffer,
+): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/reject`, {
+    method: 'PATCH',
+    body,
+    tenantId,
+  });
+}
+
+export async function sendOffer(
+  tenantId: string,
+  id: string,
+  body: SendOffer,
+): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/send`, {
+    method: 'PATCH',
+    body,
+    tenantId,
+  });
+}
+
+export async function resendOffer(tenantId: string, id: string): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/resend`, {
+    method: 'PATCH',
+    tenantId,
+  });
+}
+
+export async function markOfferAccepted(
+  tenantId: string,
+  id: string,
+): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/mark-accepted`, {
+    method: 'PATCH',
+    tenantId,
+  });
+}
+
+export async function markOfferDeclined(
+  tenantId: string,
+  id: string,
+  body: MarkOfferDeclined,
+): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/mark-declined`, {
+    method: 'PATCH',
+    body,
+    tenantId,
+  });
+}
+
+export async function withdrawOffer(tenantId: string, id: string): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/withdraw`, {
+    method: 'PATCH',
+    tenantId,
+  });
+}
+
+export async function moveToHired(
+  tenantId: string,
+  applicationId: string,
+): Promise<void> {
+  await apiClient<void>(`/recruit/applications/${applicationId}/status`, {
+    method: 'PATCH',
+    body: { status: 'HIRED' },
+    tenantId,
+  });
 }
