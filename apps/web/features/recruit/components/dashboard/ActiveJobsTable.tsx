@@ -3,16 +3,7 @@ import { Briefcase, Plus, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@payezy/ui';
 import type { DashboardActiveJobItem } from '@payezy/contracts';
-
-const DEPT_COLORS: Record<string, string> = {
-  Engineering: 'linear-gradient(135deg, #1D4ED8, #3B82F6)',
-  Finance: 'linear-gradient(135deg, #22C55E, #16A34A)',
-  'Human Resources': 'linear-gradient(135deg, #3B82F6, #0EA5E9)',
-  Design: 'linear-gradient(135deg, #F59E0B, #F97316)',
-  Marketing: 'linear-gradient(135deg, #EC4899, #F43F5E)',
-  Sales: 'linear-gradient(135deg, #14B8A6, #0EA5E9)',
-  Operations: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
-};
+import { deptGradient, getInitials } from '@/features/recruit/lib/format';
 
 const STATUS_STYLES = {
   PUBLISHED: { bg: '#F0FDF4', color: '#15803D', dot: '#22C55E', label: 'Active' },
@@ -92,10 +83,9 @@ export default function ActiveJobsTable({
         <div>
           <div className="divide-y" style={{ borderColor: 'rgba(0,0,0,0.04)' }}>
             {jobs.map((job) => {
-              const gradient =
-                (job.department ? DEPT_COLORS[job.department] : undefined) ??
-                DEPT_COLORS['Engineering']!;
-              const letter = (job.department ?? 'J').charAt(0).toUpperCase();
+              const [g1, g2] = deptGradient(job.department || job.title);
+              const gradient = `linear-gradient(135deg, ${g1}, ${g2})`;
+              const letter = getInitials(job.title);
               const progress = Math.min((job.applicants / 20) * 100, 100);
               const statusStyle =
                 STATUS_STYLES[job.status as keyof typeof STATUS_STYLES] ?? STATUS_STYLES.PUBLISHED;
@@ -109,7 +99,7 @@ export default function ActiveJobsTable({
                   key={job.id}
                   className="flex items-center gap-4 px-6 py-4 cursor-pointer relative overflow-hidden"
                   style={{ transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)' }}
-                  onClick={() => router.push('/recruit/jobs')}
+                  onClick={() => router.push(`/recruit/jobs/${job.id}`)}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background =
                       'linear-gradient(90deg, rgba(29,78,216,0.04), transparent)';

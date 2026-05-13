@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useQueryState, parseAsString, parseAsInteger } from 'nuqs';
 import { useRouter } from 'next/navigation';
 import JobsHeader from './JobsHeader';
@@ -8,9 +9,11 @@ import JobFilterBar from './JobFilterBar';
 import JobListView, { type JobAction } from './JobListView';
 import JobCardView from './JobCardView';
 import Pagination from './Pagination';
+import { ConfirmDialog } from './ConfirmDialog';
 import { useRecruitUIStore } from '../../stores/recruitUIStore';
 import { useJobs } from '../../hooks/useJobs';
 import { useJobStats } from '../../hooks/useJobStats';
+import { useJobActions } from '../../hooks/useJobActions';
 import { useDepartments, useLocations } from '../../hooks/useRefData';
 import type { JobPosting } from '../../types';
 
@@ -20,6 +23,10 @@ const PAGE_SIZE = 20;
 
 export default function JobsPage() {
   const router = useRouter();
+  const jobActions = useJobActions();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmCloseId, setConfirmCloseId] = useState<string | null>(null);
+
   const [search] = useQueryState('search', parseAsString.withDefault(''));
   const [status] = useQueryState('status', parseAsString.withDefault('ALL'));
   const [department] = useQueryState('dept', parseAsString.withDefault(''));
@@ -47,7 +54,28 @@ export default function JobsPage() {
   const total = data?.total ?? 0;
 
   function handleAction(action: JobAction, job: JobPosting) {
-    if (action === 'edit') router.push(`/recruit/jobs/${job.id}/edit`);
+    switch (action) {
+      case 'edit':
+        router.push(`/recruit/jobs/${job.id}/edit`);
+        break;
+      case 'duplicate':
+        jobActions.duplicate.mutate(job.id, {
+          onSuccess: (newJob) => router.push(`/recruit/jobs/${newJob.id}/edit`),
+        });
+        break;
+      case 'pause':
+        jobActions.pause.mutate(job.id);
+        break;
+      case 'resume':
+        jobActions.resume.mutate(job.id);
+        break;
+      case 'close':
+        setConfirmCloseId(job.id);
+        break;
+      case 'delete':
+        setConfirmDeleteId(job.id);
+        break;
+    }
   }
 
   const statsData: Record<string, number | null> = stats
@@ -61,6 +89,32 @@ export default function JobsPage() {
 
   return (
     <>
+      <ConfirmDialog
+        open={!!confirmDeleteId}
+        title="Delete this job?"
+        description="This cannot be undone."
+        confirmLabel="Delete"
+        variant="danger"
+        isPending={jobActions.remove.isPending}
+        onConfirm={() => jobActions.remove.mutate(confirmDeleteId!, {
+          onSuccess: () => setConfirmDeleteId(null),
+          onError: () => setConfirmDeleteId(null),
+        })}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
+      <ConfirmDialog
+        open={!!confirmCloseId}
+        title="Close this job?"
+        description="Applicants will no longer be able to apply. You can reopen it later."
+        confirmLabel="Close Job"
+        variant="warning"
+        isPending={jobActions.close.isPending}
+        onConfirm={() => jobActions.close.mutate(confirmCloseId!, {
+          onSuccess: () => setConfirmCloseId(null),
+          onError: () => setConfirmCloseId(null),
+        })}
+        onCancel={() => setConfirmCloseId(null)}
+      />
       <JobsHeader totalPositions={total} activeCount={stats?.activeJobs ?? 0} />
       <JobStatsCards stats={statsData} />
       <div
