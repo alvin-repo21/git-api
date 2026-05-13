@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useQueryState, parseAsString, parseAsInteger } from 'nuqs';
 import { useRouter } from 'next/navigation';
 import JobsHeader from './JobsHeader';
@@ -11,6 +12,7 @@ import Pagination from './Pagination';
 import { useRecruitUIStore } from '../../stores/recruitUIStore';
 import { useJobs } from '../../hooks/useJobs';
 import { useJobStats } from '../../hooks/useJobStats';
+import { useJobActions } from '../../hooks/useJobActions';
 import { useDepartments, useLocations } from '../../hooks/useRefData';
 import type { JobPosting } from '../../types';
 
@@ -20,6 +22,9 @@ const PAGE_SIZE = 20;
 
 export default function JobsPage() {
   const router = useRouter();
+  const jobActions = useJobActions();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
   const [search] = useQueryState('search', parseAsString.withDefault(''));
   const [status] = useQueryState('status', parseAsString.withDefault('ALL'));
   const [department] = useQueryState('dept', parseAsString.withDefault(''));
@@ -47,7 +52,26 @@ export default function JobsPage() {
   const total = data?.total ?? 0;
 
   function handleAction(action: JobAction, job: JobPosting) {
-    if (action === 'edit') router.push(`/recruit/jobs/${job.id}/edit`);
+    switch (action) {
+      case 'edit':
+        router.push(`/recruit/jobs/${job.id}/edit`);
+        break;
+      case 'duplicate':
+        jobActions.duplicate.mutate(job.id);
+        break;
+      case 'pause':
+        jobActions.pause.mutate(job.id);
+        break;
+      case 'resume':
+        jobActions.resume.mutate(job.id);
+        break;
+      case 'close':
+        jobActions.close.mutate(job.id);
+        break;
+      case 'delete':
+        setConfirmDeleteId(job.id);
+        break;
+    }
   }
 
   const statsData: Record<string, number | null> = stats
@@ -61,6 +85,39 @@ export default function JobsPage() {
 
   return (
     <>
+      {confirmDeleteId && (
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
+            onClick={() => setConfirmDeleteId(null)}
+          />
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="bg-white rounded-2xl p-6 shadow-2xl w-80 space-y-4">
+              <p className="text-[14px] font-semibold text-gray-900">Delete this job?</p>
+              <p className="text-[13px] text-gray-500">This cannot be undone.</p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => { jobActions.remove.mutate(confirmDeleteId); setConfirmDeleteId(null); }}
+                  disabled={jobActions.remove.isPending}
+                  className="flex-1 text-[13px] font-bold text-white rounded-xl py-2 disabled:opacity-60"
+                  style={{ background: '#EF4444' }}
+                >
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteId(null)}
+                  className="flex-1 text-[13px] font-medium text-gray-600 rounded-xl py-2 border border-gray-200 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
       <JobsHeader totalPositions={total} activeCount={stats?.activeJobs ?? 0} />
       <JobStatsCards stats={statsData} />
       <div

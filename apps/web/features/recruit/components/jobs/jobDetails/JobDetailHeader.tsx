@@ -31,7 +31,8 @@ import { differenceInDays } from 'date-fns';
 import { useJob } from '@/features/recruit/hooks/useJob';
 import { useJobActions } from '@/features/recruit/hooks/useJobActions';
 import { useJobApplicantsCount } from '@/features/recruit/hooks/useJobApplicantsCount';
-import { getInitials } from '@/features/recruit/lib/format';
+import { useDepartments } from '@/features/recruit/hooks/useRefData';
+import { getInitials, deptGradient } from '@/features/recruit/lib/format';
 import type { SalaryPeriod } from '@payezy/contracts';
 import type { JobPosting, JobStatus } from '@/features/recruit/types';
 import { useState } from 'react';
@@ -94,11 +95,16 @@ export function JobDetailHeaderContent({
   applicantCount: number;
 }) {
   const [status, setStatus] = useState<JobStatus>(job.status);
-  const { pause, resume } = useJobActions();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { pause, resume, duplicate, close, remove } = useJobActions();
   const isPending = pause.isPending || resume.isPending;
+
+  const { data: departments = [] } = useDepartments();
+  const deptName = departments.find((d) => d.id === job.departmentId)?.name;
 
   const salary = formatSalary(job);
   const daysOpen = job.createdAt ? differenceInDays(new Date(), new Date(job.createdAt)) : 0;
+  const [g1, g2] = deptGradient(deptName || job.title);
 
   const nextStatus: JobStatus | null =
     job.status === 'ACTIVE' ? 'PAUSED' : job.status === 'PAUSED' ? 'ACTIVE' : null;
@@ -127,6 +133,40 @@ export function JobDetailHeaderContent({
   ].filter(Boolean) as MetaItem[];
 
   return (
+    <>
+    {confirmDelete && (
+      <>
+        <div
+          className="fixed inset-0 z-40"
+          style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
+          onClick={() => setConfirmDelete(false)}
+        />
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="bg-white rounded-2xl p-6 shadow-2xl w-80 space-y-4">
+            <p className="text-[14px] font-semibold text-gray-900">Delete this job?</p>
+            <p className="text-[13px] text-gray-500">This cannot be undone.</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => { remove.mutate(job.id); setConfirmDelete(false); }}
+                disabled={remove.isPending}
+                className="flex-1 text-[13px] font-bold text-white rounded-xl py-2 disabled:opacity-60"
+                style={{ background: '#EF4444' }}
+              >
+                Delete
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="flex-1 text-[13px] font-medium text-gray-600 rounded-xl py-2 border border-gray-200 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </>
+    )}
     <div className="bg-white px-6 py-5 shadow-card rounded-modal">
       {/* Back nav */}
       <div className="mb-4">
@@ -143,8 +183,11 @@ export function JobDetailHeaderContent({
       <div className="flex items-start justify-between gap-4">
         {/* Left — avatar + info */}
         <div className="flex items-start gap-4">
-          <Avatar className="h-14 w-14 rounded-2xl bg-[#6b8cff] shadow-md">
-            <AvatarFallback className="rounded-2xl bg-[#6b8cff] text-lg font-bold text-white">
+          <Avatar className="h-14 w-14 rounded-2xl shadow-md">
+            <AvatarFallback
+              className="rounded-2xl bg-transparent text-lg font-extrabold text-white"
+              style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
+            >
               {getInitials(job.title)}
             </AvatarFallback>
           </Avatar>
@@ -225,11 +268,16 @@ export function JobDetailHeaderContent({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>Duplicate</DropdownMenuItem>
-              <DropdownMenuItem>Close Job</DropdownMenuItem>
-              <DropdownMenuItem>Archive</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => duplicate.mutate(job.id)}>
+                Duplicate
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => close.mutate(job.id)}>
+                Close Job
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive">Delete Job</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+                Delete Job
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -264,6 +312,7 @@ export function JobDetailHeaderContent({
         </span>
       </div>
     </div>
+    </>
   );
 }
 
