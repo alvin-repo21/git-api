@@ -5,6 +5,8 @@ import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import { Avatar, AvatarFallback, Badge, Card, CardContent, CardHeader } from '@payezy/ui';
 import type { JobPosting } from '@/features/recruit/types';
 
+import { isLinkedInUrn, PostedToLinkedInBadge } from './PostedToLinkedInBadge';
+
 const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
   FULL_TIME: 'Full-time',
   PART_TIME: 'Part-time',
@@ -145,14 +147,20 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2 px-4 pb-4 pt-3">
             {(job.publishedOn ?? []).length > 0 ? (
-              (job.publishedOn ?? []).map((board) => (
-                <Badge
-                  key={board}
-                  className="rounded-full bg-[#eff6ff] px-3 py-1 text-[12px] font-medium text-[#6366f1] hover:bg-[#eff6ff]"
-                >
-                  {board}
-                </Badge>
-              ))
+              (job.publishedOn ?? []).map((entry) =>
+                // PE-264 — LinkedIn URNs render as a clickable "Posted to LinkedIn"
+                // badge linking to the live share; other entries are plain board labels.
+                isLinkedInUrn(entry) ? (
+                  <PostedToLinkedInBadge key={entry} urn={entry} />
+                ) : (
+                  <Badge
+                    key={entry}
+                    className="rounded-full bg-[#eff6ff] px-3 py-1 text-[12px] font-medium text-[#6366f1] hover:bg-[#eff6ff]"
+                  >
+                    {entry}
+                  </Badge>
+                ),
+              )
             ) : (
               <p className="text-[12px] text-[#9ca3af]">Not published yet</p>
             )}

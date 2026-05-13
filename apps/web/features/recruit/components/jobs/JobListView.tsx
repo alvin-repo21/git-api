@@ -4,37 +4,11 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, MoreHorizontal, Users, FileEdit, Layers, Archive, PauseCircle } from 'lucide-react';
 import type { JobPosting } from '../../types';
+import { deptGradient, getInitials } from '../../lib/format';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export type JobAction = 'edit' | 'duplicate' | 'pause' | 'resume' | 'close' | 'delete';
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function deptGradient(name: string): [string, string] {
-  const palettes: [string, string][] = [
-    ['#6366f1', '#8b5cf6'],
-    ['#cc9b1d', '#6366f1'],
-    ['#10b981', '#059669'],
-    ['#fbbf24', '#a78bfa'],
-    ['#2ebd89', '#06b6d4'],
-    ['#8b5cf6', '#7c3aed'],
-    ['#06b6d4', '#0891b2'],
-    ['#f97316', '#ea580c'],
-  ];
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
-  return palettes[h % palettes.length] ?? ['#6366f1', '#8b5cf6'];
-}
-
-function initials(title: string): string {
-  return title
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0] ?? '')
-    .join('')
-    .toUpperCase();
-}
 
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
   if (!min && !max) return '—';
@@ -109,8 +83,12 @@ function MoreMenu({
     { label: 'Duplicate', action: 'duplicate' },
     ...(job.status === 'ACTIVE' ? [{ label: 'Pause Job', action: 'pause' as JobAction }] : []),
     ...(job.status === 'PAUSED' ? [{ label: 'Resume Job', action: 'resume' as JobAction }] : []),
-    { label: 'Close Job', action: 'close' },
-    { label: 'Delete Job', action: 'delete', danger: true },
+    ...(job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
+      ? [{ label: 'Close Job', action: 'close' as JobAction }]
+      : []),
+    ...(job.status === 'DRAFT' || job.status === 'ARCHIVED'
+      ? [{ label: 'Delete Job', action: 'delete' as JobAction, danger: true }]
+      : []),
   ];
 
   return (
@@ -174,7 +152,7 @@ function JobTableRow({
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
 
-  const [g1, g2] = deptGradient(job.department);
+  const [g1, g2] = deptGradient(job.department || job.title);
   const st = STATUS_STYLE[job.status] ?? STATUS_STYLE['DRAFT']!;
   const salary = formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
   const wm = job.workModel ? WORK_MODEL_STYLE[job.workModel] : null;
@@ -205,7 +183,7 @@ function JobTableRow({
             className="w-11 h-11 rounded-xl flex items-center justify-center text-white text-[12px] font-black shrink-0"
             style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
           >
-            {initials(job.title)}
+            {getInitials(job.title)}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">

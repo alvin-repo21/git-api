@@ -13,6 +13,7 @@
     "@casl/ability": "^6.8.0",
     "@casl/react": "^5.0.1",
     "@hookform/resolvers": "^3.10.0",
+    "@marsidev/react-turnstile": "^1.5.2",
     "@payezy/contracts": "^0.0.57",
     "@payezy/ui": "workspace:*",
     "@tanstack/react-query": "^5.64.1",
@@ -21,6 +22,7 @@
     "@tiptap/pm": "^3.21.0",
     "@tiptap/react": "^3.21.0",
     "@tiptap/starter-kit": "^3.21.0",
+    "@types/sanitize-html": "^2.16.1",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.468.0",
     "next": "^15.1.6",
@@ -29,6 +31,7 @@
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.2",
     "recharts": "^2.15.4",
+    "sanitize-html": "^2.17.3",
     "zod": "^3.24.1",
     "zustand": "^5.0.3"
   },

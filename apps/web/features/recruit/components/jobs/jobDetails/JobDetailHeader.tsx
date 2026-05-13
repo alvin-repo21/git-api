@@ -26,12 +26,15 @@ import {
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { differenceInDays } from 'date-fns';
+import { ConfirmDialog } from '@/features/recruit/components/jobs/ConfirmDialog';
 
 import { useJob } from '@/features/recruit/hooks/useJob';
 import { useJobActions } from '@/features/recruit/hooks/useJobActions';
 import { useJobApplicantsCount } from '@/features/recruit/hooks/useJobApplicantsCount';
-import { getInitials } from '@/features/recruit/lib/format';
+import { useDepartments } from '@/features/recruit/hooks/useRefData';
+import { getInitials, deptGradient } from '@/features/recruit/lib/format';
 import type { SalaryPeriod } from '@payezy/contracts';
 import type { JobPosting, JobStatus } from '@/features/recruit/types';
 import { useState } from 'react';
@@ -93,12 +96,18 @@ export function JobDetailHeaderContent({
   job: JobPosting;
   applicantCount: number;
 }) {
-  const [status, setStatus] = useState<JobStatus>(job.status);
-  const { pause, resume } = useJobActions();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const router = useRouter();
+  const { pause, resume, duplicate, close, remove } = useJobActions();
   const isPending = pause.isPending || resume.isPending;
+
+  const { data: departments = [] } = useDepartments();
+  const deptName = departments.find((d) => d.id === job.departmentId)?.name;
 
   const salary = formatSalary(job);
   const daysOpen = job.createdAt ? differenceInDays(new Date(), new Date(job.createdAt)) : 0;
+  const [g1, g2] = deptGradient(deptName || job.title);
 
   const nextStatus: JobStatus | null =
     job.status === 'ACTIVE' ? 'PAUSED' : job.status === 'PAUSED' ? 'ACTIVE' : null;
@@ -127,6 +136,33 @@ export function JobDetailHeaderContent({
   ].filter(Boolean) as MetaItem[];
 
   return (
+    <>
+    <ConfirmDialog
+      open={confirmDelete}
+      title="Delete this job?"
+      description="This cannot be undone."
+      confirmLabel="Delete"
+      variant="danger"
+      isPending={remove.isPending}
+      onConfirm={() => remove.mutate(job.id, {
+        onSuccess: () => { setConfirmDelete(false); router.push('/recruit/jobs'); },
+        onError: () => setConfirmDelete(false),
+      })}
+      onCancel={() => setConfirmDelete(false)}
+    />
+    <ConfirmDialog
+      open={confirmClose}
+      title="Close this job?"
+      description="Applicants will no longer be able to apply."
+      confirmLabel="Close Job"
+      variant="warning"
+      isPending={close.isPending}
+      onConfirm={() => close.mutate(job.id, {
+        onSuccess: () => setConfirmClose(false),
+        onError: () => setConfirmClose(false),
+      })}
+      onCancel={() => setConfirmClose(false)}
+    />
     <div className="bg-white px-6 py-5 shadow-card rounded-modal">
       {/* Back nav */}
       <div className="mb-4">
@@ -143,8 +179,11 @@ export function JobDetailHeaderContent({
       <div className="flex items-start justify-between gap-4">
         {/* Left — avatar + info */}
         <div className="flex items-start gap-4">
-          <Avatar className="h-14 w-14 rounded-2xl bg-[#6b8cff] shadow-md">
-            <AvatarFallback className="rounded-2xl bg-[#6b8cff] text-lg font-bold text-white">
+          <Avatar className="h-14 w-14 rounded-2xl shadow-md">
+            <AvatarFallback
+              className="rounded-2xl bg-transparent text-lg font-extrabold text-white"
+              style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
+            >
               {getInitials(job.title)}
             </AvatarFallback>
           </Avatar>
@@ -225,11 +264,27 @@ export function JobDetailHeaderContent({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>Duplicate</DropdownMenuItem>
-              <DropdownMenuItem>Close Job</DropdownMenuItem>
-              <DropdownMenuItem>Archive</DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => duplicate.mutate(job.id, {
+                  onSuccess: (newJob) => router.push(`/recruit/jobs/${newJob.id}/edit`),
+                })}
+              >
+                Duplicate
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setConfirmClose(true)}
+                disabled={job.status === 'CLOSED' || job.status === 'ARCHIVED'}
+              >
+                Close Job
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive">Delete Job</DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => setConfirmDelete(true)}
+                disabled={job.status !== 'DRAFT' && job.status !== 'ARCHIVED'}
+              >
+                Delete Job
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -264,6 +319,7 @@ export function JobDetailHeaderContent({
         </span>
       </div>
     </div>
+    </>
   );
 }
 
