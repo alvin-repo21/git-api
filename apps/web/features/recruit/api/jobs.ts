@@ -146,6 +146,7 @@ function mapJob(raw: ApiJobPosting, applicationCount = 0, department = ''): JobP
     hiringManagerId: raw.createdById,
     viewCount: raw.viewCount ?? 0,
     publishedOn: raw.publishedOn ?? [],
+    boardsCount: (raw.publishedOn ?? []).length,
     publishedAt: raw.publishedAt,
     departmentId: raw.departmentId,
     workModel: raw.workModel as WorkModel | null,
