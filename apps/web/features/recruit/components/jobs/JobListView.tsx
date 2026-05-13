@@ -12,20 +12,11 @@ import {
   PauseCircle,
 } from 'lucide-react';
 import type { JobPosting } from '../../types';
-import { deptGradient } from '../../lib/format';
+import { deptGradient, getInitials } from '../../lib/format';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export type JobAction = 'edit' | 'duplicate' | 'pause' | 'resume' | 'close' | 'delete';
-
-function initials(title: string): string {
-  return title
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0] ?? '')
-    .join('')
-    .toUpperCase();
-}
 
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
   if (!min && !max) return '—';
@@ -100,8 +91,12 @@ function MoreMenu({
     { label: 'Duplicate', action: 'duplicate' },
     ...(job.status === 'ACTIVE' ? [{ label: 'Pause Job', action: 'pause' as JobAction }] : []),
     ...(job.status === 'PAUSED' ? [{ label: 'Resume Job', action: 'resume' as JobAction }] : []),
-    { label: 'Close Job', action: 'close' },
-    { label: 'Delete Job', action: 'delete', danger: true },
+    ...(job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
+      ? [{ label: 'Close Job', action: 'close' as JobAction }]
+      : []),
+    ...(job.status === 'DRAFT' || job.status === 'ARCHIVED'
+      ? [{ label: 'Delete Job', action: 'delete' as JobAction, danger: true }]
+      : []),
   ];
 
   return (
@@ -195,7 +190,7 @@ function JobTableRow({
             className="w-11 h-11 rounded-xl flex items-center justify-center text-white text-[12px] font-black shrink-0"
             style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
           >
-            {initials(job.title)}
+            {getInitials(job.title)}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">

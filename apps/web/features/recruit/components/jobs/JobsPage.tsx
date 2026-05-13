@@ -9,6 +9,7 @@ import JobFilterBar from './JobFilterBar';
 import JobListView, { type JobAction } from './JobListView';
 import JobCardView from './JobCardView';
 import Pagination from './Pagination';
+import { ConfirmDialog } from './ConfirmDialog';
 import { useRecruitUIStore } from '../../stores/recruitUIStore';
 import { useJobs } from '../../hooks/useJobs';
 import { useJobStats } from '../../hooks/useJobStats';
@@ -24,6 +25,7 @@ export default function JobsPage() {
   const router = useRouter();
   const jobActions = useJobActions();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmCloseId, setConfirmCloseId] = useState<string | null>(null);
 
   const [search] = useQueryState('search', parseAsString.withDefault(''));
   const [status] = useQueryState('status', parseAsString.withDefault('ALL'));
@@ -57,7 +59,9 @@ export default function JobsPage() {
         router.push(`/recruit/jobs/${job.id}/edit`);
         break;
       case 'duplicate':
-        jobActions.duplicate.mutate(job.id);
+        jobActions.duplicate.mutate(job.id, {
+          onSuccess: (newJob) => router.push(`/recruit/jobs/${newJob.id}/edit`),
+        });
         break;
       case 'pause':
         jobActions.pause.mutate(job.id);
@@ -66,7 +70,7 @@ export default function JobsPage() {
         jobActions.resume.mutate(job.id);
         break;
       case 'close':
-        jobActions.close.mutate(job.id);
+        setConfirmCloseId(job.id);
         break;
       case 'delete':
         setConfirmDeleteId(job.id);
@@ -85,39 +89,32 @@ export default function JobsPage() {
 
   return (
     <>
-      {confirmDeleteId && (
-        <>
-          <div
-            className="fixed inset-0 z-40"
-            style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
-            onClick={() => setConfirmDeleteId(null)}
-          />
-          <div className="fixed inset-0 z-50 flex items-center justify-center">
-            <div className="bg-white rounded-2xl p-6 shadow-2xl w-80 space-y-4">
-              <p className="text-[14px] font-semibold text-gray-900">Delete this job?</p>
-              <p className="text-[13px] text-gray-500">This cannot be undone.</p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => { jobActions.remove.mutate(confirmDeleteId); setConfirmDeleteId(null); }}
-                  disabled={jobActions.remove.isPending}
-                  className="flex-1 text-[13px] font-bold text-white rounded-xl py-2 disabled:opacity-60"
-                  style={{ background: '#EF4444' }}
-                >
-                  Delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteId(null)}
-                  className="flex-1 text-[13px] font-medium text-gray-600 rounded-xl py-2 border border-gray-200 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
+      <ConfirmDialog
+        open={!!confirmDeleteId}
+        title="Delete this job?"
+        description="This cannot be undone."
+        confirmLabel="Delete"
+        variant="danger"
+        isPending={jobActions.remove.isPending}
+        onConfirm={() => jobActions.remove.mutate(confirmDeleteId!, {
+          onSuccess: () => setConfirmDeleteId(null),
+          onError: () => setConfirmDeleteId(null),
+        })}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
+      <ConfirmDialog
+        open={!!confirmCloseId}
+        title="Close this job?"
+        description="Applicants will no longer be able to apply. You can reopen it later."
+        confirmLabel="Close Job"
+        variant="warning"
+        isPending={jobActions.close.isPending}
+        onConfirm={() => jobActions.close.mutate(confirmCloseId!, {
+          onSuccess: () => setConfirmCloseId(null),
+          onError: () => setConfirmCloseId(null),
+        })}
+        onCancel={() => setConfirmCloseId(null)}
+      />
       <JobsHeader totalPositions={total} activeCount={stats?.activeJobs ?? 0} />
       <JobStatsCards stats={statsData} />
       <div

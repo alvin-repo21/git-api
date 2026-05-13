@@ -26,7 +26,9 @@ import {
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { differenceInDays } from 'date-fns';
+import { ConfirmDialog } from '@/features/recruit/components/jobs/ConfirmDialog';
 
 import { useJob } from '@/features/recruit/hooks/useJob';
 import { useJobActions } from '@/features/recruit/hooks/useJobActions';
@@ -94,8 +96,9 @@ export function JobDetailHeaderContent({
   job: JobPosting;
   applicantCount: number;
 }) {
-  const [status, setStatus] = useState<JobStatus>(job.status);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const router = useRouter();
   const { pause, resume, duplicate, close, remove } = useJobActions();
   const isPending = pause.isPending || resume.isPending;
 
@@ -134,39 +137,32 @@ export function JobDetailHeaderContent({
 
   return (
     <>
-    {confirmDelete && (
-      <>
-        <div
-          className="fixed inset-0 z-40"
-          style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
-          onClick={() => setConfirmDelete(false)}
-        />
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-2xl p-6 shadow-2xl w-80 space-y-4">
-            <p className="text-[14px] font-semibold text-gray-900">Delete this job?</p>
-            <p className="text-[13px] text-gray-500">This cannot be undone.</p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => { remove.mutate(job.id); setConfirmDelete(false); }}
-                disabled={remove.isPending}
-                className="flex-1 text-[13px] font-bold text-white rounded-xl py-2 disabled:opacity-60"
-                style={{ background: '#EF4444' }}
-              >
-                Delete
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-                className="flex-1 text-[13px] font-medium text-gray-600 rounded-xl py-2 border border-gray-200 hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      </>
-    )}
+    <ConfirmDialog
+      open={confirmDelete}
+      title="Delete this job?"
+      description="This cannot be undone."
+      confirmLabel="Delete"
+      variant="danger"
+      isPending={remove.isPending}
+      onConfirm={() => remove.mutate(job.id, {
+        onSuccess: () => { setConfirmDelete(false); router.push('/recruit/jobs'); },
+        onError: () => setConfirmDelete(false),
+      })}
+      onCancel={() => setConfirmDelete(false)}
+    />
+    <ConfirmDialog
+      open={confirmClose}
+      title="Close this job?"
+      description="Applicants will no longer be able to apply."
+      confirmLabel="Close Job"
+      variant="warning"
+      isPending={close.isPending}
+      onConfirm={() => close.mutate(job.id, {
+        onSuccess: () => setConfirmClose(false),
+        onError: () => setConfirmClose(false),
+      })}
+      onCancel={() => setConfirmClose(false)}
+    />
     <div className="bg-white px-6 py-5 shadow-card rounded-modal">
       {/* Back nav */}
       <div className="mb-4">
@@ -268,14 +264,25 @@ export function JobDetailHeaderContent({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => duplicate.mutate(job.id)}>
+              <DropdownMenuItem
+                onClick={() => duplicate.mutate(job.id, {
+                  onSuccess: (newJob) => router.push(`/recruit/jobs/${newJob.id}/edit`),
+                })}
+              >
                 Duplicate
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => close.mutate(job.id)}>
+              <DropdownMenuItem
+                onClick={() => setConfirmClose(true)}
+                disabled={job.status === 'CLOSED' || job.status === 'ARCHIVED'}
+              >
                 Close Job
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => setConfirmDelete(true)}
+                disabled={job.status !== 'DRAFT' && job.status !== 'ARCHIVED'}
+              >
                 Delete Job
               </DropdownMenuItem>
             </DropdownMenuContent>

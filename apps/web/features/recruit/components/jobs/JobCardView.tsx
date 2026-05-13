@@ -5,16 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Users, MapPin, MoreHorizontal, FileEdit, Eye } from 'lucide-react';
 import type { JobPosting } from '../../types';
 import { type JobAction } from './JobListView';
-import { deptGradient } from '../../lib/format';
-
-function initials(title: string): string {
-  return title
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0] ?? '')
-    .join('')
-    .toUpperCase();
-}
+import { deptGradient, getInitials } from '../../lib/format';
 
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
   if (!min && !max) return '';
@@ -151,7 +142,7 @@ function JobCard({
             className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-[11px] font-black shrink-0"
             style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
           >
-            {initials(job.title)}
+            {getInitials(job.title)}
           </div>
           <div className="flex items-center gap-1">
             <span
