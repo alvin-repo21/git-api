@@ -16,7 +16,7 @@ export default function JobsHeader({ totalPositions, activeCount }: JobsHeaderPr
     <div className="flex items-center justify-between gap-4 mb-6">
       <div>
         <h1 className="text-[24px] font-black text-gray-900 leading-tight">Jobs</h1>
-        <p className="text-[13px] text-gray-400 mt-0.5">
+        <p className="text-[14px] text-gray-500 mt-0.5">
           {totalPositions} positions · {activeCount} active
         </p>
       </div>

@@ -214,7 +214,7 @@ export default function TodaySchedule({
 
       <div className="px-5 py-3 border-t border-gray-100">
         <button
-          onClick={() => router.push('/recruit/interviews')}
+          onClick={() => router.push('/recruit/interviews/calendar')}
           className="flex items-center gap-1.5 text-[12px] font-semibold text-blue-600 hover:text-blue-700 transition-colors"
         >
           View full calendar <ExternalLink size={11} />

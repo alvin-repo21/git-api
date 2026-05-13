@@ -460,7 +460,7 @@ export default function ScheduleInterviewPanel({
                       candidateResults &&
                       candidateResults.length > 0 && (
                         <div
-                          className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg max-h-[240px] overflow-y-auto"
+                          className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg max-h-60 overflow-y-auto"
                           style={{ border: '1.5px solid #E5E7EB' }}
                         >
                           {candidateResults.map((item) => (

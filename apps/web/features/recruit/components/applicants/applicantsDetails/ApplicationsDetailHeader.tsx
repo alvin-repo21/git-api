@@ -50,6 +50,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   const [restoreOpen, setRestoreOpen] = useState(false);
 
   const { data, isLoading, isError } = useApplicantDetail(candidateId);
+  const [localTags, setLocalTags] = useState<string[] | null>(null);
 
   const applicant = data
     ? {
@@ -77,7 +78,8 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
       }
     : null;
 
-  const tags = data?.candidate.tags?.map((t: { name: string }) => t.name) ?? [];
+  const fetchedTags = data?.candidate.tags?.map((t: { name: string }) => t.name) ?? [];
+  const tags = localTags ?? fetchedTags;
 
   const backButton = (
     <div className="max-w-360 mb-2 -mt-2">
@@ -161,7 +163,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
               applicant={applicant}
               job={job}
               tags={tags}
-              onTagsChange={() => {}}
+              onTagsChange={setLocalTags}
               isDisqualified={applicant.is_disqualified}
             />
           </div>

@@ -102,7 +102,7 @@ export default function ApplicationsProfileHeader({
 
         {/* Tags */}
         <div className="mt-2">
-          <ApplicantTagEditor tags={tags} onTagsChange={onTagsChange} />
+          <ApplicantTagEditor candidateId={applicant.id} tags={tags} onTagsChange={onTagsChange} />
         </div>
       </div>
 

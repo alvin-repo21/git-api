@@ -37,16 +37,6 @@ export function PersonalGreeting() {
               : 'Loading your dashboard…'}
           </p>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0 mt-1">
-          <Button variant="black" size="job" onClick={() => router.push('/recruit/jobs')}>
-            <Plus size={14} />
-            Post Job
-          </Button>
-          <Button variant="white" size="job" onClick={() => router.push('/recruit/applicants')}>
-            <UserPlus size={14} />
-            Add Candidate
-          </Button>
-        </div>
       </div>
       <div className="mt-5">
         <CompactKPIRow kpis={data?.kpis ?? null} loading={loading} />
@@ -59,10 +49,7 @@ export function PersonalGreeting() {
         </div>
         <div className="space-y-5 w-100 shrink-0">
           <YourActions actions={data?.your_actions ?? []} loading={loading} />
-          <RecentApplicants
-            applicants={data?.recent_applicants ?? []}
-            loading={loading}
-          />
+          <RecentApplicants applicants={data?.recent_applicants ?? []} loading={loading} />
         </div>
       </div>
     </>

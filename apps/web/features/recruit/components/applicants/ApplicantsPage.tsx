@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useQueryState, parseAsString, parseAsInteger } from 'nuqs';
 
 import { useApplicants } from '../../hooks/useApplicants';
@@ -42,7 +42,6 @@ export default function ApplicantsPage() {
   const [addCandidateOpen, setAddCandidateOpen] = useState(false);
 
   // URL state — persists across page refreshes
-  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''));
   const [stage, setStage] = useQueryState('stage', parseAsString.withDefault(''));
   const [departmentId, setDepartmentId] = useQueryState('dept', parseAsString.withDefault(''));
@@ -55,14 +54,9 @@ export default function ApplicantsPage() {
   // Tags — local state (multi-select, not in URL for simplicity)
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
 
-  // Sync search input from URL on mount
-  useEffect(() => {
-    setSearchInput(search);
-  }, [search]);
-
   // Data hooks
   const applicantsQuery = useApplicants({
-    search: search || undefined,
+    search: search && search.length >= 2 ? search : undefined,
     stage: stage || undefined,
     departmentId: departmentId || undefined,
     jobPostingId: jobPostingId || undefined,
@@ -71,7 +65,7 @@ export default function ApplicantsPage() {
     starred: starred === 'true' ? true : undefined,
     sort: sort || undefined,
     page,
-    limit: 25,
+    limit: 10,
   });
 
   const departmentsQuery = useDepartments();
@@ -88,9 +82,8 @@ export default function ApplicantsPage() {
   const jobs = jobsQuery.data?.data ?? [];
   const tags = tagsQuery.data ?? [];
 
-  // Filter helpers
-  const handleSearchSubmit = () => {
-    void setSearch(searchInput || null);
+  const handleSearchChange = (value: string) => {
+    void setSearch(value || null);
     void setPage(1);
   };
 
@@ -139,7 +132,6 @@ export default function ApplicantsPage() {
     (search ? 1 : 0);
 
   const handleClearAll = () => {
-    setSearchInput('');
     setSelectedTagIds([]);
     void setSearch(null);
     void setStage(null);
@@ -191,79 +183,69 @@ export default function ApplicantsPage() {
   if (starred === 'true')
     chips.push({ key: 'starred', label: 'Starred', onRemove: () => void setStarred(null) });
 
-  // Loading / error
-  if (applicantsQuery.isLoading) {
-    return (
-      <div className="space-y-6">
-        <ApplicantsHeader totalCount={0} onAddCandidate={() => setAddCandidateOpen(true)} />
-        <div className="flex items-center justify-center py-24 text-[14px] text-gray-400">
-          Loading applicants...
-        </div>
-      </div>
-    );
-  }
-
-  if (applicantsQuery.isError) {
-    return (
-      <div className="space-y-6">
-        <ApplicantsHeader totalCount={0} onAddCandidate={() => setAddCandidateOpen(true)} />
-        <div className="flex items-center justify-center py-24 text-[14px] text-red-500">
-          Failed to load applicants. Please try again.
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <AddApplicantSheet open={addCandidateOpen} onOpenChange={setAddCandidateOpen} />
       <ApplicantsHeader totalCount={total} onAddCandidate={() => setAddCandidateOpen(true)} />
+      <div
+        className="bg-white rounded-2xl shadow-card overflow-hidden"
+        style={{ border: '1px solid #F3F4F6' }}
+      >
+        <ApplicantsFilterBar
+          total={total}
+          sort={sort}
+          onSortChange={(v) => {
+            void setSort(v);
+            void setPage(1);
+          }}
+          search={search}
+          onSearchChange={handleSearchChange}
+          stage={stage || 'ALL'}
+          onStageChange={handleStageChange}
+          departmentId={departmentId || 'ALL'}
+          onDepartmentChange={handleDepartmentChange}
+          departments={departments}
+          jobPostingId={jobPostingId || 'ALL'}
+          onJobChange={handleJobChange}
+          jobs={jobs}
+          sourceId={sourceId || 'ALL'}
+          onSourceChange={handleSourceChange}
+          selectedTagIds={selectedTagIds}
+          onTagToggle={handleTagToggle}
+          tags={tags}
+          starred={starred === 'true'}
+          onStarredToggle={handleStarredToggle}
+          activeFilterCount={activeFilterCount}
+          onClearAll={handleClearAll}
+        />
 
-      <ApplicantsFilterBar
-        search={searchInput}
-        onSearchChange={setSearchInput}
-        onSearchSubmit={handleSearchSubmit}
-        stage={stage || 'ALL'}
-        onStageChange={handleStageChange}
-        departmentId={departmentId || 'ALL'}
-        onDepartmentChange={handleDepartmentChange}
-        departments={departments}
-        jobPostingId={jobPostingId || 'ALL'}
-        onJobChange={handleJobChange}
-        jobs={jobs}
-        sourceId={sourceId || 'ALL'}
-        onSourceChange={handleSourceChange}
-        selectedTagIds={selectedTagIds}
-        onTagToggle={handleTagToggle}
-        tags={tags}
-        starred={starred === 'true'}
-        onStarredToggle={handleStarredToggle}
-        activeFilterCount={activeFilterCount}
-        onClearAll={handleClearAll}
-      />
+        {/* Active filter chips */}
+        {chips.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {chips.map((c) => (
+              <FilterChip key={c.key} label={c.label} onRemove={c.onRemove} />
+            ))}
+          </div>
+        )}
 
-      {/* Active filter chips */}
-      {chips.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap">
-          {chips.map((c) => (
-            <FilterChip key={c.key} label={c.label} onRemove={c.onRemove} />
-          ))}
-        </div>
-      )}
-
-      <ApplicantsListView
-        applicants={applicants}
-        total={total}
-        page={page}
-        totalPages={totalPages}
-        onPageChange={(p) => void setPage(p)}
-        limit={25}
-        sort={sort}
-        onSortChange={(v) => {
-          void setSort(v);
-          void setPage(1);
-        }}
-      />
+        {applicantsQuery.isLoading ? (
+          <div className="flex items-center justify-center py-24 text-[14px] text-gray-400">
+            Loading applicants...
+          </div>
+        ) : applicantsQuery.isError ? (
+          <div className="flex items-center justify-center py-24 text-[14px] text-red-500">
+            Failed to load applicants. Please try again.
+          </div>
+        ) : (
+          <ApplicantsListView
+            applicants={applicants}
+            total={total}
+            page={page}
+            totalPages={totalPages}
+            onPageChange={(p) => void setPage(p)}
+          />
+        )}
+      </div>
     </div>
   );
 }

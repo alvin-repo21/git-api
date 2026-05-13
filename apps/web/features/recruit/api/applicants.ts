@@ -131,6 +131,31 @@ export async function fetchTags(tenantId: string): Promise<TagResponse[]> {
   return apiClient<TagResponse[]>('/recruit/tags', { tenantId });
 }
 
+// ── Create Tag ──────────────────────────────────────────────────────────────
+
+export interface CreateTagPayload {
+  name: string;
+  color?: string;
+}
+
+export async function createTag(tenantId: string, payload: CreateTagPayload): Promise<TagResponse> {
+  return apiClient<TagResponse>('/recruit/tags', { method: 'POST', body: payload, tenantId });
+}
+
+// ── Add Tag to Candidate ────────────────────────────────────────────────────
+
+export async function addCandidateTag(
+  tenantId: string,
+  candidateId: string,
+  payload: { tagIds: string[] },
+): Promise<void> {
+  return apiClient<void>(`/recruit/candidates/${candidateId}/tags`, {
+    method: 'POST',
+    body: payload,
+    tenantId,
+  });
+}
+
 // ── PE-207: Candidate picker for the Interviews-tab schedule modal ─────────
 
 export interface FetchCandidatesForInterviewParams {
