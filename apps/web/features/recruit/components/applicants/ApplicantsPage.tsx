@@ -36,6 +36,8 @@ const SOURCE_LABELS: Record<string, string> = {
   OTHER: 'Other',
 };
 
+const PAGE_SIZE = 10;
+
 // ── Component ───────────────────────────────────────────────────────────────
 
 export default function ApplicantsPage() {
@@ -65,7 +67,7 @@ export default function ApplicantsPage() {
     starred: starred === 'true' ? true : undefined,
     sort: sort || undefined,
     page,
-    limit: 10,
+    limit: PAGE_SIZE,
   });
 
   const departmentsQuery = useDepartments();
@@ -241,7 +243,7 @@ export default function ApplicantsPage() {
             applicants={applicants}
             total={total}
             page={page}
-            pageSize={10}
+            pageSize={PAGE_SIZE}
             totalPages={totalPages}
             onPageChange={(p) => void setPage(p)}
           />

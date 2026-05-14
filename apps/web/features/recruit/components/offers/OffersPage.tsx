@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryState, parseAsString, parseAsInteger } from 'nuqs';
 import { Button } from '@payezy/ui';
@@ -17,6 +17,7 @@ import PaginatedFooter from '../shared/PaginatedFooter';
 import type { OfferSummaryResponse } from '../../api/offers';
 
 const PAGE_SIZE = 10;
+const OFFERS_FETCH_LIMIT = 500;
 
 export function OffersPage() {
   const [open, setOpen] = useState(false);
@@ -40,7 +41,7 @@ export function OffersPage() {
   const { data, isLoading: loading } = useOffers({
     ...(status && { status }),
     ...(search && { search }),
-    limit: 100,
+    limit: OFFERS_FETCH_LIMIT,
   });
   const offers = data?.data ?? [];
   const { data: offerStats } = useOfferStats();
@@ -71,6 +72,10 @@ export function OffersPage() {
   const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  useEffect(() => {
+    if (safePage !== page) void setPage(safePage);
+  }, [safePage, page, setPage]);
 
   const { mutate: approveOffer } = useApproveOffer();
 
@@ -103,9 +108,9 @@ export function OffersPage() {
       <div className="rounded-modal overflow-hidden bg-white border border-slate-100 animate-pipelineFadeUp">
         <OfferFilterBar filters={filters} onChange={setFilters} jobs={jobOptions} />
 
-        {offers.length >= 100 && (
+        {offers.length >= OFFERS_FETCH_LIMIT && (
           <div className="mx-6 mt-4 px-4 py-2.5 rounded-lg text-[12px] text-amber-700 bg-amber-50 border border-amber-200">
-            Showing the 100 most recent offers — use search or filters to find older records.
+            Showing the {OFFERS_FETCH_LIMIT} most recent offers — use search or filters to find older records.
           </div>
         )}
         {loading ? (

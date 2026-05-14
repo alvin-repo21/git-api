@@ -120,7 +120,7 @@ export default function ApplicantsFilterBar({
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search applicants"
+            placeholder="Search (min. 2 chars)"
             className="w-full pl-8 pr-3 text-[13px] rounded-xl border border-gray-200 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-9"
           />
         </div>
