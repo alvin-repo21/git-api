@@ -194,15 +194,6 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
 
         {/* Right — Search, notifications, avatar, hamburger ───────── */}
         <div className="flex shrink-0 items-center gap-1.5">
-          {/* Search */}
-          <button
-            type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/4 hover:text-foreground"
-            aria-label="Search"
-          >
-            <Search size={20} strokeWidth={1.8} />
-          </button>
-
           {/* Notifications */}
           <NotificationDropdown />
 
