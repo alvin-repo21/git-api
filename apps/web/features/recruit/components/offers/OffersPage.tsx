@@ -17,7 +17,7 @@ import PaginatedFooter from '../shared/PaginatedFooter';
 import type { OfferSummaryResponse } from '../../api/offers';
 
 const PAGE_SIZE = 10;
-const OFFERS_FETCH_LIMIT = 500;
+const OFFERS_FETCH_LIMIT = 100;
 
 export function OffersPage() {
   const [open, setOpen] = useState(false);
@@ -110,7 +110,8 @@ export function OffersPage() {
 
         {offers.length >= OFFERS_FETCH_LIMIT && (
           <div className="mx-6 mt-4 px-4 py-2.5 rounded-lg text-[12px] text-amber-700 bg-amber-50 border border-amber-200">
-            Showing the {OFFERS_FETCH_LIMIT} most recent offers — use search or filters to find older records.
+            Showing the {OFFERS_FETCH_LIMIT} most recent offers — use search or filters to find
+            older records.
           </div>
         )}
         {loading ? (
