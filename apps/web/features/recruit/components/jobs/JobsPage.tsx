@@ -8,12 +8,8 @@ import JobStatsCards from './JobStatsCards';
 import JobFilterBar from './JobFilterBar';
 import JobListView, { type JobAction } from './JobListView';
 import JobCardView from './JobCardView';
-<<<<<<< feature/Pagination-implementation-10-items/page
 import PaginatedFooter from '../shared/PaginatedFooter';
-=======
-import Pagination from './Pagination';
 import { ConfirmDialog } from './ConfirmDialog';
->>>>>>> develop
 import { useRecruitUIStore } from '../../stores/recruitUIStore';
 import { useJobs } from '../../hooks/useJobs';
 import { useJobStats } from '../../hooks/useJobStats';

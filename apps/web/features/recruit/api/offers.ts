@@ -59,12 +59,6 @@ export async function fetchCandidatesForOffer(
   );
 }
 
-// ── Approve offer ─────────────────────────────────────────────────────────────
-
-export async function approveOffer(tenantId: string, offerId: string): Promise<void> {
-  return apiClient<void>(`/recruit/offers/${offerId}/approve`, { method: 'POST', tenantId });
-}
-
 // ── Offer list + stats ────────────────────────────────────────────────────────
 
 interface ApiPaginatedResponse<T> {
