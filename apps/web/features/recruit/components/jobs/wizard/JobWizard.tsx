@@ -390,7 +390,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         />
 
         {/* Center — Form Content */}
-        <div className="bg-white rounded-modal shadow-sm p-8 min-h-125">
+        <div className="bg-white rounded-modal shadow-sm p-8 min-h-125 min-w-0">
           {StepComponent && <StepComponent form={form as UseFormReturn<JobWizardFormData>} />}
 
           {/* Navigation buttons */}

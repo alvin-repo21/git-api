@@ -56,7 +56,8 @@ export function RichTextEditor({ value, onChange, onBlur, placeholder, error }: 
     editorProps: {
       attributes: {
         class:
-          'prose prose-sm max-w-none min-h-[200px] px-4 py-3 outline-none text-sm text-gray-900 [&_h3]:text-base [&_h3]:font-bold [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-4 [&_ol]:pl-4',
+          // 'prose prose-sm max-w-none min-h-[200px] px-4 py-3 outline-none text-sm text-gray-900 [&_h3]:text-base [&_h3]:font-bold [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-4 [&_ol]:pl-4',
+          'prose prose-sm max-w-none min-h-[200px] px-4 py-3 outline-none text-sm text-gray-900 break-words [&_h3]:text-base [&_h3]:font-bold [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-4 [&_ol]:pl-4',
       },
     },
     onUpdate: ({ editor: e }: { editor: { getHTML: () => string } }) => {
@@ -68,7 +69,7 @@ export function RichTextEditor({ value, onChange, onBlur, placeholder, error }: 
   if (!editor) return null;
 
   return (
-    <div className={`border rounded-xl overflow-hidden focus-within:ring-2 transition-all ${error ? 'border-destructive focus-within:ring-destructive/20' : 'border-gray-200 focus-within:ring-primary/20 focus-within:border-primary'}`}>
+    <div className={`w-full border rounded-xl overflow-hidden focus-within:ring-2 transition-all ${error ? 'border-destructive focus-within:ring-destructive/20' : 'border-gray-200 focus-within:ring-primary/20 focus-within:border-primary'}`}>
       {/* Toolbar */}
       <div className="flex items-center gap-0.5 px-3 py-2 border-b border-gray-100 bg-gray-50/50">
         <ToolbarButton
