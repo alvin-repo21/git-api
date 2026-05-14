@@ -53,7 +53,7 @@ export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
     right_to_work: candidate.rightToWork ?? null,
     gdpr_consent_at: candidate.gdprConsentAt ?? null,
     linkedin_url: candidate.linkedInUrl ?? null,
-    updated_at: candidate.updatedAt,
+    updated_at: candidate.updatedAt ?? null,
     applied_at: application.appliedAt ?? null,
   };
 

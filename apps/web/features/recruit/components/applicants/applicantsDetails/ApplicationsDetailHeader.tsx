@@ -15,6 +15,7 @@ import DisqualifyModal from './DisqualifyModal';
 import RestoreModal from './RestoreModal';
 import { useMoveStage } from '../../../hooks/useMoveStage';
 import { useDisqualify } from '../../../hooks/useDisqualify';
+import type { CandidateTag } from '../../../api/applicants';
 
 interface Props {
   candidateId: string;
@@ -50,6 +51,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   const [restoreOpen, setRestoreOpen] = useState(false);
 
   const { data, isLoading, isError } = useApplicantDetail(candidateId);
+  const [localTags, setLocalTags] = useState<CandidateTag[] | null>(null);
 
   const applicant = data
     ? {
@@ -77,7 +79,8 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
       }
     : null;
 
-  const tags = data?.candidate.tags?.map((t: { name: string }) => t.name) ?? [];
+  const fetchedTags: CandidateTag[] = data?.candidate.tags ?? [];
+  const tags = localTags ?? fetchedTags;
 
   const backButton = (
     <div className="max-w-360 mb-2 -mt-2">
@@ -161,7 +164,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
               applicant={applicant}
               job={job}
               tags={tags}
-              onTagsChange={() => {}}
+              onTagsChange={setLocalTags}
               isDisqualified={applicant.is_disqualified}
             />
           </div>

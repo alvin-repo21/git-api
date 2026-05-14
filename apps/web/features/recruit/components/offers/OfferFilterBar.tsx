@@ -25,14 +25,27 @@ const DATE_OPTIONS = [
 const TRIGGER_CLASS =
   'h-[38px] rounded-[10px]! border-[1.5px] border-[#E5E7EB] bg-white text-[13px] font-semibold text-[#374151] min-w-[140px]';
 
-interface Filters { search: string; status: string; job: string; date: string; }
-export default function OfferFilterBar({ filters = { search: '', status: '', job: '', date: '' }, onChange, jobs = [] }: { filters?: Filters; onChange: (f: Filters) => void; jobs?: { id: string; title: string }[] }) {
+interface Filters {
+  search: string;
+  status: string;
+  job: string;
+  date: string;
+}
+export default function OfferFilterBar({
+  filters = { search: '', status: '', job: '', date: '' },
+  onChange,
+  jobs = [],
+}: {
+  filters?: Filters;
+  onChange: (f: Filters) => void;
+  jobs?: { id: string; title: string }[];
+}) {
   function update(key: string, val: string) {
     onChange({ ...filters, [key]: val === '__all__' ? '' : val });
   }
 
   return (
-    <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex items-center gap-2 flex-wrap px-6 py-4 border-b border-gray-50">
       <div className="relative flex-1 min-w-50">
         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
         <Input
@@ -69,7 +82,7 @@ export default function OfferFilterBar({ filters = { search: '', status: '', job
         <SelectContent>
           <SelectItem value="__all__">All Jobs</SelectItem>
           {jobs.map((j) => (
-            <SelectItem key={j.id} value={j.title}>
+            <SelectItem key={j.id} value={j.id}>
               {j.title}
             </SelectItem>
           ))}

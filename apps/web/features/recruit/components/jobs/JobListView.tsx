@@ -2,15 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Eye,
-  MoreHorizontal,
-  Users,
-  FileEdit,
-  Layers,
-  Archive,
-  PauseCircle,
-} from 'lucide-react';
+import { Eye, MoreHorizontal, Users, FileEdit, Layers, Archive, PauseCircle } from 'lucide-react';
 import type { JobPosting } from '../../types';
 import { deptGradient, getInitials } from '../../lib/format';
 
@@ -167,9 +159,10 @@ function JobTableRow({
   const expLabel = formatExperience(job.experienceLevel);
   const typeLabel = formatType(job.type);
   const datePrefix = job.status === 'DRAFT' ? 'Created' : 'Posted';
-  const dateStr = job.publishedAt && job.status !== 'DRAFT'
-    ? relativeTime(job.publishedAt, datePrefix)
-    : relativeTime(job.createdAt, datePrefix);
+  const dateStr =
+    job.publishedAt && job.status !== 'DRAFT'
+      ? relativeTime(job.publishedAt, datePrefix)
+      : relativeTime(job.createdAt, datePrefix);
   const href = `/recruit/jobs/${job.id}`;
 
   return (
@@ -209,11 +202,10 @@ function JobTableRow({
                 <span className="text-[12px] text-gray-400 whitespace-nowrap">{job.location}</span>
               )}
             </div>
-            <div className="text-[12px] text-gray-400 font-medium mt-0.5">
-              {job.department}
-            </div>
+            <div className="text-[12px] text-gray-400 font-medium mt-0.5">{job.department}</div>
             <div className="text-[11px] text-gray-400 mt-0.5">
-              {typeLabel}{expLabel ? ` · ${expLabel}` : ''}
+              {typeLabel}
+              {expLabel ? ` · ${expLabel}` : ''}
             </div>
           </div>
         </div>

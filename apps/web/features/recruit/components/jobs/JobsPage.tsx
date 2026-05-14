@@ -8,7 +8,7 @@ import JobStatsCards from './JobStatsCards';
 import JobFilterBar from './JobFilterBar';
 import JobListView, { type JobAction } from './JobListView';
 import JobCardView from './JobCardView';
-import Pagination from './Pagination';
+import PaginatedFooter from '../shared/PaginatedFooter';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useRecruitUIStore } from '../../stores/recruitUIStore';
 import { useJobs } from '../../hooks/useJobs';
@@ -17,7 +17,7 @@ import { useJobActions } from '../../hooks/useJobActions';
 import { useDepartments, useLocations } from '../../hooks/useRefData';
 import type { JobPosting } from '../../types';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -52,7 +52,6 @@ export default function JobsPage() {
   const jobs = data?.data ?? [];
   const totalPages = data?.totalPages ?? 1;
   const total = data?.total ?? 0;
-
   function handleAction(action: JobAction, job: JobPosting) {
     switch (action) {
       case 'edit':
@@ -138,9 +137,16 @@ export default function JobsPage() {
           <JobListView jobs={jobs} onAction={handleAction} />
         )}
 
-        {/* Pagination */}
-        {!isLoading && !isError && totalPages > 1 && (
-          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+        {!isLoading && !isError && (
+          <PaginatedFooter
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            itemLabel="jobs"
+            style={{ borderTop: '1px solid #F3F4F6' }}
+          />
         )}
       </div>
     </>

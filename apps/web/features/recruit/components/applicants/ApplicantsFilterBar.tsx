@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Search, Star, SlidersHorizontal, X, Check } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
+import { Search, Star, X, Check } from 'lucide-react';
+import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
 
 import type { TagResponse } from '../../api/applicants';
 
@@ -36,10 +36,20 @@ const SOURCE_OPTIONS = [
 
 // ── Props ───────────────────────────────────────────────────────────────────
 
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest First' },
+  { value: 'oldest', label: 'Oldest First' },
+  { value: 'name_asc', label: 'A-Z' },
+  { value: 'name_desc', label: 'Z-A' },
+];
+
 interface ApplicantsFilterBarProps {
+  total: number;
+  sort: string;
+  onSortChange: (value: string) => void;
+
   search: string;
   onSearchChange: (value: string) => void;
-  onSearchSubmit: () => void;
 
   stage: string;
   onStageChange: (value: string) => void;
@@ -70,9 +80,11 @@ interface ApplicantsFilterBarProps {
 // ── Component ───────────────────────────────────────────────────────────────
 
 export default function ApplicantsFilterBar({
+  total,
+  sort,
+  onSortChange,
   search,
   onSearchChange,
-  onSearchSubmit,
   stage,
   onStageChange,
   departmentId,
@@ -92,36 +104,28 @@ export default function ApplicantsFilterBar({
   onClearAll,
 }: ApplicantsFilterBarProps) {
   return (
-    <div className="space-y-3">
-      {/* Search bar */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1">
-          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
+    <div className="flex flex-wrap px-5 py-3 border-b border-gray-100 items-center justify-between gap-3">
+      <div className="flex items-center gap-2">
+        {/* Checkbox + count */}
+        <span className="text-[13px] font-semibold text-gray-500 tracking-wide uppercase whitespace-nowrap">
+          {total} {total === 1 ? 'Applicant' : 'Applicants'}
+        </span>
+      </div>
+      {/* Filter dropdowns */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {/* Search */}
+        <div className="relative w-52 shrink-0">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Input
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') onSearchSubmit();
-            }}
-            placeholder="Search all applicants using keywords — name, title, email, location, tags..."
-            className="w-full h-11 pl-11 pr-4 text-[14px] rounded-xl border border-gray-200 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            placeholder="Search (min. 2 chars)"
+            className="w-full pl-8 pr-3 text-[13px] rounded-xl border border-gray-200 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-9"
           />
         </div>
-        <button
-          onClick={onSearchSubmit}
-          className="h-11 px-6 text-[14px] font-semibold text-white rounded-xl transition-colors"
-          style={{ background: '#6366F1' }}
-        >
-          Search
-        </button>
-      </div>
-
-      {/* Filter dropdowns row */}
-      <div className="flex items-center gap-2 flex-wrap">
-        {/* Department */}
         <Select value={departmentId} onValueChange={onDepartmentChange}>
-          <SelectTrigger className="h-9 min-w-[150px] text-[13px] rounded-lg border-gray-200">
+          <SelectTrigger className="h-9 min-w-37.5 text-[13px] rounded-lg border-gray-200">
             <SelectValue placeholder="All Departments" />
           </SelectTrigger>
           <SelectContent>
@@ -134,9 +138,8 @@ export default function ApplicantsFilterBar({
           </SelectContent>
         </Select>
 
-        {/* Job */}
         <Select value={jobPostingId} onValueChange={onJobChange}>
-          <SelectTrigger className="h-9 min-w-[120px] text-[13px] rounded-lg border-gray-200">
+          <SelectTrigger className="h-9 min-w-30 text-[13px] rounded-lg border-gray-200">
             <SelectValue placeholder="All Jobs" />
           </SelectTrigger>
           <SelectContent>
@@ -149,9 +152,8 @@ export default function ApplicantsFilterBar({
           </SelectContent>
         </Select>
 
-        {/* Stage */}
         <Select value={stage} onValueChange={onStageChange}>
-          <SelectTrigger className="h-9 min-w-[130px] text-[13px] rounded-lg border-gray-200">
+          <SelectTrigger className="h-9 min-w-32.5 text-[13px] rounded-lg border-gray-200">
             <SelectValue placeholder="All Stages" />
           </SelectTrigger>
           <SelectContent>
@@ -164,12 +166,10 @@ export default function ApplicantsFilterBar({
           </SelectContent>
         </Select>
 
-        {/* Tags multi-select */}
         <TagsDropdown tags={tags} selectedIds={selectedTagIds} onToggle={onTagToggle} />
 
-        {/* Source */}
         <Select value={sourceId} onValueChange={onSourceChange}>
-          <SelectTrigger className="h-9 min-w-[120px] text-[13px] rounded-lg border-gray-200">
+          <SelectTrigger className="h-9 min-w-30 text-[13px] rounded-lg border-gray-200">
             <SelectValue placeholder="All Sources" />
           </SelectTrigger>
           <SelectContent>
@@ -182,10 +182,9 @@ export default function ApplicantsFilterBar({
           </SelectContent>
         </Select>
 
-        {/* Starred toggle */}
         <button
           onClick={onStarredToggle}
-          className="h-9 px-3 flex items-center gap-1.5 text-[13px] rounded-lg border transition-colors"
+          className="h-9 px-3 flex items-center gap-1.5 text-[13px] rounded-lg border transition-colors shrink-0"
           style={{
             borderColor: starred ? '#6366F1' : '#E5E7EB',
             background: starred ? '#EEF2FF' : 'white',
@@ -195,18 +194,23 @@ export default function ApplicantsFilterBar({
           <Star size={14} fill={starred ? '#6366F1' : 'none'} />
           Starred
         </button>
-
-        {/* More Filters */}
-        <button className="h-9 px-3 flex items-center gap-1.5 text-[13px] font-medium text-primary rounded-lg border border-primary/30 bg-white hover:bg-primary/5 transition-colors">
-          <SlidersHorizontal size={14} />
-          More Filters
-        </button>
-
-        {/* Clear all */}
+        {/* Sort */}
+        <Select value={sort} onValueChange={onSortChange}>
+          <SelectTrigger className="h-9 text-[13px] rounded-lg border-gray-200 shrink-0 min-w-32">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {SORT_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {activeFilterCount > 0 && (
           <button
             onClick={onClearAll}
-            className="text-[13px] text-gray-400 hover:text-gray-600 transition-colors ml-1"
+            className="text-[13px] text-gray-400 hover:text-gray-600 transition-colors shrink-0"
           >
             Clear all
           </button>
@@ -305,11 +309,13 @@ interface FilterChipProps {
 
 export function FilterChip({ label, onRemove }: FilterChipProps) {
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-primary bg-primary/10 rounded-md">
-      {label}
-      <button onClick={onRemove} className="hover:text-primary/70 transition-colors">
-        <X size={12} />
-      </button>
-    </span>
+    <div className="p-3">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-primary bg-primary/10 rounded-md">
+        {label}
+        <button onClick={onRemove} className="hover:text-primary/70 transition-colors">
+          <X size={12} />
+        </button>
+      </span>
+    </div>
   );
 }
