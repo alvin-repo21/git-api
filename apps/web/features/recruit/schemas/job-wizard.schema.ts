@@ -11,7 +11,7 @@ import {
 // ── Step 1: Job Details ──────────────────────────────────────────────────
 
 export const jobDetailsSchema = z.object({
-  title: z.string().trim().min(3, 'Minimum 3 characters').max(120, 'Maximum 120 characters').regex(/[a-zA-Z0-9]/, 'Must contain at least one letter or number'),
+  title: z.string({ required_error: 'Job Title is required' }).trim().min(1, 'Job Title is required').min(3, 'Minimum 3 characters').max(120, 'Maximum 120 characters').regex(/[a-zA-Z0-9]/, 'Must contain at least one letter or number'),
   departmentId: z.string().optional(),
   employmentType: z.string({ required_error: 'Please select an employment type' }).pipe(JobTypeSchema),
   workModel: WorkModelSchema,
@@ -35,10 +35,24 @@ export const jobDetailsSchema = z.object({
 // ── Step 2: Description ──────────────────────────────────────────────────
 
 export const descriptionSchema = z.object({
-  description: z.string().min(100, 'Minimum 100 characters').max(10000, 'Maximum 10,000 characters').refine(
-    (val) => /[a-zA-Z0-9]/.test(val.replace(/<[^>]*>/g, '')),
-    { message: 'Must contain at least one letter or number' },
-  ),
+  description: z.string({ required_error: 'Job description is required' }).superRefine((val, ctx) => {
+    const text = val.replace(/<[^>]*>/g, '').trim();
+    if (text.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Job description is required' });
+      return;
+    }
+    if (text.length < 100) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Minimum 100 characters' });
+      return;
+    }
+    if (text.length > 10000) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Maximum 10,000 characters' });
+      return;
+    }
+    if (!/[a-zA-Z0-9]/.test(text)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Must contain at least one letter or number' });
+    }
+  }),
   requirements: z.string().optional(),
   benefits: z.string().optional(),
 });

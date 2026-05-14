@@ -16,7 +16,9 @@ import {
 interface RichTextEditorProps {
   value: string;
   onChange: (html: string) => void;
+  onBlur?: () => void;
   placeholder?: string;
+  error?: boolean;
 }
 
 function ToolbarButton({
@@ -41,7 +43,7 @@ function ToolbarButton({
   );
 }
 
-export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, onBlur, placeholder, error }: RichTextEditorProps) {
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -60,12 +62,13 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
     onUpdate: ({ editor: e }: { editor: { getHTML: () => string } }) => {
       onChange(e.getHTML());
     },
+    onBlur: () => onBlur?.(),
   });
 
   if (!editor) return null;
 
   return (
-    <div className="border border-gray-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all">
+    <div className={`border rounded-xl overflow-hidden focus-within:ring-2 transition-all ${error ? 'border-destructive focus-within:ring-destructive/20' : 'border-gray-200 focus-within:ring-primary/20 focus-within:border-primary'}`}>
       {/* Toolbar */}
       <div className="flex items-center gap-0.5 px-3 py-2 border-b border-gray-100 bg-gray-50/50">
         <ToolbarButton

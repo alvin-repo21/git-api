@@ -6,6 +6,7 @@ import { Sparkles } from 'lucide-react';
 import { Button } from '@payezy/ui';
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
 import { RichTextEditor } from '../RichTextEditor';
+import { FieldError } from '../FieldError';
 
 interface Props {
   form: UseFormReturn<JobWizardFormData>;
@@ -14,6 +15,7 @@ interface Props {
 export function DescriptionStep({ form }: Props) {
   const {
     control,
+    trigger,
     formState: { errors },
   } = form;
 
@@ -39,17 +41,20 @@ export function DescriptionStep({ form }: Props) {
         <Controller
           control={control}
           name="description"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <RichTextEditor
               value={field.value}
-              onChange={field.onChange}
+              onChange={(html) => {
+                field.onChange(html);
+                if (fieldState.isTouched || fieldState.invalid) void trigger('description');
+              }}
+              onBlur={() => { field.onBlur(); void trigger('description'); }}
               placeholder="Describe the role, responsibilities, and what success looks like..."
+              error={!!errors.description}
             />
           )}
         />
-        {errors.description && (
-          <p className="text-xs text-red-500 font-medium">{errors.description.message}</p>
-        )}
+        <FieldError error={errors.description} />
       </div>
 
       {/* Requirements */}

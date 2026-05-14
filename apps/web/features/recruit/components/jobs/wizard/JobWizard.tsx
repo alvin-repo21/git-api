@@ -179,6 +179,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
   const form = useForm<JobWizardFormData>({
     resolver: zodResolver(jobWizardSchema),
     mode: 'onTouched',
+    reValidateMode: 'onChange',
     defaultValues: {
       title: initialData?.title ?? '',
       description: initialData?.description ?? '',
@@ -199,6 +200,20 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     },
   });
 
+  /**
+   * Explicitly enforce cross-field rules that zodResolver's superRefine may not surface
+   * when other fields carry type-level failures. Call after every form.trigger().
+   */
+  const enforceCrossFieldErrors = useCallback(() => {
+    const vals = form.getValues();
+    if ((vals.workModel === 'ON_SITE' || vals.workModel === 'HYBRID') && !vals.officeLocation) {
+      form.setError('officeLocation', {
+        type: 'manual',
+        message: 'Office location is required for on-site and hybrid roles',
+      });
+    }
+  }, [form]);
+
   const handleNext = useCallback(async () => {
     const step = WIZARD_STEPS[activeStep];
     if (!step) return;
@@ -211,33 +226,33 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     // because the error lives on the child path, not on the parent.
     await form.trigger();
 
-    // Check the current step's fields — for array fields, inspect nested item errors.
-    const errors = form.formState.errors;
-    const stepHasError = step.fields.some((f) => {
-      const fieldError = errors[f as keyof typeof errors];
-      if (!fieldError) return false;
-      if (Array.isArray(fieldError)) {
-        // Array field: errors[f] is an array of per-item error objects
-        return (fieldError as Record<string, unknown>[]).some(
-          (item) => item && Object.keys(item).length > 0,
-        );
-      }
-      return true;
-    });
+    // Always clear future-step errors immediately after trigger() — trigger() (no-args)
+    // validates the full schema, polluting steps the user hasn't reached yet. We never
+    // want a step-N error to show the moment the user arrives there.
+    const futureStepFields = WIZARD_STEPS
+      .filter((_, i) => i > activeStep)
+      .flatMap((s) => s.fields) as (keyof JobWizardFormData)[];
+    if (futureStepFields.length > 0) form.clearErrors(futureStepFields);
 
-    if (!stepHasError) {
-      if (activeStep < WIZARD_STEPS.length - 1) setActiveStep((s) => s + 1);
-    } else {
-      const firstErrorField = step.fields.find(
-        (f) => form.getFieldState(f as keyof JobWizardFormData).invalid,
-      );
-      if (firstErrorField) {
-        document
-          .getElementById(firstErrorField)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+    // Explicitly enforce cross-field rules that zodResolver's superRefine may not surface
+    // when other fields carry type-level failures. Step-gated so we only inject errors
+    // relevant to the step the user is currently on.
+    if (activeStep === 0) enforceCrossFieldErrors();
+
+    // getFieldState() reads the internal RHF store directly — always current after trigger().
+    // For array fields (e.g. screeningQuestions) it returns invalid:true when any nested
+    // item has an error. Using find() short-circuits after the first hit, giving us both
+    // the "has error" check and the field name to scroll to in one pass.
+    const firstErrorField = step.fields.find(
+      (f) => form.getFieldState(f as keyof JobWizardFormData).invalid,
+    );
+
+    if (firstErrorField) {
+      document.getElementById(firstErrorField)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (activeStep < WIZARD_STEPS.length - 1) {
+      setActiveStep((s) => s + 1);
     }
-  }, [activeStep, form]);
+  }, [activeStep, form, enforceCrossFieldErrors]);
 
   const handlePrevious = useCallback(() => {
     if (activeStep > 0) setActiveStep((s) => s - 1);
@@ -285,6 +300,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
 
     // Full form validation — runs all Zod rules including superRefine cross-field checks
     const valid = await form.trigger();
+    enforceCrossFieldErrors();
     if (!valid) {
       // form.formState.errors is a proxy that may be stale in callbacks.
       // form.getFieldState() reads the internal store directly and is always current.
@@ -325,25 +341,14 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
       console.error('Failed to publish:', error);
       const { message, stepIndex } = extractPublishError(error);
       setPublishError(message);
-      if (stepIndex !== undefined) {
-        // Navigate to the step that caused the API error, then scroll the banner
-        setActiveStep(stepIndex);
-        setTimeout(() => {
-          document
-            .getElementById('publish-error-banner')
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 50);
-      } else {
-        setTimeout(() => {
-          document
-            .getElementById('publish-error-banner')
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 50);
-      }
+      if (stepIndex !== undefined) setActiveStep(stepIndex);
+      setTimeout(() => {
+        document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
     } finally {
       setIsSaving(false);
     }
-  }, [form, savedJobId, createJob, updateJob, publishJob, router]);
+  }, [form, savedJobId, createJob, updateJob, publishJob, router, enforceCrossFieldErrors]);
 
   const StepComponent = STEP_COMPONENTS[activeStep];
 

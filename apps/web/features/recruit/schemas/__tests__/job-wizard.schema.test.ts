@@ -79,6 +79,28 @@ describe('Job Description', () => {
     const errors = fieldErrors({ ...VALID, description: 'x'.repeat(10001) });
     expect(errors.description).toContain('Maximum 10,000 characters');
   });
+
+  it('fails with "Job description is required" when description is an empty string', () => {
+    const errors = fieldErrors({ ...VALID, description: '' });
+    expect(errors.description).toContain('Job description is required');
+  });
+
+  it('fails with "Job description is required" when description is empty Tiptap HTML', () => {
+    const errors = fieldErrors({ ...VALID, description: '<p></p>' });
+    expect(errors.description).toContain('Job description is required');
+  });
+
+  it('passes when description is valid HTML containing 100+ visible characters', () => {
+    expect(
+      jobWizardSchema.safeParse({ ...VALID, description: `<p>${'x'.repeat(100)}</p>` }).success,
+    ).toBe(true);
+  });
+
+  it('shows "Minimum 100 characters" (not "required") when HTML strips to below 100 visible chars', () => {
+    const errors = fieldErrors({ ...VALID, description: '<p>Short text</p>' });
+    expect(errors.description).toContain('Minimum 100 characters');
+    expect(errors.description).not.toContain('Job description is required');
+  });
 });
 
 // ── Employment Type ───────────────────────────────────────────────────────
@@ -135,13 +157,13 @@ describe('Work Model & Office Location', () => {
 describe('Salary Min / Max', () => {
   it('passes when salaryMin < salaryMax', () => {
     expect(
-      jobWizardSchema.safeParse({ ...VALID, salaryMin: 30000, salaryMax: 50000 }).success,
+      jobWizardSchema.safeParse({ ...VALID, salaryMin: 30000, salaryMax: 50000, salaryPeriod: 'ANNUAL' }).success,
     ).toBe(true);
   });
 
   it('passes when salaryMin equals salaryMax', () => {
     expect(
-      jobWizardSchema.safeParse({ ...VALID, salaryMin: 45000, salaryMax: 45000 }).success,
+      jobWizardSchema.safeParse({ ...VALID, salaryMin: 45000, salaryMax: 45000, salaryPeriod: 'ANNUAL' }).success,
     ).toBe(true);
   });
 
@@ -151,11 +173,11 @@ describe('Salary Min / Max', () => {
   });
 
   it('passes when only salaryMin is provided (no salaryMax)', () => {
-    expect(jobWizardSchema.safeParse({ ...VALID, salaryMin: 50000 }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, salaryMin: 50000, salaryPeriod: 'ANNUAL' }).success).toBe(true);
   });
 
   it('passes when only salaryMax is provided (no salaryMin)', () => {
-    expect(jobWizardSchema.safeParse({ ...VALID, salaryMax: 80000 }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, salaryMax: 80000, salaryPeriod: 'ANNUAL' }).success).toBe(true);
   });
 
   it('passes when neither salary field is provided', () => {
@@ -187,6 +209,40 @@ describe('Salary Type', () => {
 
   it('rejects an unknown salary period', () => {
     expect(jobWizardSchema.safeParse({ ...VALID, salaryPeriod: 'WEEKLY' }).success).toBe(false);
+  });
+});
+
+// ── PE-271: Salary Type required when salary is provided ──────────────────
+describe('PE-271: Salary Type required when salary is provided', () => {
+  it('fails when salaryMin is set but salaryPeriod is absent', () => {
+    const errors = fieldErrors({ ...VALID, salaryMin: 50000 });
+    expect(errors.salaryPeriod).toContain('Salary Type is required when a salary value is entered');
+  });
+
+  it('fails when salaryMax is set but salaryPeriod is absent', () => {
+    const errors = fieldErrors({ ...VALID, salaryMax: 80000 });
+    expect(errors.salaryPeriod).toContain('Salary Type is required when a salary value is entered');
+  });
+
+  it('fails when both salary values are set but salaryPeriod is absent', () => {
+    const errors = fieldErrors({ ...VALID, salaryMin: 30000, salaryMax: 60000 });
+    expect(errors.salaryPeriod).toContain('Salary Type is required when a salary value is entered');
+  });
+
+  it('passes when salaryMin is set and salaryPeriod is provided', () => {
+    expect(
+      jobWizardSchema.safeParse({ ...VALID, salaryMin: 50000, salaryPeriod: 'ANNUAL' }).success,
+    ).toBe(true);
+  });
+
+  it('passes when salaryMax is set and salaryPeriod is provided', () => {
+    expect(
+      jobWizardSchema.safeParse({ ...VALID, salaryMax: 80000, salaryPeriod: 'MONTHLY' }).success,
+    ).toBe(true);
+  });
+
+  it('passes when no salary values are set (salaryPeriod not required)', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID }).success).toBe(true);
   });
 });
 

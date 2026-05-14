@@ -15,6 +15,7 @@ import {
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
 import { useRefTeamMembers } from '../../../../hooks/useRefData';
 import { HiringTeamRoleSchema } from '@payezy/contracts';
+import { FieldError } from '../FieldError';
 
 interface Props {
   form: UseFormReturn<JobWizardFormData>;
@@ -50,7 +51,7 @@ function RoleBadge({ role }: { role: string }) {
 }
 
 export function HiringTeamStep({ form }: Props) {
-  const { control, formState: { errors } } = form;
+  const { control, trigger, formState: { errors } } = form;
 
   const { fields, append, remove } = useFieldArray({ control, name: 'hiringTeam' });
   const members = useWatch({ control, name: 'hiringTeam' }) ?? [];
@@ -95,8 +96,8 @@ export function HiringTeamStep({ form }: Props) {
                   control={control}
                   name={`hiringTeam.${idx}.userId`}
                   render={({ field: f }) => (
-                    <Select value={f.value} onValueChange={f.onChange} disabled={loadingMembers}>
-                      <SelectTrigger className="h-10 rounded-lg text-sm">
+                    <Select value={f.value} onValueChange={(v) => { f.onChange(v); void trigger(`hiringTeam.${idx}.userId` as const); }} disabled={loadingMembers}>
+                      <SelectTrigger className="h-10 rounded-lg text-sm" aria-invalid={!!errors.hiringTeam?.[idx]?.userId}>
                         <SelectValue placeholder={loadingMembers ? 'Loading…' : 'Select team member'} />
                       </SelectTrigger>
                       <SelectContent>
@@ -109,11 +110,7 @@ export function HiringTeamStep({ form }: Props) {
                     </Select>
                   )}
                 />
-                {errors.hiringTeam?.[idx]?.userId && (
-                  <p className="text-xs text-red-500">
-                    {errors.hiringTeam[idx]?.userId?.message}
-                  </p>
-                )}
+                <FieldError error={errors.hiringTeam?.[idx]?.userId} />
               </div>
 
               {/* Role */}

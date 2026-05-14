@@ -5,6 +5,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Input, Label, Switch, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
+import { FieldError } from '../FieldError';
 
 interface Props {
   form: UseFormReturn<JobWizardFormData>;
@@ -83,12 +84,9 @@ export function ScreeningQuestionsStep({ form }: Props) {
                         {...register(`screeningQuestions.${qIdx}.question`)}
                         placeholder="Enter your question…"
                         className="h-10 rounded-lg"
+                        aria-invalid={!!errors.screeningQuestions?.[qIdx]?.question}
                       />
-                      {errors.screeningQuestions?.[qIdx]?.question && (
-                        <p className="text-xs text-red-500">
-                          {errors.screeningQuestions[qIdx]?.question?.message}
-                        </p>
-                      )}
+                      <FieldError error={errors.screeningQuestions?.[qIdx]?.question} />
                     </div>
 
                     {/* Type + Required */}
