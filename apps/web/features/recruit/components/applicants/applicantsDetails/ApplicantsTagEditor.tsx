@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { useCreateTag } from '../../../hooks/useCreateTag';
 import { useAddCandidateTag } from '../../../hooks/useAddCandidateTag';
+import { useRemoveCandidateTag } from '../../../hooks/useRemoveCandidateTag';
+import { useUiStore } from '../../../stores/uiStore';
+import type { CandidateTag } from '../../../api/applicants';
 
 interface ApplicantTagEditorProps {
   candidateId: string;
-  tags: string[];
-  onTagsChange: (tags: string[]) => void;
+  tags: CandidateTag[];
+  onTagsChange: (tags: CandidateTag[]) => void;
 }
 
 export default function ApplicantTagEditor({
@@ -16,38 +19,57 @@ export default function ApplicantTagEditor({
 }: ApplicantTagEditorProps) {
   const [adding, setAdding] = useState(false);
   const [input, setInput] = useState('');
+  const pendingNames = useRef(new Set<string>());
+
   const { mutateAsync: createTag, isPending: isCreating } = useCreateTag();
   const { mutateAsync: addToCandidate, isPending: isAdding } = useAddCandidateTag(candidateId);
+  const { mutateAsync: removeFromCandidate } = useRemoveCandidateTag(candidateId);
+  const addToast = useUiStore((s) => s.addToast);
   const isPending = isCreating || isAdding;
 
   async function addTag() {
-    const tag = input.trim().toLowerCase().replace(/\s+/g, '-');
+    const name = input.trim().toLowerCase().replace(/\s+/g, '-');
     setAdding(false);
     setInput('');
-    if (!tag || tags.includes(tag)) return;
+    if (!name || tags.some((t) => t.name === name) || pendingNames.current.has(name)) return;
+
+    pendingNames.current.add(name);
     try {
-      const { id: tagId } = await createTag({ name: tag });
-      await addToCandidate({ tagIds: [tagId] });
+      const { id } = await createTag({ name });
+      await addToCandidate({ tagIds: [id] });
+      onTagsChange([...tags, { id, name }]);
     } catch {
-      // API errors don't block local state update
+      addToast({ type: 'error', title: 'Failed to add tag' });
+    } finally {
+      pendingNames.current.delete(name);
     }
-    onTagsChange([...tags, tag]);
   }
 
-  function removeTag(tag: string) {
-    onTagsChange(tags.filter((t) => t !== tag));
+  async function removeTag(tag: CandidateTag) {
+    try {
+      await removeFromCandidate(tag.id);
+      onTagsChange(tags.filter((t) => t.id !== tag.id));
+    } catch {
+      // toast already shown by useRemoveCandidateTag onError
+    }
   }
 
   return (
     <div className="flex items-center gap-1.5 flex-wrap">
       {tags.map((t) => (
         <span
-          key={t}
+          key={t.id}
           className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
-          style={{ background: '#EEF2FF', color: '#3730A3' }}
+          style={{
+            background: t.color ? `${t.color}18` : '#EEF2FF',
+            color: t.color ?? '#3730A3',
+          }}
         >
-          #{t}
-          <button onClick={() => removeTag(t)} className="hover:opacity-60 transition-opacity">
+          #{t.name}
+          <button
+            onClick={() => void removeTag(t)}
+            className="hover:opacity-60 transition-opacity"
+          >
             <X size={9} />
           </button>
         </span>
@@ -65,7 +87,7 @@ export default function ApplicantTagEditor({
               setInput('');
             }
           }}
-          onBlur={() => void addTag()}
+          onBlur={() => { if (input.trim()) void addTag(); else { setAdding(false); setInput(''); } }}
           placeholder="tag-name"
           className="text-[11px] font-semibold px-2 py-0.5 rounded-full outline-none w-24 disabled:opacity-50"
           style={{

@@ -52,6 +52,14 @@ export async function fetchApplicants(
   return apiClient<ApplicantListResponse>(`/recruit/applicants?${qp.toString()}`, { tenantId });
 }
 
+// ── Candidate tag shape returned by the detail endpoint ────────────────────
+
+export interface CandidateTag {
+  id: string;
+  name: string;
+  color?: string | null;
+}
+
 // ── Applicant detail (aggregated — not yet in contracts) ───────────────────
 
 export interface ApplicantDetailResponse {
@@ -77,7 +85,7 @@ export interface ApplicantDetailResponse {
     /** Reserved for the future file-based cover letter variant. */
     coverLetterKey?: string | null;
     updatedAt?: string;
-    tags?: { name: string }[];
+    tags?: CandidateTag[];
   };
   application: {
     id: string;
@@ -143,6 +151,17 @@ export async function createTag(tenantId: string, payload: CreateTagPayload): Pr
 }
 
 // ── Add Tag to Candidate ────────────────────────────────────────────────────
+
+export async function removeCandidateTag(
+  tenantId: string,
+  candidateId: string,
+  tagId: string,
+): Promise<void> {
+  return apiClient<void>(`/recruit/candidates/${candidateId}/tags/${tagId}`, {
+    method: 'DELETE',
+    tenantId,
+  });
+}
 
 export async function addCandidateTag(
   tenantId: string,

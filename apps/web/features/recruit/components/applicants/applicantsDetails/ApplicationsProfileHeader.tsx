@@ -3,6 +3,7 @@ import { MapPin, Phone, Mail } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { nameToColor, initials, SOURCE_LABELS, STAGE_COLORS } from './applicantUtils';
 import ApplicantTagEditor from './ApplicantsTagEditor';
+import type { CandidateTag } from '../../../api/applicants';
 
 interface Applicant {
   id: string;
@@ -27,8 +28,8 @@ interface Job {
 interface Props {
   applicant: Applicant;
   job?: Job | null;
-  tags: string[];
-  onTagsChange: (tags: string[]) => void;
+  tags: CandidateTag[];
+  onTagsChange: (tags: CandidateTag[]) => void;
   isDisqualified?: boolean;
 }
 

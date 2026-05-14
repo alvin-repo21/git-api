@@ -44,14 +44,13 @@ const STAGE_STYLE: Record<string, { color: string; label: string }> = {
   REJECTED: { color: '#EF4444', label: 'Rejected' },
 };
 
-const PAGE_SIZE = 10;
-
 // ── Props ───────────────────────────────────────────────────────────────────
 
 interface ApplicantsListViewProps {
   applicants: ApplicantListItem[];
   total: number;
   page: number;
+  pageSize: number;
   totalPages: number;
   onPageChange: (page: number) => void;
 }
@@ -62,6 +61,7 @@ export default function ApplicantsListView({
   applicants,
   total,
   page,
+  pageSize,
   totalPages,
   onPageChange,
 }: ApplicantsListViewProps) {
@@ -76,9 +76,9 @@ export default function ApplicantsListView({
           <table className="w-full table-fixed">
             <colgroup>
               <col style={{ width: '28%' }} />
-              <col style={{ width: '18%' }} />
+              <col style={{ width: '28%' }} />
               <col style={{ width: '24%' }} />
-              <col style={{ width: '30%' }} />
+              <col style={{ width: '20%' }} />
             </colgroup>
             <tbody>
               {applicants.map((a) => (
@@ -91,7 +91,7 @@ export default function ApplicantsListView({
 
       <PaginatedFooter
         page={page}
-        pageSize={PAGE_SIZE}
+        pageSize={pageSize}
         total={total}
         totalPages={totalPages}
         onPageChange={onPageChange}

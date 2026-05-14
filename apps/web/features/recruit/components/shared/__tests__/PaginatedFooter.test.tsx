@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import PaginatedFooter from '../../../../shared/PaginatedFooter';
+import PaginatedFooter from '../PaginatedFooter';
 
 const defaultProps = {
   page: 1,
@@ -10,7 +10,7 @@ const defaultProps = {
   total: 25,
   totalPages: 3,
   onPageChange: vi.fn(),
-  itemLabel: 'departments',
+  itemLabel: 'items',
 };
 
 describe('PaginatedFooter', () => {

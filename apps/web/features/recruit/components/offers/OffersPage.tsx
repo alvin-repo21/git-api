@@ -12,7 +12,9 @@ import CreateOfferSheet from './CreateOfferSheet';
 import { useOffers } from '../../hooks/useOffers';
 import { useOfferStats } from '../../hooks/useOfferStats';
 import { useJobs } from '../../hooks/useJobs';
+import { useApproveOffer } from '../../hooks/useApproveOffer';
 import PaginatedFooter from '../shared/PaginatedFooter';
+import type { OfferSummaryResponse } from '../../api/offers';
 
 const PAGE_SIZE = 10;
 
@@ -46,7 +48,7 @@ export function OffersPage() {
   const jobOptions = (jobsData?.data ?? []).map((j) => ({ id: j.id, title: j.title }));
 
   const filtered = offers.filter((o) => {
-    if (job && o.jobTitle.toLowerCase() !== job.toLowerCase()) return false;
+    if (job && o.jobPostingId !== job) return false;
     if (date) {
       const created = new Date(o.createdAt).getTime();
       const now = Date.now();
@@ -70,8 +72,10 @@ export function OffersPage() {
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  function handleApprove(_offer: unknown) {
-    // TODO: wire up approve mutation
+  const { mutate: approveOffer } = useApproveOffer();
+
+  function handleApprove(offer: OfferSummaryResponse) {
+    approveOffer(offer.id);
   }
 
   return (
@@ -99,6 +103,11 @@ export function OffersPage() {
       <div className="rounded-modal overflow-hidden bg-white border border-slate-100 animate-pipelineFadeUp">
         <OfferFilterBar filters={filters} onChange={setFilters} jobs={jobOptions} />
 
+        {offers.length >= 100 && (
+          <div className="mx-6 mt-4 px-4 py-2.5 rounded-lg text-[12px] text-amber-700 bg-amber-50 border border-amber-200">
+            Showing the 100 most recent offers — use search or filters to find older records.
+          </div>
+        )}
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <div

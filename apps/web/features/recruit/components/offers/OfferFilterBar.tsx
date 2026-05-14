@@ -82,7 +82,7 @@ export default function OfferFilterBar({
         <SelectContent>
           <SelectItem value="__all__">All Jobs</SelectItem>
           {jobs.map((j) => (
-            <SelectItem key={j.id} value={j.title}>
+            <SelectItem key={j.id} value={j.id}>
               {j.title}
             </SelectItem>
           ))}

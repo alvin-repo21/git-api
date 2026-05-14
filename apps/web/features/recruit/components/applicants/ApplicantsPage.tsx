@@ -241,6 +241,7 @@ export default function ApplicantsPage() {
             applicants={applicants}
             total={total}
             page={page}
+            pageSize={10}
             totalPages={totalPages}
             onPageChange={(p) => void setPage(p)}
           />
