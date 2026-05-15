@@ -156,12 +156,12 @@ export function OffersPage() {
             <div className="overflow-x-auto">
               <table className="w-full table-fixed">
                 <colgroup>
-                  <col style={{ width: '24%' }} />
-                  <col style={{ width: '17%' }} />
+                  <col style={{ width: '20%' }} />
+                  <col style={{ width: '16%' }} />
                   <col style={{ width: '22%' }} />
                   <col style={{ width: '12%' }} />
-                  <col style={{ width: '14%' }} />
-                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '17%' }} />
+                  <col style={{ width: '13%' }} />
                 </colgroup>
                 <tbody>
                   {paginated.map((offer, i) => (

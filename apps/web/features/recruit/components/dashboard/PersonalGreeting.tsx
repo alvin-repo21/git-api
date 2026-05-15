@@ -1,13 +1,10 @@
 'use client';
-import { Plus, UserPlus } from 'lucide-react';
-import { Button } from '@payezy/ui';
 import CompactKPIRow from './CompactKPIRow';
 import HiringPipeline from './HiringPipeline';
 import ActiveJobsTable from './ActiveJobsTable';
 import TodaySchedule from './TodaySchedule';
 import YourActions from './YourActions';
 import RecentApplicants from './RecentApplicants';
-import { useRouter } from 'next/navigation';
 import { useDashboard } from '../../hooks/useDashboard';
 
 function timeGreeting() {
@@ -16,7 +13,6 @@ function timeGreeting() {
 }
 
 export function PersonalGreeting() {
-  const router = useRouter();
   const { data, isLoading: loading, error } = useDashboard();
 
   return (
