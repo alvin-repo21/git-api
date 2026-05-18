@@ -146,6 +146,7 @@ export default function ScheduleInterviewPanel({
   const { mutateAsync, isPending, error: mutationError } = useCreateInterview();
   const { data: teamMembers = [] } = useTeamMembers();
   const { data: locations = [] } = useLocations();
+  const activeLocations = useMemo(() => locations.filter((l) => l.isActive), [locations]);
   const addToast = useUiStore((s) => s.addToast);
   const { timeFormat } = useDateTimeFormat();
 
@@ -770,12 +771,12 @@ export default function ScheduleInterviewPanel({
                       onValueChange={(v) => field.onChange(fromSelectValue(v))}
                     >
                       <SelectTrigger
-                        className={`${inputClass(!!errors.location)} h-9.5! rounded-xl w-full`}
+                        className={`${selectClass(!!errors.location)} h-9.5! rounded-xl w-full`}
                       >
                         <SelectValue placeholder="Select a location" />
                       </SelectTrigger>
                       <SelectContent>
-                        {locations.filter((l) => l.isActive).map((l) => (
+                        {activeLocations.map((l) => (
                           <SelectItem key={l.id} value={l.name}>
                             {l.name}
                           </SelectItem>

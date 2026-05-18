@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import {
@@ -21,7 +21,6 @@ import {
 import {
   Button,
   Input,
-  Card,
   Select,
   SelectTrigger,
   SelectContent,
@@ -115,6 +114,7 @@ export default function InterviewsAllInterviews() {
     null,
   );
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [jobFilter, setJobFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -123,15 +123,24 @@ export default function InterviewsAllInterviews() {
 
   const PAGE_SIZE = 10;
 
+  useEffect(() => {
+    if (search.length < 2) {
+      setDebouncedSearch('');
+      return;
+    }
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const apiParams = useMemo(
     () => ({
-      ...(search && { search }),
+      ...(debouncedSearch.length >= 2 && { search: debouncedSearch }),
       ...(jobFilter !== 'all' && { jobPostingId: jobFilter }),
       ...(statusFilter !== 'all' && { status: statusFilter }),
       ...(typeFilter !== 'all' && { interviewType: typeFilter }),
       ...dateRangeFor(dateFilter),
     }),
-    [search, jobFilter, statusFilter, typeFilter, dateFilter],
+    [debouncedSearch, jobFilter, statusFilter, typeFilter, dateFilter],
   );
 
   const { data, isLoading, isError } = useQuery({
@@ -146,6 +155,7 @@ export default function InterviewsAllInterviews() {
 
   const { data: jobsData } = useQuery({
     queryKey: ['jobs-list-filter', tenantId],
+    // TODO: switch to a searchable dropdown once a tenant may have more than 100 jobs
     queryFn: () => fetchJobs(tenantId!, { limit: 100 }),
     enabled: !!tenantId,
     staleTime: 30_000,
@@ -190,7 +200,7 @@ export default function InterviewsAllInterviews() {
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
               />
               <Input
-                placeholder="Search applicants..."
+                placeholder="Search interviews (min. 2 chars)"
                 className="pl-9 h-9 text-sm w-82 rounded-xl"
                 value={search}
                 onChange={(e) => {

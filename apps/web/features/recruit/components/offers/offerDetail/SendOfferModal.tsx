@@ -134,7 +134,7 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
             <Field label="Subject" required>
               <Input
                 type="text"
-                className={`inputClass(false) h-9.5 rounded-xl`}
+                className={`${inputClass(false)} h-9.5 rounded-xl`}
                 placeholder="Email subject..."
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
@@ -148,7 +148,7 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
                 <div className="h-8.5 bg-slate-100 rounded-[8px] animate-pulse" />
               ) : (
                 <Select value={templateId} onValueChange={setTemplateId}>
-                  <SelectTrigger className={`triggerClass(false) h-9.5 rounded-xl w-full`}>
+                  <SelectTrigger className={`${triggerClass(false)} h-9.5 rounded-xl w-full`}>
                     <SelectValue placeholder="Choose a template..." />
                   </SelectTrigger>
                   <SelectContent>
