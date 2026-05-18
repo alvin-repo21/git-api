@@ -185,9 +185,25 @@ export async function fetchTeamMembers(tenantId: string): Promise<TeamMember[]> 
   return apiClient<TeamMember[]>('/recruit/ref/team-members', { tenantId });
 }
 
-interface InterviewListPage {
+export interface InterviewListPage {
   data: InterviewScheduleResponse[];
   meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+export async function fetchInterviewsPage(
+  tenantId: string,
+  params?: InterviewListQuery,
+): Promise<InterviewListPage> {
+  const p = params as Record<string, unknown> | undefined;
+  const qp = new URLSearchParams();
+  const set = (k: string) => { if (p?.[k] != null) qp.set(k, String(p[k])); };
+  ['limit','page','search','status','interviewType','jobPostingId','scheduledFrom','scheduledTo','applicationId'].forEach(set);
+  const path = qp.toString() ? `/recruit/interviews?${qp.toString()}` : '/recruit/interviews';
+  const res = await apiClient<InterviewListPage | InterviewScheduleResponse[]>(path, { tenantId });
+  if (Array.isArray(res)) {
+    return { data: res, meta: { total: res.length, page: 1, limit: res.length, totalPages: 1 } };
+  }
+  return res;
 }
 
 export async function fetchAllInterviews(

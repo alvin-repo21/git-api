@@ -228,7 +228,7 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/20" onClick={onClose} />
+      <div className="fixed inset-0 z-40 h-full bg-black/20" onClick={onClose} />
       <div
         className="fixed right-0 top-0 bottom-0 z-50 flex flex-col shadow-2xl overflow-hidden"
         style={{
@@ -263,7 +263,10 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
               Template
             </div>
             <div className="text-[13px] font-semibold text-gray-700">
-              {(INTERVIEW_TYPE_LABELS as Record<string, string>)[interview.interview_type.toLowerCase()] ?? interview.interview_type} Interview
+              {(INTERVIEW_TYPE_LABELS as Record<string, string>)[
+                interview.interview_type.toLowerCase()
+              ] ?? interview.interview_type}{' '}
+              Interview
             </div>
           </div>
           {/* Criteria */}

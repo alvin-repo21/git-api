@@ -2,8 +2,16 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { X, Send } from 'lucide-react';
-import { addDays, format } from 'date-fns';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  DatePicker,
+  Input,
+  Button,
+} from '@payezy/ui';
 import type { OfferLetterResponse } from '@payezy/contracts';
 import type { ApplicantDetailResponse } from '../../../api/applicants';
 import type { useOfferMutations } from '../../../hooks/useOfferMutations';
@@ -67,7 +75,7 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-40"
+        className="fixed inset-0 z-40 h-full"
         style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
         onClick={onClose}
       />
@@ -97,25 +105,24 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
               Send Offer to {candidateName}
             </span>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={onClose}
-            className="flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors p-0"
             style={{ width: 28, height: 28 }}
             aria-label="Close"
           >
             <X size={15} />
-          </button>
+          </Button>
         </div>
 
         {/* Body */}
         <div className="flex flex-col flex-1 overflow-y-auto">
           <div className="flex flex-col gap-5 px-6 py-5">
-
             {/* To */}
             <Field label="To">
               <div
-                className="w-full h-8.5 flex items-center rounded-[8px] px-3 text-[13px] text-slate-500"
+                className="w-full h-9.5 flex items-center rounded-xl px-3 text-[13px] text-slate-500"
                 style={{ background: '#FAFAFA', border: '1.5px solid #E5E7EB' }}
               >
                 {candidateName}
@@ -125,9 +132,9 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
 
             {/* Subject */}
             <Field label="Subject" required>
-              <input
+              <Input
                 type="text"
-                className={inputClass(false)}
+                className={`inputClass(false) h-9.5 rounded-xl`}
                 placeholder="Email subject..."
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
@@ -141,7 +148,7 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
                 <div className="h-8.5 bg-slate-100 rounded-[8px] animate-pulse" />
               ) : (
                 <Select value={templateId} onValueChange={setTemplateId}>
-                  <SelectTrigger className={triggerClass(false)}>
+                  <SelectTrigger className={`triggerClass(false) h-9.5 rounded-xl w-full`}>
                     <SelectValue placeholder="Choose a template..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -164,7 +171,7 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
             {selectedTemplate && (
               <Field label="Preview">
                 <div
-                  className="rounded-[8px] p-3 overflow-y-auto text-[12px] text-slate-700 leading-relaxed whitespace-pre-wrap"
+                  className="rounded-xl p-3 overflow-y-auto text-[12px] text-slate-700 leading-relaxed whitespace-pre-wrap"
                   style={{ background: '#FAFAFA', border: '1.5px solid #E5E7EB', maxHeight: 260 }}
                 >
                   {previewText}
@@ -174,12 +181,12 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
 
             {/* Offer Expires On */}
             <Field label="Offer Expires On" required>
-              <input
-                type="date"
-                className={inputClass(false)}
-                min={format(addDays(new Date(), 1), 'yyyy-MM-dd')}
-                value={expiresAt}
-                onChange={(e) => setExpiresAt(e.target.value)}
+              <DatePicker
+                className="w-full h-9.5 rounded-xl"
+                value={expiresAt || undefined}
+                onChange={(v) => setExpiresAt(v ?? '')}
+                placeholder="Select expiry date"
+                disablePast
               />
             </Field>
           </div>
@@ -190,24 +197,22 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
           className="flex items-center justify-between shrink-0 px-6 py-4"
           style={{ borderTop: '1px solid #F1F5F9' }}
         >
-          <button
-            type="button"
+          <Button
+            variant="outline"
             onClick={onClose}
-            className="text-[13px] font-medium text-slate-600 hover:text-slate-800 rounded-[8px] px-4 transition-colors"
-            style={{ height: 34 }}
+            className="text-[13px] font-medium text-slate-600 hover:text-slate-800 rounded-xl px-4 transition-colors h-10"
           >
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
             onClick={handleSend}
             disabled={!canSubmit || mutations.send.isPending}
-            className="flex items-center gap-2 text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60"
-            style={{ height: 36, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
+            className="flex items-center gap-2 text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60 h-10"
           >
             <Send size={13} />
             {mutations.send.isPending ? 'Sending…' : 'Send Offer'}
-          </button>
+          </Button>
         </div>
       </div>
     </>

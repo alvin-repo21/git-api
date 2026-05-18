@@ -106,7 +106,7 @@ export function OffersPage() {
         {offerStats && <OfferCount stats={offerStats} />}
       </div>
       <div className="rounded-modal overflow-hidden bg-white border border-slate-100 animate-pipelineFadeUp">
-        <OfferFilterBar filters={filters} onChange={setFilters} jobs={jobOptions} />
+        <OfferFilterBar filters={filters} onChange={setFilters} jobs={jobOptions} total={totalFiltered} />
 
         {offers.length >= OFFERS_FETCH_LIMIT && (
           <div className="mx-6 mt-4 px-4 py-2.5 rounded-lg text-[12px] text-amber-700 bg-amber-50 border border-amber-200">
