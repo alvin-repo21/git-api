@@ -3,13 +3,11 @@
 import {
   Mail,
   CalendarPlus,
-  MessageSquare,
-  Tag,
-  ClipboardCopy,
   Ban,
 } from 'lucide-react';
 import { ApplicationStatusSchema } from '@payezy/contracts';
 
+import { useUiStore } from '../../../stores/uiStore';
 import { STAGE_COLORS } from './applicantUtils';
 import ApplicationsMoreMenu from './ApplicationsMoreMenu';
 
@@ -23,19 +21,12 @@ interface Applicant {
   is_disqualified?: boolean;
 }
 
-interface Stage {
-  id: string;
-  name?: string;
-}
-
 interface Props {
   applicant?: Applicant;
-  stages: Stage[];
   onAction?: (action: string) => void;
   onMoveStage: (stage: string) => void;
   onEmail?: () => void;
   onSchedule?: () => void;
-  onComment?: () => void;
   onDisqualify?: () => void;
   onRestore?: () => void;
   isPending?: boolean;
@@ -44,17 +35,18 @@ interface Props {
 
 export default function ApplicationsActionToolbar({
   applicant,
-  stages,
   onAction,
   onMoveStage,
   onEmail,
   onSchedule,
-  onComment,
   onDisqualify,
   onRestore,
   isPending = false,
   isStarred = false,
 }: Props) {
+  const addToast = useUiStore((state) => state.addToast);
+  const isTerminalOrFinal =
+    applicant?.pipeline_stage === 'hired' || applicant?.pipeline_stage === 'rejected';
   const currentIdx = STAGE_ORDER.indexOf(applicant?.pipeline_stage || 'applied');
   const nextStage = STAGE_ORDER[currentIdx + 1];
   const nextStageLabel = nextStage
@@ -69,7 +61,6 @@ export default function ApplicationsActionToolbar({
   const canScheduleInterview = applicant?.pipeline_stage === 'panel_interview';
 
   const iconBtns = [
-    { icon: ClipboardCopy, tooltip: 'Copy to clipboard', action: 'copy' },
     { icon: Mail, tooltip: 'Send email', action: 'email', onClick: onEmail },
     ...(canScheduleInterview
       ? [
@@ -81,26 +72,22 @@ export default function ApplicationsActionToolbar({
           },
         ]
       : []),
-    { icon: MessageSquare, tooltip: 'Add comment', action: 'comment', onClick: onComment },
-    { icon: Tag, tooltip: 'Manage tags', action: 'tags' },
   ];
 
   return (
     <div className="flex items-stretch gap-2 px-4 py-3" style={{ borderTop: '1.5px solid #F1F5F9' }}>
       {/* Left: Move stage + Disqualify */}
       <div className="flex items-stretch gap-2">
-        <button
-          onClick={() => { if (nextStage) onMoveStage(nextStage); }}
-          disabled={!nextStage || isPending}
-          className="px-4 py-1.5 rounded-lg text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ background: currentColor, border: `1.5px solid ${currentColor}` }}
-        >
-          {isPending
-            ? 'Moving…'
-            : nextStageLabel
-            ? `Move to ${nextStageLabel}`
-            : 'Hired'}
-        </button>
+        {!isTerminalOrFinal && (
+          <button
+            onClick={() => { if (nextStage) onMoveStage(nextStage); }}
+            disabled={!nextStage || isPending}
+            className="px-4 py-1.5 rounded-lg text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ background: currentColor, border: `1.5px solid ${currentColor}` }}
+          >
+            {isPending ? 'Moving…' : `Move to ${nextStageLabel}`}
+          </button>
+        )}
 
         <button
           onClick={() =>
@@ -143,6 +130,12 @@ export default function ApplicationsActionToolbar({
           onAction={(action: string) => {
             if (action === 'print') {
               window.print();
+              return;
+            }
+            if (action === 'copy-link') {
+              void navigator.clipboard.writeText(window.location.href).then(() => {
+                addToast({ type: 'success', title: 'Link copied to clipboard' });
+              });
               return;
             }
             onAction?.(action);

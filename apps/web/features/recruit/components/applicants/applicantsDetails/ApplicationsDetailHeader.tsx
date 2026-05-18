@@ -4,8 +4,6 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { ApplicationStatusSchema, type ApplicationStatus } from '@payezy/contracts';
-
 import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
 import ApplicationsActionToolbar from './ApplicationsActionToolbar';
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
@@ -17,28 +15,12 @@ import { useMoveStage } from '../../../hooks/useMoveStage';
 import { useDisqualify } from '../../../hooks/useDisqualify';
 import type { CandidateTag } from '../../../api/applicants';
 import { useStarApplicant } from '../../../hooks/useStarApplicant';
+import PrintableProfile from './PrintableProfile';
 
 interface Props {
   candidateId: string;
 }
 
-const STAGE_LABELS: Record<ApplicationStatus, string> = {
-  APPLIED: 'Applied',
-  SCREENING: 'Screening',
-  ASSESSMENT: 'Assessment',
-  PANEL_INTERVIEW: 'Panel Interview',
-  STAKEHOLDER_REVIEW: 'Stakeholder Review',
-  REFERENCE_CHECK: 'Reference Check',
-  OFFER: 'Offer',
-  HIRED: 'Hired',
-  REJECTED: 'Rejected',
-  WITHDRAWN: 'Withdrawn',
-};
-
-const PIPELINE_STAGES = ApplicationStatusSchema.options.map((s) => ({
-  id: s.toLowerCase(),
-  name: STAGE_LABELS[s] ?? s,
-}));
 
 export function ApplicationsDetailHeader({ candidateId }: Props) {
   const router = useRouter();
@@ -82,7 +64,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
 
   const fetchedTags: CandidateTag[] = data?.candidate.tags ?? [];
   const tags = localTags ?? fetchedTags;
-  const isStarred = data?.candidate.starred ?? false;
+  const isStarred = data?.candidate.isStarred ?? false;
 
   const backButton = (
     <div className="max-w-360 mb-2 -mt-2">
@@ -133,6 +115,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
 
   return (
     <>
+      {data && <PrintableProfile data={data} />}
       <EmailComposePanel
         open={emailOpen}
         onClose={() => setEmailOpen(false)}
@@ -165,11 +148,11 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
               tags={tags}
               onTagsChange={setLocalTags}
               isDisqualified={applicant.is_disqualified}
+              isStarred={isStarred}
             />
           </div>
           <ApplicationsActionToolbar
             applicant={applicant}
-            stages={PIPELINE_STAGES}
             isStarred={isStarred}
             onAction={(action) => {
               if (action === 'star') {
@@ -191,7 +174,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
             onRestore={() => setRestoreOpen(true)}
             onEmail={() => setEmailOpen(true)}
             onSchedule={() => setScheduleOpen(true)}
-            onComment={() => {}}
+
           />
         </div>
       </div>

@@ -24,7 +24,7 @@ export function useStarApplicant() {
         { queryKey: ['applicant-detail'] },
         (old) => {
           if (!old) return old;
-          return { ...old, candidate: { ...old.candidate, starred } };
+          return { ...old, candidate: { ...old.candidate, isStarred: starred } };
         },
       );
       queryClient.invalidateQueries({ queryKey: ['applicants'] });

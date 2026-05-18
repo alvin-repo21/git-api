@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Star } from 'lucide-react';
 import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
@@ -119,11 +119,21 @@ function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
     >
       <td className="py-3 pl-4 pr-3">
         <div className="flex items-center gap-3">
-          <div
-            className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-[12px] font-black shrink-0"
-            style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
-          >
-            {initials(applicant.firstName, applicant.lastName)}
+          <div className="relative shrink-0">
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-[12px] font-black"
+              style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
+            >
+              {initials(applicant.firstName, applicant.lastName)}
+            </div>
+            {applicant.isStarred && (
+              <span
+                className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center"
+                style={{ background: '#FFFFFF', boxShadow: '0 0 0 1.5px #F1F5F9' }}
+              >
+                <Star size={11} fill="#EAB308" style={{ color: '#EAB308' }} />
+              </span>
+            )}
           </div>
           <div className="min-w-0">
             <p className="text-[14px] font-semibold text-foreground leading-tight truncate">

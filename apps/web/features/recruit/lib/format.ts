@@ -22,3 +22,18 @@ export function candidateGradient(name: string): [string, string] {
   for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
   return CANDIDATE_GRADIENTS[Math.abs(hash) % CANDIDATE_GRADIENTS.length] ?? ['#818CF8', '#60A5FA'];
 }
+
+const DEPT_GRADIENTS: [string, string][] = [
+  ['#6366F1', '#8B5CF6'],
+  ['#0EA5E9', '#06B6D4'],
+  ['#10B981', '#34D399'],
+  ['#F59E0B', '#FBBF24'],
+  ['#EF4444', '#F97316'],
+  ['#EC4899', '#A855F7'],
+];
+
+export function deptGradient(name: string): [string, string] {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return DEPT_GRADIENTS[Math.abs(hash) % DEPT_GRADIENTS.length] ?? ['#6366F1', '#8B5CF6'];
+}
