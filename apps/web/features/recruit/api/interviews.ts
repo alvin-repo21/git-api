@@ -185,22 +185,43 @@ export async function fetchTeamMembers(tenantId: string): Promise<TeamMember[]> 
   return apiClient<TeamMember[]>('/recruit/ref/team-members', { tenantId });
 }
 
-interface InterviewListPage {
+export interface InterviewListPage {
   data: InterviewScheduleResponse[];
   meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+const INTERVIEW_PARAM_KEYS = [
+  'limit','page','search','status','interviewType',
+  'jobPostingId','scheduledFrom','scheduledTo','applicationId',
+] as const;
+
+async function fetchInterviewsRaw(
+  tenantId: string,
+  params?: InterviewListQuery,
+): Promise<InterviewListPage> {
+  const p = params as Record<string, unknown> | undefined;
+  const qp = new URLSearchParams();
+  INTERVIEW_PARAM_KEYS.forEach((k) => { if (p?.[k] != null) qp.set(k, String(p[k])); });
+  const path = qp.toString() ? `/recruit/interviews?${qp.toString()}` : '/recruit/interviews';
+  const res = await apiClient<InterviewListPage | InterviewScheduleResponse[]>(path, { tenantId });
+  if (Array.isArray(res)) {
+    return { data: res, meta: { total: res.length, page: 1, limit: res.length, totalPages: 1 } };
+  }
+  return res;
+}
+
+export async function fetchInterviewsPage(
+  tenantId: string,
+  params?: InterviewListQuery,
+): Promise<InterviewListPage> {
+  return fetchInterviewsRaw(tenantId, params);
 }
 
 export async function fetchAllInterviews(
   tenantId: string,
   params?: InterviewListQuery,
 ): Promise<InterviewScheduleResponse[]> {
-  const p = params as Record<string, unknown> | undefined;
-  const qp = new URLSearchParams();
-  const set = (k: string) => { if (p?.[k] != null) qp.set(k, String(p[k])); };
-  ['limit','page','search','status','interviewType','jobPostingId','scheduledFrom','scheduledTo','applicationId'].forEach(set);
-  const path = qp.toString() ? `/recruit/interviews?${qp.toString()}` : '/recruit/interviews';
-  const res = await apiClient<InterviewListPage | InterviewScheduleResponse[]>(path, { tenantId });
-  return Array.isArray(res) ? res : res.data;
+  return fetchInterviewsRaw(tenantId, params).then((r) => r.data);
 }
 
 /** Lightweight count-only call — fetches limit=1 and reads meta.total. */

@@ -93,7 +93,7 @@ export default function EditTeamMemberSheet({ open, member, onOpenChange }: Prop
   return (
     <>
       <div
-        className="fixed inset-0 z-40"
+        className="fixed inset-0 z-40 h-full"
         style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
         onClick={handleClose}
       />

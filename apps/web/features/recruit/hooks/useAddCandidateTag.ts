@@ -15,7 +15,6 @@ export function useAddCandidateTag(candidateId: string) {
       return addCandidateTag(tenantId, candidateId, payload);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['tags', tenantId] });
       void queryClient.invalidateQueries({ queryKey: ['applicant-detail'] });
     },
   });
