@@ -7,9 +7,7 @@ import {
   Tag,
   ClipboardCopy,
   Ban,
-  ChevronDown,
 } from 'lucide-react';
-import { useState } from 'react';
 import { ApplicationStatusSchema } from '@payezy/contracts';
 
 import { STAGE_COLORS } from './applicantUtils';
@@ -41,6 +39,7 @@ interface Props {
   onDisqualify?: () => void;
   onRestore?: () => void;
   isPending?: boolean;
+  isStarred?: boolean;
 }
 
 export default function ApplicationsActionToolbar({
@@ -54,9 +53,8 @@ export default function ApplicationsActionToolbar({
   onDisqualify,
   onRestore,
   isPending = false,
+  isStarred = false,
 }: Props) {
-  const [stageOpen, setStageOpen] = useState(false);
-
   const currentIdx = STAGE_ORDER.indexOf(applicant?.pipeline_stage || 'applied');
   const nextStage = STAGE_ORDER[currentIdx + 1];
   const nextStageLabel = nextStage
@@ -91,70 +89,18 @@ export default function ApplicationsActionToolbar({
     <div className="flex items-stretch gap-2 px-4 py-3" style={{ borderTop: '1.5px solid #F1F5F9' }}>
       {/* Left: Move stage + Disqualify */}
       <div className="flex items-stretch gap-2">
-        <div className="relative">
-          <div
-            className="flex items-stretch rounded-lg overflow-hidden h-full"
-            style={{ border: `1.5px solid ${currentColor}` }}
-          >
-            {nextStageLabel && (
-              <button
-                onClick={() => onMoveStage(nextStage!)}
-                disabled={isPending}
-                className="px-4 text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{ background: currentColor }}
-              >
-                {isPending ? 'Moving…' : `Move to ${nextStageLabel}`}
-              </button>
-            )}
-            <button
-              onClick={() => setStageOpen((v) => !v)}
-              disabled={isPending}
-              className="px-2 text-[13px] font-bold transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
-              style={{
-                background: currentColor,
-                color: 'white',
-                borderLeft: `1px solid rgba(255,255,255,0.3)`,
-              }}
-            >
-              <ChevronDown size={13} />
-            </button>
-          </div>
-          {stageOpen && (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setStageOpen(false)} />
-              <div
-                className="absolute left-0 top-10 z-20 w-44 rounded-xl shadow-lg py-1"
-                style={{ background: 'white', border: '1px solid #F1F5F9' }}
-              >
-                {stages.map((s) => {
-                  const isCurrent = s.id === (applicant?.pipeline_stage || 'applied');
-                  return (
-                    <button
-                      key={s.id}
-                      onClick={() => {
-                        setStageOpen(false);
-                        onMoveStage(s.id);
-                      }}
-                      className="w-full text-left px-4 py-2 text-[12px] font-semibold flex items-center gap-2 hover:bg-gray-50"
-                      style={{ color: STAGE_COLORS[s.id as keyof typeof STAGE_COLORS] ?? '#374151' }}
-                    >
-                      <span
-                        className="w-2 h-2 rounded-full"
-                        style={{
-                          background: STAGE_COLORS[s.id as keyof typeof STAGE_COLORS] ?? '#9CA3AF',
-                        }}
-                      />
-                      {s.name}
-                      {isCurrent && (
-                        <span className="ml-auto text-[10px] text-gray-400">Current</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-        </div>
+        <button
+          onClick={() => { if (nextStage) onMoveStage(nextStage); }}
+          disabled={!nextStage || isPending}
+          className="px-4 py-1.5 rounded-lg text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ background: currentColor, border: `1.5px solid ${currentColor}` }}
+        >
+          {isPending
+            ? 'Moving…'
+            : nextStageLabel
+            ? `Move to ${nextStageLabel}`
+            : 'Hired'}
+        </button>
 
         <button
           onClick={() =>
@@ -193,6 +139,7 @@ export default function ApplicationsActionToolbar({
           </button>
         ))}
         <ApplicationsMoreMenu
+          isStarred={isStarred}
           onAction={(action: string) => {
             if (action === 'print') {
               window.print();

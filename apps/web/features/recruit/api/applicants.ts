@@ -77,6 +77,7 @@ export interface ApplicantDetailResponse {
     /** Reserved for the future file-based cover letter variant. */
     coverLetterKey?: string | null;
     updatedAt?: string;
+    starred?: boolean;
     tags?: { name: string }[];
   };
   application: {

@@ -11,7 +11,8 @@ import {
   CheckCircle,
   User,
 } from 'lucide-react';
-import { nameToColor, relativeTime } from './jobUtils';
+import { relativeTime } from './jobUtils';
+import { candidateGradient } from '../../../../lib/format';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import ApplicantCommentsTab from './ApplicantCommentsTab';
 
@@ -83,7 +84,7 @@ export default function ApplicantDetailPanel({
   }
 
   const name = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
-  const [g1 = '#818CF8', g2 = '#60A5FA'] = nameToColor(name) ?? [];
+  const [g1, g2] = candidateGradient(name);
   const stageColor = STAGE_COLORS[applicant.pipeline_stage ?? ''] || '#9CA3AF';
   const stageLabel = applicant.pipeline_stage
     ? applicant.pipeline_stage.charAt(0).toUpperCase() + applicant.pipeline_stage.slice(1)

@@ -5,25 +5,9 @@ import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
 import type { ApplicantListItem } from '../../api/applicants';
+import { candidateGradient } from '../../lib/format';
 
 import Pagination from '../jobs/Pagination';
-
-// ── Avatar color generation (deterministic from name) ───────────────────────
-
-const AVATAR_GRADIENTS: [string, string][] = [
-  ['#818CF8', '#60A5FA'],
-  ['#F472B6', '#F87171'],
-  ['#34D399', '#06B6D4'],
-  ['#FBBF24', '#A78BFA'],
-  ['#FB923C', '#F87171'],
-  ['#4ADE80', '#22D3EE'],
-];
-
-function nameToGradient(name: string): [string, string] {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length] ?? ['#818CF8', '#60A5FA'];
-}
 
 function initials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -144,7 +128,7 @@ export default function ApplicantsListView({
 function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
   const router = useRouter();
   const fullName = `${applicant.firstName} ${applicant.lastName}`;
-  const [g1, g2] = nameToGradient(fullName);
+  const [g1, g2] = candidateGradient(fullName);
   const stageKey = applicant.stage ?? '';
   const stage = STAGE_STYLE[stageKey] ?? { color: '#6B7280', label: stageKey };
 

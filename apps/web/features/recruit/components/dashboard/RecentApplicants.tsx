@@ -3,6 +3,7 @@ import { Users, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@payezy/ui';
 import type { DashboardRecentApplicant } from '@payezy/contracts';
+import { candidateGradient } from '../../lib/format';
 
 const SOURCE_LABELS: Record<string, string> = {
   DIRECT: 'Direct',
@@ -27,13 +28,6 @@ const STAGE_STYLES: Record<string, { label: string; bg: string; color: string }>
   REJECTED: { label: 'Rejected', bg: '#FEF2F2', color: '#DC2626' },
 };
 
-const AVATAR_GRADIENTS = [
-  'linear-gradient(135deg,#1D4ED8,#3B82F6)',
-  'linear-gradient(135deg,#7C3AED,#A78BFA)',
-  'linear-gradient(135deg,#0EA5E9,#38BDF8)',
-  'linear-gradient(135deg,#D97706,#FBBF24)',
-  'linear-gradient(135deg,#DC2626,#F87171)',
-];
 
 function getInitials(name: string) {
   const parts = name.trim().split(' ');
@@ -99,9 +93,9 @@ export default function RecentApplicants({
       ) : (
         <div>
           <div className="divide-y" style={{ borderColor: 'rgba(0,0,0,0.04)' }}>
-            {applicants.map((applicant, i) => {
+            {applicants.map((applicant) => {
               const initials = getInitials(applicant.name);
-              const gradient = AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length]!;
+              const [g1, g2] = candidateGradient(applicant.name);
               const sourceLabel = SOURCE_LABELS[applicant.source] ?? applicant.source;
               const stage = STAGE_STYLES[applicant.stage] ?? STAGE_STYLES['APPLIED']!;
 
@@ -110,7 +104,7 @@ export default function RecentApplicants({
                   key={applicant.id}
                   className="flex items-center gap-3 px-5 py-3.5 cursor-pointer"
                   style={{ transition: 'all 0.2s' }}
-                  onClick={() => router.push('/recruit/applicants')}
+                  onClick={() => router.push(`/recruit/applicants/${applicant.id}`)}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'translateX(4px)';
                     e.currentTarget.style.background =
@@ -123,7 +117,7 @@ export default function RecentApplicants({
                 >
                   <div
                     className="w-11 h-11 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0 shadow-[0px_2px_8px_rgba(0,0,0,0.12)]"
-                    style={{ background: gradient }}
+                    style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
                   >
                     {initials}
                   </div>

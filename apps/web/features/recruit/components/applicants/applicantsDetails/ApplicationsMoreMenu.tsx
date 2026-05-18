@@ -1,18 +1,32 @@
 'use client';
 
 import { useState } from 'react';
-import { MoreHorizontal, Star, Printer, Link, Archive, Trash2 } from 'lucide-react';
+import { Star, Printer, Link, Archive, Trash2, MoreHorizontal } from 'lucide-react';
 
-const MENU_ITEMS = [
-  { icon: Star, label: 'Star applicant', action: 'star' },
+const STATIC_ITEMS = [
   { icon: Printer, label: 'Print profile', action: 'print' },
   { icon: Link, label: 'Copy link', action: 'copy-link' },
   { icon: Archive, label: 'Archive', action: 'archive' },
   { icon: Trash2, label: 'Delete', action: 'delete', danger: true },
 ];
 
-export default function ApplicationsMoreMenu({ onAction }: { onAction: (action: string) => void }) {
+export default function ApplicationsMoreMenu({
+  onAction,
+  isStarred = false,
+}: {
+  onAction: (action: string) => void;
+  isStarred?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+
+  const starItem = {
+    icon: Star,
+    label: isStarred ? 'Unstar applicant' : 'Star applicant',
+    action: 'star',
+    iconColor: isStarred ? '#EAB308' : undefined,
+  };
+
+  const menuItems = [starItem, ...STATIC_ITEMS];
 
   return (
     <div className="relative">
@@ -35,10 +49,10 @@ export default function ApplicationsMoreMenu({ onAction }: { onAction: (action: 
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div
-            className="absolute left-0 top-12 z-20 w-44 rounded-xl shadow-lg py-1"
+            className="absolute right-0 top-12 z-20 w-44 rounded-xl shadow-lg py-1"
             style={{ background: 'white', border: '1px solid #F1F5F9' }}
           >
-            {MENU_ITEMS.map(({ icon: Icon, label, action, danger }) => (
+            {menuItems.map(({ icon: Icon, label, action, danger, iconColor }) => (
               <button
                 key={action}
                 onClick={() => {
@@ -48,7 +62,7 @@ export default function ApplicationsMoreMenu({ onAction }: { onAction: (action: 
                 className="w-full text-left px-4 py-2 text-[12px] font-semibold flex items-center gap-2 hover:bg-gray-50"
                 style={{ color: danger ? '#DC2626' : '#374151' }}
               >
-                <Icon size={13} />
+                <Icon size={13} style={iconColor ? { color: iconColor } : undefined} />
                 {label}
               </button>
             ))}

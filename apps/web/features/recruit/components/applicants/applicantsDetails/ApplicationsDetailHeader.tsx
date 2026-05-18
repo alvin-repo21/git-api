@@ -15,6 +15,7 @@ import DisqualifyModal from './DisqualifyModal';
 import RestoreModal from './RestoreModal';
 import { useMoveStage } from '../../../hooks/useMoveStage';
 import { useDisqualify } from '../../../hooks/useDisqualify';
+import { useStarApplicant } from '../../../hooks/useStarApplicant';
 
 interface Props {
   candidateId: string;
@@ -45,6 +46,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   const [disqualifyOpen, setDisqualifyOpen] = useState(false);
   const { mutate: moveStage, isPending } = useMoveStage();
   const { mutate: disqualify, isPending: isDisqualifying } = useDisqualify();
+  const { mutate: starApplicant } = useStarApplicant();
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -78,6 +80,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
     : null;
 
   const tags = data?.candidate.tags?.map((t: { name: string }) => t.name) ?? [];
+  const isStarred = data?.candidate.starred ?? false;
 
   const backButton = (
     <div className="max-w-360 mb-2 -mt-2">
@@ -168,7 +171,12 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
           <ApplicationsActionToolbar
             applicant={applicant}
             stages={PIPELINE_STAGES}
-            onAction={() => {}}
+            isStarred={isStarred}
+            onAction={(action) => {
+              if (action === 'star') {
+                starApplicant({ candidateId: data!.candidate.id, starred: !isStarred });
+              }
+            }}
             onMoveStage={(stage: string) =>
               moveStage(
                 {
