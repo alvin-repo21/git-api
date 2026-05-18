@@ -4,17 +4,35 @@ import { ExternalLink, Clock } from 'lucide-react';
 import { relativeTime, formatShortDate } from '../applicantUtils';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 
-const RIGHT_TO_WORK_LABEL = {
+const RIGHT_TO_WORK_LABEL: Record<string, string> = {
   CONFIRMED: '✓ Confirmed',
   PENDING: 'Pending verification',
   NOT_REQUIRED: 'Not required',
 };
 
-export default function ApplicationsDetails({ applicant }) {
+interface ApplicationsDetailsProps {
+  applicant: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone?: string | null;
+    location?: string | null;
+    current_title?: string | null;
+    experience?: string | null;
+    notice_period?: string | null;
+    right_to_work?: string | null;
+    gdpr_consent_at?: string | null;
+    applied_at?: string | null;
+    linkedin_url?: string | null;
+    updated_at?: string | null;
+  };
+}
+
+export default function ApplicationsDetails({ applicant }: ApplicationsDetailsProps) {
   const { formatDate } = useDateTimeFormat();
   const fullName = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
 
-  const rows = [
+  const rows: [string, string | null | undefined][] = [
     ['Full Name', fullName],
     ['Email', applicant.email],
     ['Phone', applicant.phone],
@@ -38,7 +56,7 @@ export default function ApplicationsDetails({ applicant }) {
       'Applied',
       applicant.applied_at ? formatShortDate(applicant.applied_at, formatDate) : null,
     ],
-  ].filter(([, v]) => v);
+  ].filter((row): row is [string, string] => !!row[1]);
 
   return (
     <div>

@@ -52,6 +52,14 @@ export async function fetchApplicants(
   return apiClient<ApplicantListResponse>(`/recruit/applicants?${qp.toString()}`, { tenantId });
 }
 
+// ── Candidate tag shape returned by the detail endpoint ────────────────────
+
+export interface CandidateTag {
+  id: string;
+  name: string;
+  color?: string | null;
+}
+
 // ── Applicant detail (aggregated — not yet in contracts) ───────────────────
 
 export interface ApplicantDetailResponse {
@@ -78,7 +86,7 @@ export interface ApplicantDetailResponse {
     coverLetterKey?: string | null;
     updatedAt?: string;
     starred?: boolean;
-    tags?: { name: string }[];
+    tags?: CandidateTag[];
   };
   application: {
     id: string;
@@ -130,6 +138,42 @@ export async function fetchApplicantDetail(
 
 export async function fetchTags(tenantId: string): Promise<TagResponse[]> {
   return apiClient<TagResponse[]>('/recruit/tags', { tenantId });
+}
+
+// ── Create Tag ──────────────────────────────────────────────────────────────
+
+export interface CreateTagPayload {
+  name: string;
+  color?: string;
+}
+
+export async function createTag(tenantId: string, payload: CreateTagPayload): Promise<TagResponse> {
+  return apiClient<TagResponse>('/recruit/tags', { method: 'POST', body: payload, tenantId });
+}
+
+// ── Add Tag to Candidate ────────────────────────────────────────────────────
+
+export async function removeCandidateTag(
+  tenantId: string,
+  candidateId: string,
+  tagId: string,
+): Promise<void> {
+  return apiClient<void>(`/recruit/candidates/${candidateId}/tags/${tagId}`, {
+    method: 'DELETE',
+    tenantId,
+  });
+}
+
+export async function addCandidateTag(
+  tenantId: string,
+  candidateId: string,
+  payload: { tagIds: string[] },
+): Promise<void> {
+  return apiClient<void>(`/recruit/candidates/${candidateId}/tags`, {
+    method: 'POST',
+    body: payload,
+    tenantId,
+  });
 }
 
 // ── PE-207: Candidate picker for the Interviews-tab schedule modal ─────────

@@ -157,7 +157,7 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 z-40 bg-black/20" onClick={onClose} />
+      <div className="fixed inset-0 z-40 h-full bg-black/20" onClick={onClose} />
 
       {/* Panel */}
       <div
@@ -213,9 +213,7 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                     className="shrink-0"
                     style={{ color: 'rgb(29,78,216)' }}
                   />
-                  <span className="font-medium">
-                    {formatLongDate(scheduledDate)}
-                  </span>
+                  <span className="font-medium">{formatLongDate(scheduledDate)}</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-[13px] text-gray-700">
                   <Clock size={15} className="shrink-0" style={{ color: 'rgb(29,78,216)' }} />

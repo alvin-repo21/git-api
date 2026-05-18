@@ -5,13 +5,26 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, isToday, isTomorrow } from 'date-fns';
 import {
-  ChevronLeft, ChevronRight,
-  Phone, Video, UserRound, Code2, Users,
-  AlertCircle, TriangleAlert, Clock, MapPin, CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Phone,
+  Video,
+  UserRound,
+  Code2,
+  Users,
+  AlertCircle,
+  TriangleAlert,
+  Clock,
+  MapPin,
+  CalendarDays,
   type LucideIcon,
 } from 'lucide-react';
 import { Button, Card, CardContent } from '@payezy/ui';
-import type { InterviewDashboardItem, InterviewScheduleResponse, PendingFeedbackItem } from '@payezy/contracts';
+import type {
+  InterviewDashboardItem,
+  InterviewScheduleResponse,
+  PendingFeedbackItem,
+} from '@payezy/contracts';
 import { useInterviewSchedule } from '../../../../hooks/useInterviewSchedule';
 import { useInterviewActions } from '../../../../hooks/useInterviewActions';
 import { useDateTimeFormat } from '../../../../hooks/useDateTimeFormat';
@@ -38,7 +51,6 @@ function isSameDay(a: Date, b: Date) {
   return a.toDateString() === b.toDateString();
 }
 
-
 function calcOverdueDays(scheduledAt: string): number {
   return Math.max(0, Math.floor((Date.now() - new Date(scheduledAt).getTime()) / 86_400_000));
 }
@@ -46,32 +58,38 @@ function calcOverdueDays(scheduledAt: string): number {
 // ── Type config ───────────────────────────────────────────────────────────────
 
 const TYPE_ICON: Record<string, LucideIcon> = {
-  PHONE:      Phone,
-  VIDEO:      Video,
-  IN_PERSON:  UserRound,
-  TECHNICAL:  Code2,
-  PANEL:      Users,
+  PHONE: Phone,
+  VIDEO: Video,
+  IN_PERSON: UserRound,
+  TECHNICAL: Code2,
+  PANEL: Users,
   ASSESSMENT: Code2,
-  TASK:       Code2,
-  REMINDER:   Phone,
+  TASK: Code2,
+  REMINDER: Phone,
 };
 
 const TYPE_LABEL: Record<string, string> = {
-  PHONE:      'Phone',
-  VIDEO:      'Video',
-  IN_PERSON:  'In Person',
-  TECHNICAL:  'Technical',
-  PANEL:      'Panel',
+  PHONE: 'Phone',
+  VIDEO: 'Video',
+  IN_PERSON: 'In Person',
+  TECHNICAL: 'Technical',
+  PANEL: 'Panel',
   ASSESSMENT: 'Assessment',
-  TASK:       'Task',
-  REMINDER:   'Reminder',
+  TASK: 'Task',
+  REMINDER: 'Reminder',
 };
 
 // ── Upcoming helpers ─────────────────────────────────────────────────────────
 
 const AVATAR_COLORS = [
-  '#6366F1', '#8B5CF6', '#EC4899', '#F59E0B',
-  '#10B981', '#3B82F6', '#14B8A6', '#F97316',
+  '#6366F1',
+  '#8B5CF6',
+  '#EC4899',
+  '#F59E0B',
+  '#10B981',
+  '#3B82F6',
+  '#14B8A6',
+  '#F97316',
 ];
 
 function avatarColor(id: string): string {
@@ -118,7 +136,7 @@ function toCalendarInterview(iv: InterviewScheduleResponse): CalendarInterview {
   const dt = new Date(iv.scheduledAt);
   const r = iv as Record<string, unknown>;
   const first = (r['candidateFirstName'] as string | undefined) ?? '';
-  const last  = (r['candidateLastName']  as string | undefined) ?? '';
+  const last = (r['candidateLastName'] as string | undefined) ?? '';
   const candidateName = first || last ? `${first} ${last}`.trim() : '—';
   return {
     id: iv.id,
@@ -216,9 +234,7 @@ function DayCalendarView({
         style={{ borderBottom: '1px solid #F1F5F9' }}
       >
         <div className="flex items-center gap-2">
-          <span className="text-[15px] font-bold text-gray-900">
-            {formatLongDate(date)}
-          </span>
+          <span className="text-[15px] font-bold text-gray-900">{formatLongDate(date)}</span>
           <span className="text-[13px] text-gray-400 font-medium">
             {isLoading
               ? '…'
@@ -311,8 +327,13 @@ function Sidebar({
 }) {
   const { formatTime } = useDateTimeFormat();
   const [scorecardInterview, setScorecardInterview] = useState<{
-    id: string; title: string; interview_type: string; round: number;
-    status: string; scorecard_submitted: boolean; scheduled_at: string;
+    id: string;
+    title: string;
+    interview_type: string;
+    round: number;
+    status: string;
+    scorecard_submitted: boolean;
+    scheduled_at: string;
     interviewer_id: string;
     applicants?: { first_name: string; last_name: string } | null;
     jobs?: { title: string } | null;
@@ -463,7 +484,9 @@ function Sidebar({
                                 {locationText && (
                                   <div className="flex items-center gap-1 shrink-0">
                                     <MapPin size={10} className="text-gray-400" />
-                                    <span className="text-[10px] text-gray-400">{locationText}</span>
+                                    <span className="text-[10px] text-gray-400">
+                                      {locationText}
+                                    </span>
                                   </div>
                                 )}
                               </div>
@@ -518,7 +541,10 @@ function Sidebar({
                 const candidateName = `${p.candidateFirstName} ${p.candidateLastName}`.trim();
                 const overdueDays = calcOverdueDays(p.scheduledAt);
                 return (
-                  <div key={p.scorecardId ?? idx} className="flex items-center justify-between gap-2">
+                  <div
+                    key={p.scorecardId ?? idx}
+                    className="flex items-center justify-between gap-2"
+                  >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-[13px] font-bold text-gray-800 truncate">
@@ -532,9 +558,7 @@ function Sidebar({
                           {overdueDays}d overdue
                         </div>
                       </div>
-                      <div className="text-[11px] text-gray-400 mt-0.5 truncate">
-                        {p.jobTitle}
-                      </div>
+                      <div className="text-[11px] text-gray-400 mt-0.5 truncate">{p.jobTitle}</div>
                       <div className="text-[11px] text-gray-600 font-semibold mt-0.5 truncate">
                         Feedback from: {p.interviewerName}
                       </div>
@@ -569,7 +593,9 @@ function Sidebar({
 
 export default function InterviewsToday() {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedInterview, setSelectedInterview] = useState<InterviewScheduleResponse | null>(null);
+  const [selectedInterview, setSelectedInterview] = useState<InterviewScheduleResponse | null>(
+    null,
+  );
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const tenantId = useAuthStore((s) => s.activeTenantId);
 
@@ -602,7 +628,7 @@ export default function InterviewsToday() {
   }
 
   return (
-    <div className="py-4 space-y-4">
+    <div className="space-y-4">
       <InterviewStatCards />
 
       <div className="grid grid-cols-4 gap-4 items-start">

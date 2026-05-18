@@ -17,7 +17,7 @@ import {
   DeactivateLocationModal,
   RevertLocationModal,
 } from './LocationModals';
-import Pagination from './Pagination';
+import PaginatedFooter from '../../../shared/PaginatedFooter';
 
 export default function SettingsLocations() {
   const addToast = useUiStore((s) => s.addToast);
@@ -29,8 +29,6 @@ export default function SettingsLocations() {
   const totalPages = Math.max(1, locationsData?.meta.totalPages ?? 1);
   const total = locationsData?.meta.total ?? 0;
   const limit = locationsData?.meta.limit ?? 10;
-  const rangeStart = total === 0 ? 0 : (page - 1) * limit + 1;
-  const rangeEnd = Math.min(page * limit, total);
   const createLocation = useCreateLocation();
   const updateLocation = useUpdateLocation();
   const deactivateLocation = useDeactivateLocation();
@@ -378,14 +376,15 @@ export default function SettingsLocations() {
           ))}
       </div>
 
-      <div className="flex items-center gap-4 py-4">
-        <div className="flex-1 min-w-0">
-          <p className="text-[12px] font-semibold text-gray-400">
-            Showing {rangeStart}-{rangeEnd} of {total} locations
-          </p>
-        </div>
-        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
-      </div>
+      <PaginatedFooter
+        page={page}
+        pageSize={limit}
+        total={total}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        itemLabel="locations"
+        className="py-4"
+      />
       {toDelete && (
         <DeleteLocationModal
           name={toDelete.name}

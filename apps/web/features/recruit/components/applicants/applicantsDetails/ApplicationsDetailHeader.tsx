@@ -15,6 +15,7 @@ import DisqualifyModal from './DisqualifyModal';
 import RestoreModal from './RestoreModal';
 import { useMoveStage } from '../../../hooks/useMoveStage';
 import { useDisqualify } from '../../../hooks/useDisqualify';
+import type { CandidateTag } from '../../../api/applicants';
 import { useStarApplicant } from '../../../hooks/useStarApplicant';
 
 interface Props {
@@ -39,7 +40,6 @@ const PIPELINE_STAGES = ApplicationStatusSchema.options.map((s) => ({
   name: STAGE_LABELS[s] ?? s,
 }));
 
-
 export function ApplicationsDetailHeader({ candidateId }: Props) {
   const router = useRouter();
   const [pipelineStage, setPipelineStage] = useState('');
@@ -52,6 +52,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   const [restoreOpen, setRestoreOpen] = useState(false);
 
   const { data, isLoading, isError } = useApplicantDetail(candidateId);
+  const [localTags, setLocalTags] = useState<CandidateTag[] | null>(null);
 
   const applicant = data
     ? {
@@ -79,7 +80,8 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
       }
     : null;
 
-  const tags = data?.candidate.tags?.map((t: { name: string }) => t.name) ?? [];
+  const fetchedTags: CandidateTag[] = data?.candidate.tags ?? [];
+  const tags = localTags ?? fetchedTags;
   const isStarred = data?.candidate.starred ?? false;
 
   const backButton = (
@@ -155,16 +157,13 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
       {backButton}
 
       <div className="max-w-360 mb-4">
-        <div
-          className="rounded-2xl"
-          style={{ background: 'white', border: '1px solid #F1F5F9' }}
-        >
+        <div className="rounded-2xl" style={{ background: 'white', border: '1px solid #F1F5F9' }}>
           <div className="px-6 pt-5 pb-4">
             <ApplicationsProfileHeader
               applicant={applicant}
               job={job}
               tags={tags}
-              onTagsChange={() => {}}
+              onTagsChange={setLocalTags}
               isDisqualified={applicant.is_disqualified}
             />
           </div>

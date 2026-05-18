@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { initials, SOURCE_LABELS, STAGE_COLORS } from './applicantUtils';
 import { candidateGradient } from '../../../lib/format';
 import ApplicantTagEditor from './ApplicantsTagEditor';
+import type { CandidateTag } from '../../../api/applicants';
 
 interface Applicant {
   id: string;
@@ -28,8 +29,8 @@ interface Job {
 interface Props {
   applicant: Applicant;
   job?: Job | null;
-  tags: string[];
-  onTagsChange: (tags: string[]) => void;
+  tags: CandidateTag[];
+  onTagsChange: (tags: CandidateTag[]) => void;
   isDisqualified?: boolean;
 }
 
@@ -103,7 +104,7 @@ export default function ApplicationsProfileHeader({
 
         {/* Tags */}
         <div className="mt-2">
-          <ApplicantTagEditor tags={tags} onTagsChange={onTagsChange} />
+          <ApplicantTagEditor candidateId={applicant.id} tags={tags} onTagsChange={onTagsChange} />
         </div>
       </div>
 

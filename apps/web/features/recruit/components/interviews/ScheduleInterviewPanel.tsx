@@ -26,6 +26,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { useCandidatesForInterview } from '../../hooks/useCandidatesForInterview';
 import { useCreateInterview, useTeamMembers } from '../../hooks/useScheduleInterview';
+import { useLocations } from '../../hooks/useRefData';
 import {
   scheduleInterviewSchema,
   type ScheduleInterviewFormValues,
@@ -144,6 +145,8 @@ export default function ScheduleInterviewPanel({
 }: ScheduleInterviewPanelProps) {
   const { mutateAsync, isPending, error: mutationError } = useCreateInterview();
   const { data: teamMembers = [] } = useTeamMembers();
+  const { data: locations = [] } = useLocations();
+  const activeLocations = useMemo(() => locations.filter((l) => l.isActive), [locations]);
   const addToast = useUiStore((s) => s.addToast);
   const { timeFormat } = useDateTimeFormat();
 
@@ -460,7 +463,7 @@ export default function ScheduleInterviewPanel({
                       candidateResults &&
                       candidateResults.length > 0 && (
                         <div
-                          className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg max-h-[240px] overflow-y-auto"
+                          className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg max-h-60 overflow-y-auto"
                           style={{ border: '1.5px solid #E5E7EB' }}
                         >
                           {candidateResults.map((item) => (
@@ -759,10 +762,28 @@ export default function ScheduleInterviewPanel({
             {/* ─── Location / Meeting URL (contextual, manual mode only) ─── */}
             {!isSelfSchedule && (interviewType === 'IN_PERSON' || interviewType === 'PANEL') && (
               <Field label="Location" error={errors.location?.message} icon={<MapPin size={9} />}>
-                <Input
-                  {...register('location')}
-                  placeholder="Office address or room name"
-                  className={`${inputClass(!!errors.location)} h-9.5! rounded-xl`}
+                <Controller
+                  name="location"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={toSelectValue(field.value)}
+                      onValueChange={(v) => field.onChange(fromSelectValue(v))}
+                    >
+                      <SelectTrigger
+                        className={`${selectClass(!!errors.location)} h-9.5! rounded-xl w-full`}
+                      >
+                        <SelectValue placeholder="Select a location" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {activeLocations.map((l) => (
+                          <SelectItem key={l.id} value={l.name}>
+                            {l.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 />
               </Field>
             )}

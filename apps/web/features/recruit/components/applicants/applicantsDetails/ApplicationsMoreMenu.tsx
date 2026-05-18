@@ -1,9 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { type ElementType, useState } from 'react';
 import { Star, Printer, Link, Archive, Trash2, MoreHorizontal } from 'lucide-react';
 
-const STATIC_ITEMS = [
+interface MenuItem {
+  icon: ElementType;
+  label: string;
+  action: string;
+  danger?: boolean;
+  iconColor?: string;
+}
+
+const STATIC_ITEMS: MenuItem[] = [
   { icon: Printer, label: 'Print profile', action: 'print' },
   { icon: Link, label: 'Copy link', action: 'copy-link' },
   { icon: Archive, label: 'Archive', action: 'archive' },
@@ -19,11 +27,11 @@ export default function ApplicationsMoreMenu({
 }) {
   const [open, setOpen] = useState(false);
 
-  const starItem = {
+  const starItem: MenuItem = {
     icon: Star,
     label: isStarred ? 'Unstar applicant' : 'Star applicant',
     action: 'star',
-    iconColor: isStarred ? '#EAB308' : undefined,
+    ...(isStarred ? { iconColor: '#EAB308' } : {}),
   };
 
   const menuItems = [starItem, ...STATIC_ITEMS];

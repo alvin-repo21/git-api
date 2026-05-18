@@ -17,7 +17,7 @@ import {
   DeactivateDepartmentModal,
   RevertDepartmentModal,
 } from './DepartmentModals';
-import Pagination from './Pagination';
+import PaginatedFooter from '../../../shared/PaginatedFooter';
 
 export default function SettingsDepartments() {
   const addToast = useUiStore((s) => s.addToast);
@@ -30,9 +30,6 @@ export default function SettingsDepartments() {
   const totalPages = Math.max(1, departmentsData?.meta.totalPages ?? 1);
   const total = departmentsData?.meta.total ?? 0;
   const limit = departmentsData?.meta.limit ?? 10;
-  const rangeStart = total === 0 ? 0 : (page - 1) * limit + 1;
-  const rangeEnd = Math.min(page * limit, total);
-
   const createDepartment = useCreateDepartment();
   const updateDepartment = useUpdateDepartment();
   const deactivateDepartment = useDeactivateDepartment();
@@ -372,14 +369,15 @@ export default function SettingsDepartments() {
           ))}
       </div>
 
-      <div className="flex items-center gap-4 py-4">
-        <div className="flex-1 min-w-0">
-          <p className="text-[12px] font-semibold text-gray-400">
-            Showing {rangeStart}-{rangeEnd} of {total} departments
-          </p>
-        </div>
-        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
-      </div>
+      <PaginatedFooter
+        page={page}
+        pageSize={limit}
+        total={total}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        itemLabel="departments"
+        className="py-4"
+      />
 
       {toDelete && (
         <DeleteDepartmentModal

@@ -16,10 +16,7 @@
 
 import { X } from 'lucide-react';
 import { Button } from '@payezy/ui';
-import {
-  INTEGRATION_PROVIDER_REGISTRY,
-  type IntegrationProvider,
-} from '@payezy/contracts';
+import { INTEGRATION_PROVIDER_REGISTRY, type IntegrationProvider } from '@payezy/contracts';
 
 import { useIntegrationConfig } from '@/features/recruit/hooks/useIntegrationConfig';
 import { useUpdateIntegrationConfig } from '@/features/recruit/hooks/useUpdateIntegrationConfig';
@@ -63,7 +60,7 @@ export default function ConfigureDrawer({ providerKey, onClose }: ConfigureDrawe
   return (
     <>
       <div
-        className="fixed inset-0 z-40"
+        className="fixed inset-0 z-40 h-full"
         style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
         onClick={onClose}
         aria-hidden="true"

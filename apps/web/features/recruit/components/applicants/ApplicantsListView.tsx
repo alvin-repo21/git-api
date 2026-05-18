@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
@@ -7,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import type { ApplicantListItem } from '../../api/applicants';
 import { candidateGradient } from '../../lib/format';
 
-import Pagination from '../jobs/Pagination';
+import PaginatedFooter from '../shared/PaginatedFooter';
 
 function initials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -29,22 +30,13 @@ const STAGE_STYLE: Record<string, { color: string; label: string }> = {
 
 // ── Props ───────────────────────────────────────────────────────────────────
 
-const SORT_OPTIONS = [
-  { value: 'newest', label: 'Creation date: Newest first' },
-  { value: 'oldest', label: 'Creation date: Oldest first' },
-  { value: 'name_asc', label: 'Name: A → Z' },
-  { value: 'name_desc', label: 'Name: Z → A' },
-];
-
 interface ApplicantsListViewProps {
   applicants: ApplicantListItem[];
   total: number;
   page: number;
+  pageSize: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  limit: number;
-  sort: string;
-  onSortChange: (value: string) => void;
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -53,72 +45,44 @@ export default function ApplicantsListView({
   applicants,
   total,
   page,
+  pageSize,
   totalPages,
   onPageChange,
-  limit,
-  sort,
-  onSortChange,
 }: ApplicantsListViewProps) {
-  const start = (page - 1) * limit + 1;
-  const end = Math.min(page * limit, total);
-
   return (
-    <div
-      className="bg-white rounded-2xl shadow-card overflow-hidden"
-      style={{ border: '1px solid #F3F4F6' }}
-    >
-      {/* Results header */}
-      <div
-        className="flex items-center justify-between px-6 py-3"
-        style={{ borderBottom: '1px solid #F3F4F6' }}
-      >
-        <div className="flex items-center gap-3">
-          <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-primary" />
-          <span className="text-[13px] font-semibold text-gray-500 tracking-wide uppercase">
-            {total} {total === 1 ? 'Applicant' : 'Applicants'}
-          </span>
-        </div>
-        <select
-          value={sort}
-          onChange={(e) => onSortChange(e.target.value)}
-          className="text-[13px] text-gray-500 bg-transparent border-none cursor-pointer focus:outline-none"
-        >
-          {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Column headers */}
-      <div className="grid grid-cols-2 px-6 py-2" style={{ borderBottom: '1px solid #F3F4F6' }}>
-        <span className="text-[11px] font-semibold text-gray-400 tracking-wider uppercase pl-10">
-          Applicant Information
-        </span>
-        <span className="text-[11px] font-semibold text-gray-400 tracking-wider uppercase">
-          Job Status
-        </span>
-      </div>
-
-      {/* Rows */}
+    <div>
       {applicants.length === 0 ? (
         <div className="flex items-center justify-center py-16 text-[14px] text-gray-400">
           No applicants found
         </div>
       ) : (
-        applicants.map((a) => <ApplicantRow key={a.applicationId} applicant={a} />)
-      )}
-
-      {/* Pagination footer */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between px-6">
-          <span className="text-[13px] text-gray-400">
-            Showing {start}-{end} of {total}
-          </span>
-          <Pagination currentPage={page} totalPages={totalPages} onPageChange={onPageChange} />
+        <div className="overflow-x-auto">
+          <table className="w-full table-fixed">
+            <colgroup>
+              <col style={{ width: '28%' }} />
+              <col style={{ width: '28%' }} />
+              <col style={{ width: '24%' }} />
+              <col style={{ width: '20%' }} />
+            </colgroup>
+            <tbody>
+              {applicants.map((a) => (
+                <ApplicantRow key={a.applicationId} applicant={a} />
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
+
+      <PaginatedFooter
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        totalPages={totalPages}
+        onPageChange={onPageChange}
+        itemLabel="applicants"
+        className="px-6 py-4"
+        style={{ borderTop: '1px solid #F3F4F6' }}
+      />
     </div>
   );
 }
@@ -127,6 +91,8 @@ export default function ApplicantsListView({
 
 function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
   const router = useRouter();
+  const [hovered, setHovered] = useState(false);
+
   const fullName = `${applicant.firstName} ${applicant.lastName}`;
   const [g1, g2] = candidateGradient(fullName);
   const stageKey = applicant.stage ?? '';
@@ -140,70 +106,82 @@ function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
   })();
 
   return (
-    <div
-      className="grid grid-cols-2 px-6 py-4 items-start hover:bg-gray-50/50 transition-colors cursor-pointer"
-      style={{ borderBottom: '1px solid #F9FAFB' }}
+    <tr
+      className="border-t border-gray-100 cursor-pointer"
       onClick={() => router.push(`/recruit/applicants/${applicant.applicationId}`)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        background: hovered ? '#FAFAFA' : 'white',
+        borderLeft: hovered ? '3px solid #BFDBFE' : '3px solid transparent',
+        boxShadow: hovered ? '0 4px 20px rgba(0,0,0,0.08)' : 'none',
+      }}
     >
-      {/* Left: Candidate info */}
-      <div className="flex items-start gap-3">
-        <input type="checkbox" className="mt-3 w-4 h-4 rounded border-gray-300 text-primary" />
-        <div
-          className="w-10 h-10 rounded-full flex items-center justify-center text-white text-[13px] font-bold shrink-0"
-          style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
-        >
-          {initials(applicant.firstName, applicant.lastName)}
-        </div>
-        <div className="min-w-0">
-          <p className="text-[14px] font-semibold text-foreground leading-tight">{fullName}</p>
-          {applicant.title && (
-            <p className="text-[13px] text-foreground-muted mt-0.5">{applicant.title}</p>
-          )}
-          {applicant.education && (
-            <p className="text-[12px] text-gray-400 mt-0.5">{applicant.education}</p>
-          )}
-          {applicant.location && (
-            <p className="text-[12px] text-gray-400 mt-0.5 flex items-center gap-1">
-              <MapPin size={11} />
-              {applicant.location}
+      <td className="py-3 pl-4 pr-3">
+        <div className="flex items-center gap-3">
+          <div
+            className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-[12px] font-black shrink-0"
+            style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
+          >
+            {initials(applicant.firstName, applicant.lastName)}
+          </div>
+          <div className="min-w-0">
+            <p className="text-[14px] font-semibold text-foreground leading-tight truncate">
+              {fullName}
             </p>
-          )}
-          {applicant.tags.length > 0 && (
-            <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-              {applicant.tags.map((tag: (typeof applicant.tags)[number]) => (
-                <span
-                  key={tag.id}
-                  className="text-[11px] font-medium px-2 py-0.5 rounded-md"
-                  style={{
-                    background: tag.color ? `${tag.color}18` : '#EEF2FF',
-                    color: tag.color ?? '#6366F1',
-                  }}
-                >
-                  #{tag.name}
-                </span>
-              ))}
-            </div>
-          )}
+            {applicant.title && (
+              <p className="text-[13px] text-foreground-muted mt-0.5 truncate">{applicant.title}</p>
+            )}
+            {applicant.education && (
+              <p className="text-[12px] text-gray-400 mt-0.5 truncate">{applicant.education}</p>
+            )}
+          </div>
         </div>
-      </div>
+      </td>
 
-      {/* Right: Job status */}
-      <div className="min-w-0">
-        <p className="text-[14px] font-semibold text-foreground leading-tight">
+      <td className="p-3">
+        <p className="text-[14px] font-medium text-gray-700 leading-tight truncate">
           {applicant.jobTitle}
         </p>
-        {applicant.location && (
-          <p className="text-[13px] text-foreground-muted mt-0.5">{applicant.location}</p>
+        {(applicant.tags?.length ?? 0) > 0 && (
+          <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+            {(applicant.tags ?? []).map((tag) => (
+              <span
+                key={tag.id}
+                className="text-[11px] font-medium px-2 py-0.5 rounded-md"
+                style={{
+                  background: tag.color ? `${tag.color}18` : '#EEF2FF',
+                  color: tag.color ?? '#6366F1',
+                }}
+              >
+                #{tag.name}
+              </span>
+            ))}
+          </div>
         )}
-        <p className="text-[13px] font-semibold mt-1" style={{ color: stage.color }}>
+      </td>
+
+      <td className="p-3">
+        {applicant.location && (
+          <div className="text-[14px] font-medium text-gray-700 leading-tight flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-blue-100 text-blue-500">
+              <MapPin size={15} />
+            </div>
+            <span className="truncate">{applicant.location}</span>
+          </div>
+        )}
+      </td>
+
+      <td className="p-3">
+        <p className="text-[14px] font-medium" style={{ color: stage.color }}>
           At {stage.label} stage
         </p>
-        <p className="text-[12px] text-gray-400 mt-0.5">
+        <p className="text-[13px] text-foreground-muted mt-0.5 truncate">
           {applicant.source ? `via ${applicant.source}` : ''}
           {applicant.source && relTime ? ' · ' : ''}
           {relTime}
         </p>
-      </div>
-    </div>
+      </td>
+    </tr>
   );
 }

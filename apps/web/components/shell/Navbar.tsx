@@ -9,7 +9,7 @@
  * Layout (three zones):
  *   Left   — PayEzy logo + module badge
  *   Centre — navigation links (desktop), hidden on mobile
- *   Right  — search, notifications, avatar, hamburger (mobile)
+ *   Right  — notifications, avatar, hamburger (mobile)
  *
  * Specs:
  *   Height:      72px
@@ -23,7 +23,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search, Menu, X, LogOut, Settings as SettingsIcon } from 'lucide-react';
+import { Menu, X, LogOut, Settings as SettingsIcon } from 'lucide-react';
 
 import { NotificationDropdown } from '../../features/recruit/components/notifications/NotificationDropdown';
 import { useLogout } from '../../features/recruit/hooks/useLogout';
@@ -192,17 +192,8 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
           })}
         </div>
 
-        {/* Right — Search, notifications, avatar, hamburger ───────── */}
+        {/* Right — notifications, avatar, hamburger ───────────────── */}
         <div className="flex shrink-0 items-center gap-1.5">
-          {/* Search */}
-          <button
-            type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted transition-all hover:bg-foreground/4 hover:text-foreground"
-            aria-label="Search"
-          >
-            <Search size={20} strokeWidth={1.8} />
-          </button>
-
           {/* Notifications */}
           <NotificationDropdown />
 

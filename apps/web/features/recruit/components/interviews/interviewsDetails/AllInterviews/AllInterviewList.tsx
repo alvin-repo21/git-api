@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import {
@@ -21,7 +21,6 @@ import {
 import {
   Button,
   Input,
-  Card,
   Select,
   SelectTrigger,
   SelectContent,
@@ -33,7 +32,8 @@ import {
   DropdownMenuItem,
 } from '@payezy/ui';
 import type { InterviewScheduleResponse } from '@payezy/contracts';
-import { fetchAllInterviews } from '../../../../api/interviews';
+import { fetchInterviewsPage } from '../../../../api/interviews';
+import PaginatedFooter from '../../../shared/PaginatedFooter';
 import { fetchJobs } from '../../../../api/jobs';
 import { useAuthStore } from '../../../../stores/authStore';
 import { useCompleteInterview } from '../../../../hooks/useCompleteInterview';
@@ -114,39 +114,57 @@ export default function InterviewsAllInterviews() {
     null,
   );
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [jobFilter, setJobFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
+  const [page, setPage] = useState(1);
+
+  const PAGE_SIZE = 10;
+
+  useEffect(() => {
+    if (search.length < 2) {
+      setDebouncedSearch('');
+      return;
+    }
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const apiParams = useMemo(
     () => ({
-      ...(search && { search }),
+      ...(debouncedSearch.length >= 2 && { search: debouncedSearch }),
       ...(jobFilter !== 'all' && { jobPostingId: jobFilter }),
       ...(statusFilter !== 'all' && { status: statusFilter }),
       ...(typeFilter !== 'all' && { interviewType: typeFilter }),
       ...dateRangeFor(dateFilter),
     }),
-    [search, jobFilter, statusFilter, typeFilter, dateFilter],
+    [debouncedSearch, jobFilter, statusFilter, typeFilter, dateFilter],
   );
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['all-interviews', tenantId, apiParams],
+    queryKey: ['all-interviews', tenantId, apiParams, page],
     queryFn: () =>
-      fetchAllInterviews(tenantId!, apiParams as Parameters<typeof fetchAllInterviews>[1]),
+      fetchInterviewsPage(tenantId!, { ...apiParams, page, limit: PAGE_SIZE } as Parameters<
+        typeof fetchInterviewsPage
+      >[1]),
     enabled: !!tenantId,
     staleTime: 30_000,
   });
 
   const { data: jobsData } = useQuery({
     queryKey: ['jobs-list-filter', tenantId],
+    // TODO: switch to a searchable dropdown once a tenant may have more than 100 jobs
     queryFn: () => fetchJobs(tenantId!, { limit: 100 }),
     enabled: !!tenantId,
     staleTime: 30_000,
   });
 
   const jobOptions = jobsData?.data ?? [];
-  const allItems: InterviewScheduleResponse[] = data ?? [];
+  const allItems: InterviewScheduleResponse[] = data?.data ?? [];
+  const total = data?.meta.total ?? 0;
+  const totalPages = data?.meta.totalPages ?? 1;
 
   const hasActiveFilter =
     search !== '' ||
@@ -161,107 +179,142 @@ export default function InterviewsAllInterviews() {
     setStatusFilter('all');
     setTypeFilter('all');
     setDateFilter('all');
+    setPage(1);
   }
 
   return (
-    <div className="py-3">
+    <div className="">
       {/* ── Table + Toolbar ──────────────────────────────────────────────────── */}
-      <Card className="overflow-hidden rounded-xl border border-gray-100 gap-0 py-0">
+      <div className="bg-white rounded-2xl shadow-card overflow-hidden border-gray-100 gap-0 py-0">
         {/* Toolbar */}
-        <div className="flex items-center gap-3 flex-wrap px-4 py-3 border-b border-gray-100">
-          <div className="relative flex-1">
-            <Search
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
-            <Input
-              placeholder="Search by candidate name, job, or interviewer..."
-              className="pl-9 h-9 text-sm"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+        <div className="flex flex-wrap px-5 py-3 border-b border-gray-100 items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-semibold text-gray-500 tracking-wide uppercase whitespace-nowrap">
+              {total} {total === 1 ? 'Interview' : 'Interviews'}
+            </span>
           </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="relative">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              />
+              <Input
+                placeholder="Search interviews (min. 2 chars)"
+                className="pl-9 h-9 text-sm w-82 rounded-xl"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
 
-          <Select value={jobFilter} onValueChange={setJobFilter}>
-            <SelectTrigger className="h-9 text-sm w-36">
-              <SelectValue placeholder="All Jobs" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Jobs</SelectItem>
-              {jobOptions.map((job) => (
-                <SelectItem key={job.id} value={job.id}>
-                  {job.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select
+              value={jobFilter}
+              onValueChange={(v) => {
+                setJobFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="h-9 text-sm w-36 rounded-xl">
+                <SelectValue placeholder="All Jobs" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Jobs</SelectItem>
+                {jobOptions.map((job) => (
+                  <SelectItem key={job.id} value={job.id}>
+                    {job.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-9 text-sm w-33">
-              <SelectValue placeholder="All Statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="SCHEDULED">Scheduled</SelectItem>
-              <SelectItem value="COMPLETED">Completed</SelectItem>
-              <SelectItem value="CANCELLED">Cancelled</SelectItem>
-              <SelectItem value="NO_SHOW">No Show</SelectItem>
-            </SelectContent>
-          </Select>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="h-9 text-sm w-33 rounded-xl">
+                <SelectValue placeholder="All Statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="SCHEDULED">Scheduled</SelectItem>
+                <SelectItem value="COMPLETED">Completed</SelectItem>
+                <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                <SelectItem value="NO_SHOW">No Show</SelectItem>
+              </SelectContent>
+            </Select>
 
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="h-9 text-sm w-30">
-              <SelectValue placeholder="All Types" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="PHONE">Phone</SelectItem>
-              <SelectItem value="VIDEO">Video</SelectItem>
-              <SelectItem value="IN_PERSON">In Person</SelectItem>
-              <SelectItem value="TECHNICAL">Technical</SelectItem>
-              <SelectItem value="PANEL">Panel</SelectItem>
-            </SelectContent>
-          </Select>
+            <Select
+              value={typeFilter}
+              onValueChange={(v) => {
+                setTypeFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="h-9 text-sm w-30 rounded-xl">
+                <SelectValue placeholder="All Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="PHONE">Phone</SelectItem>
+                <SelectItem value="VIDEO">Video</SelectItem>
+                <SelectItem value="IN_PERSON">In Person</SelectItem>
+                <SelectItem value="TECHNICAL">Technical</SelectItem>
+                <SelectItem value="PANEL">Panel</SelectItem>
+              </SelectContent>
+            </Select>
 
-          <Select value={dateFilter} onValueChange={setDateFilter}>
-            <SelectTrigger className="h-9 text-sm w-30">
-              <SelectValue placeholder="Any Date" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Any Date</SelectItem>
-              <SelectItem value="today">Today</SelectItem>
-              <SelectItem value="week">This Week</SelectItem>
-              <SelectItem value="month">This Month</SelectItem>
-            </SelectContent>
-          </Select>
+            <Select
+              value={dateFilter}
+              onValueChange={(v) => {
+                setDateFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="h-9 text-sm w-30 rounded-xl">
+                <SelectValue placeholder="Any Date" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Any Date</SelectItem>
+                <SelectItem value="today">Today</SelectItem>
+                <SelectItem value="week">This Week</SelectItem>
+                <SelectItem value="month">This Month</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-sm">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50/60">
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-24">
-                  Date/Time
+              <tr className="border-b border-gray-100 bg-gray-50">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-600">
+                  Applicants
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                  Candidate
-                </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-600">
                   Job
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32.5">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-600">
+                  Date/Time
+                </th>
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-600">
                   Type
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-17">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-600 w-35">
                   Round
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-600">
                   Interviewer
                 </th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 w-32">
+                <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-600">
                   Status
                 </th>
-                <th className="w-10" />
+                <th className="w-25" />
               </tr>
             </thead>
             <tbody>
@@ -305,7 +358,16 @@ export default function InterviewsAllInterviews() {
             </tbody>
           </table>
         </div>
-      </Card>
+        <PaginatedFooter
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={total}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          itemLabel="interviews"
+          style={{ borderTop: '1px solid #F3F4F6' }}
+        />
+      </div>
 
       <InterviewDetailPanel
         interview={selectedInterview}
@@ -324,6 +386,7 @@ function InterviewRow({
   item: InterviewScheduleResponse;
   onSelect: (item: InterviewScheduleResponse) => void;
 }) {
+  const [hovered, setHovered] = useState(false);
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
   const completeMutation = useCompleteInterview();
   const { formatTime, formatDate } = useDateTimeFormat();
@@ -368,33 +431,44 @@ function InterviewRow({
 
   return (
     <tr
-      className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors last:border-0 cursor-pointer"
+      className="border-t border-gray-100 cursor-pointer transition-all"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       onClick={() => onSelect(item)}
+      style={{
+        background: hovered ? '#FAFAFA' : 'white',
+        borderLeft: hovered ? '3px solid #BFDBFE' : '3px solid transparent',
+        boxShadow: hovered ? '0 4px 20px rgba(0,0,0,0.08)' : 'none',
+      }}
     >
-      {/* DATE/TIME */}
-      <td className="px-4 py-3.5 align-middle">
-        <div className="text-[13px] font-semibold text-gray-800 whitespace-nowrap">{dateStr}</div>
-        <div className="text-[11px] text-gray-400 mt-0.5">{timeStr}</div>
-      </td>
-
       {/* CANDIDATE */}
       <td className="px-4 py-3.5 align-middle">
         <div className="flex items-center gap-2.5">
           <div
-            className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold shrink-0"
+            className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-[12px] font-black shrink-0"
             style={{ background: avatarColor }}
           >
             {initials}
           </div>
-          <span className="text-[13px] text-gray-800 font-medium">{candidateName}</span>
+          <span className="text-[14px] font-semibold text-foreground leading-tight truncate">
+            {candidateName}
+          </span>
         </div>
       </td>
 
       {/* JOB */}
       <td className="px-4 py-3.5 align-middle">
-        <span className="text-[13px] text-gray-800">{jobTitle}</span>
+        <span className="text-[14px] font-medium text-gray-700 leading-tight truncate">
+          {jobTitle}
+        </span>
       </td>
-
+      {/* DATE/TIME */}
+      <td className="px-4 py-3.5 align-middle">
+        <div className="text-[14px] font-medium text-gray-700 leading-tight truncate">
+          {dateStr}
+        </div>
+        <div className="text-[13px] text-foreground-muted mt-0.5 truncate">{timeStr}</div>
+      </td>
       {/* TYPE */}
       <td className="px-4 py-3.5 align-middle">
         <span
@@ -408,14 +482,16 @@ function InterviewRow({
 
       {/* ROUND */}
       <td className="px-4 py-3.5 align-middle">
-        <span className="text-[13px] text-gray-600">{item.round}</span>
+        <span className="text-[14px] font-medium text-gray-700 leading-tight truncate">
+          {item.round}
+        </span>
       </td>
 
       {/* INTERVIEWER */}
       <td className="px-4 py-3.5 align-middle">
         {interviewerNames.length > 0 ? (
           <div className="flex items-center gap-1.5">
-            <span className="text-[13px] text-gray-700 font-medium truncate max-w-[120px]">
+            <span className="text-[14px] font-medium text-gray-700 leading-tight truncate">
               {interviewerNames[0]}
             </span>
             {interviewerNames.length > 1 && (
@@ -428,7 +504,7 @@ function InterviewRow({
             )}
           </div>
         ) : (
-          <span className="text-[13px] text-gray-400">
+          <span className="text-[14px] font-medium text-gray-700 leading-tight truncate">
             {interviewerCount === 0
               ? '—'
               : `${interviewerCount} interviewer${interviewerCount > 1 ? 's' : ''}`}
@@ -455,7 +531,7 @@ function InterviewRow({
       </td>
 
       {/* ACTIONS */}
-      <td className="pr-2 py-3.5 align-middle text-right">
+      <td className="px-4 py-3.5 align-middle">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full">

@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   Calendar,
   MessageCircle,
-  Mail,
   Star,
   Clock,
   MapPin,
@@ -13,7 +12,7 @@ import {
 } from 'lucide-react';
 import { relativeTime, nameToColor } from './jobUtils';
 
-const SOURCE_LABELS = {
+const SOURCE_LABELS: Record<string, string> = {
   linkedin: 'LinkedIn',
   indeed: 'Indeed',
   reed: 'Reed',
@@ -21,7 +20,8 @@ const SOURCE_LABELS = {
   referral: 'Referral',
   cv_library: 'CV-Library',
 };
-const STAGE_COLORS = {
+
+const STAGE_COLORS: Record<string, string> = {
   new: '#4F46E5',
   screening: '#F59E0B',
   interview: '#10B981',
@@ -32,7 +32,30 @@ const STAGE_COLORS = {
   withdrawn: '#9CA3AF',
 };
 
-export default function ApplicantOverviewSidebar({ applicant, comments }) {
+interface Applicant {
+  applied_at?: string | null;
+  source?: string | null;
+  location?: string | null;
+  right_to_work?: boolean | string | null;
+  rating?: number | null;
+  pipeline_stage?: string | null;
+}
+
+interface Comment {
+  id: string;
+  content?: string | null;
+  profiles?: { full_name?: string | null } | null;
+}
+
+interface ApplicantOverviewSidebarProps {
+  applicant: Applicant | null;
+  comments?: Comment[];
+}
+
+export default function ApplicantOverviewSidebar({
+  applicant,
+  comments,
+}: ApplicantOverviewSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   if (!applicant) return null;
 
@@ -54,10 +77,10 @@ export default function ApplicantOverviewSidebar({ applicant, comments }) {
 
   const appliedDate = applicant.applied_at ? new Date(applicant.applied_at) : null;
   const daysInPipeline = appliedDate
-    ? Math.max(0, Math.round((Date.now() - appliedDate) / 86400000))
+    ? Math.max(0, Math.round((Date.now() - appliedDate.getTime()) / 86400000))
     : null;
-  const latestComments = (comments || []).slice(-2).reverse();
-  const stageColor = STAGE_COLORS[applicant.pipeline_stage] || '#9CA3AF';
+  const latestComments = (comments ?? []).slice(-2).reverse();
+  const stageColor = (applicant.pipeline_stage ? STAGE_COLORS[applicant.pipeline_stage] : null) ?? '#9CA3AF';
 
   return (
     <div
@@ -88,27 +111,31 @@ export default function ApplicantOverviewSidebar({ applicant, comments }) {
             Quick Info
           </div>
           <div className="space-y-2.5">
-            {[
+            {(
               [
-                Calendar,
-                'Applied',
-                appliedDate
-                  ? appliedDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-                  : '—',
-              ],
-              [
-                Briefcase,
-                'Source',
-                applicant.source ? SOURCE_LABELS[applicant.source] || applicant.source : '—',
-              ],
-              [Clock, 'Days in Pipeline', daysInPipeline != null ? `${daysInPipeline}d` : '—'],
-              [MapPin, 'Location', applicant.location || '—'],
-              [
-                CheckCircle,
-                'Right to Work',
-                applicant.right_to_work ? 'Confirmed' : 'Not confirmed',
-              ],
-            ].map(([Icon, k, v]) => (
+                [
+                  Calendar,
+                  'Applied',
+                  appliedDate
+                    ? appliedDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+                    : '—',
+                ],
+                [
+                  Briefcase,
+                  'Source',
+                  applicant.source
+                    ? (SOURCE_LABELS[applicant.source] ?? applicant.source)
+                    : '—',
+                ],
+                [Clock, 'Days in Pipeline', daysInPipeline != null ? `${daysInPipeline}d` : '—'],
+                [MapPin, 'Location', applicant.location ?? '—'],
+                [
+                  CheckCircle,
+                  'Right to Work',
+                  applicant.right_to_work ? 'Confirmed' : 'Not confirmed',
+                ],
+              ] as const
+            ).map(([Icon, k, v]) => (
               <div key={k} className="flex items-center gap-2">
                 <div
                   className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
@@ -144,7 +171,7 @@ export default function ApplicantOverviewSidebar({ applicant, comments }) {
           </div>
         </div>
 
-        {applicant.rating > 0 && (
+        {(applicant.rating ?? 0) > 0 && (
           <div
             className="rounded-[14px] p-4"
             style={{ background: 'white', border: '1px solid #F1F5F9' }}
@@ -157,8 +184,8 @@ export default function ApplicantOverviewSidebar({ applicant, comments }) {
                 <Star
                   key={n}
                   size={15}
-                  fill={n <= applicant.rating ? '#F59E0B' : 'none'}
-                  style={{ color: n <= applicant.rating ? '#F59E0B' : '#E5E7EB' }}
+                  fill={n <= (applicant.rating ?? 0) ? '#F59E0B' : 'none'}
+                  style={{ color: n <= (applicant.rating ?? 0) ? '#F59E0B' : '#E5E7EB' }}
                 />
               ))}
               <span className="text-[12px] font-semibold text-gray-600 ml-1">
@@ -178,8 +205,8 @@ export default function ApplicantOverviewSidebar({ applicant, comments }) {
             </div>
             <div className="space-y-3">
               {latestComments.map((c) => {
-                const authorName = c.profiles?.full_name || 'Team Member';
-                const [cg1, cg2] = nameToColor(authorName);
+                const authorName = c.profiles?.full_name ?? 'Team Member';
+                const [cg1 = '#818CF8', cg2 = '#60A5FA'] = nameToColor(authorName) ?? [];
                 return (
                   <div key={c.id} className="flex items-start gap-2">
                     <div
@@ -189,7 +216,7 @@ export default function ApplicantOverviewSidebar({ applicant, comments }) {
                       {authorName
                         .split(' ')
                         .slice(0, 2)
-                        .map((w) => w[0])
+                        .map((w) => w[0] ?? '')
                         .join('')
                         .toUpperCase()}
                     </div>
