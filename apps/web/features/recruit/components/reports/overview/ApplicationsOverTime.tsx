@@ -30,7 +30,7 @@ export function ApplicationsOverTime() {
   const maxCount = Math.max(...chartData.map((d) => d.count), 4);
 
   return (
-    <div className="bg-white rounded-2xl border border-[#e5e7eb] p-5">
+    <div className="bg-white rounded-2xl border border-[#e5e7eb] p-5" onMouseDown={(e) => e.preventDefault()}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
           <div

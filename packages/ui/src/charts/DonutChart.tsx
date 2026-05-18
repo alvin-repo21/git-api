@@ -18,7 +18,6 @@
 
 'use client';
 
-import * as React from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 interface DataPoint {
@@ -51,7 +50,7 @@ export function DonutChart({
   const chartData = data.map((d) => ({ name: d.label, value: d.value }));
 
   return (
-    <div className={className} style={{ height }}>
+    <div className={className} style={{ height }} onMouseDown={(e) => e.preventDefault()}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie

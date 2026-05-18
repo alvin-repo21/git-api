@@ -333,7 +333,7 @@ function MonthView({
                   <div className="relative">
                     {hoveredKey === k && (
                       <div
-                        className="fixed inset-0 z-40 h-full"
+                        className="fixed inset-0 z-60 h-full"
                         onClick={() => setHoveredKey(null)}
                       />
                     )}
