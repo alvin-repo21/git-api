@@ -57,7 +57,7 @@ export function TopSources() {
         </div>
       ) : (
         <div className="flex items-center gap-6 flex-1">
-          <div className="relative shrink-0" style={{ width: 160, height: 160 }}>
+          <div className="relative shrink-0" style={{ width: 160, height: 160 }} onMouseDown={(e) => e.preventDefault()}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie

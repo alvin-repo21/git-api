@@ -12,12 +12,7 @@ function getErrorMessage(error: unknown): string {
   return typeof msg === 'string' ? msg : 'Failed to send email. Please try again.';
 }
 
-const MERGE_FIELDS = [
-  'candidate_name',
-  'first_name',
-  'last_name',
-  'job_title',
-];
+const MERGE_FIELDS = ['candidate_name', 'first_name', 'last_name', 'job_title'];
 
 interface Props {
   open: boolean;
@@ -41,7 +36,10 @@ function resolveMergeFieldsForPreview(
 ): string {
   if (!text) return '';
   return text
-    .replace(/\{candidate_name\}/g, `${applicant?.first_name ?? ''} ${applicant?.last_name ?? ''}`.trim())
+    .replace(
+      /\{candidate_name\}/g,
+      `${applicant?.first_name ?? ''} ${applicant?.last_name ?? ''}`.trim(),
+    )
     .replace(/\{first_name\}/g, applicant?.first_name ?? '')
     .replace(/\{last_name\}/g, applicant?.last_name ?? '')
     .replace(/\{job_title\}/g, job?.title ?? '');
@@ -124,13 +122,18 @@ export default function EmailComposePanel({ open, onClose, applicant, job }: Pro
 
   const resolvedSubject = resolveMergeFieldsForPreview(subject, applicant, job);
   const resolvedBody = resolveMergeFieldsForPreview(body, applicant, job);
-  const canSend = (subject.trim() || selectedTemplate) && (body.trim() || selectedTemplate) && job?.applicationId;
+  const canSend =
+    (subject.trim() || selectedTemplate) && (body.trim() || selectedTemplate) && job?.applicationId;
 
   return (
     <>
-      <div className="fixed inset-0 z-40 h-full bg-black/20" onClick={onClose} />
       <div
-        className="fixed right-0 top-0 bottom-0 z-50 flex flex-col h-full shadow-2xl"
+        className="fixed inset-0 z-60 h-full bg-black/20"
+        style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
+        onClick={onClose}
+      />
+      <div
+        className="fixed right-0 top-0 bottom-0 z-60 flex flex-col h-full shadow-2xl"
         style={{
           width: 480,
           background: 'white',
@@ -303,14 +306,20 @@ export default function EmailComposePanel({ open, onClose, applicant, job }: Pro
 
           {/* Error message */}
           {sendEmail.isError && (
-            <div className="rounded-[10px] px-4 py-3 text-[13px] text-red-700" style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
+            <div
+              className="rounded-[10px] px-4 py-3 text-[13px] text-red-700"
+              style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}
+            >
               {getErrorMessage(sendEmail.error)}
             </div>
           )}
 
           {/* Success message */}
           {sendSuccess && (
-            <div className="rounded-[10px] px-4 py-3 text-[13px] text-green-700" style={{ background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+            <div
+              className="rounded-[10px] px-4 py-3 text-[13px] text-green-700"
+              style={{ background: '#F0FDF4', border: '1px solid #BBF7D0' }}
+            >
               Email sent successfully!
             </div>
           )}
@@ -334,9 +343,13 @@ export default function EmailComposePanel({ open, onClose, applicant, job }: Pro
             style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
           >
             {sendEmail.isPending ? (
-              <><Loader2 size={13} className="animate-spin" /> Sending...</>
+              <>
+                <Loader2 size={13} className="animate-spin" /> Sending...
+              </>
             ) : (
-              <><Send size={13} /> Send Email</>
+              <>
+                <Send size={13} /> Send Email
+              </>
             )}
           </button>
         </div>

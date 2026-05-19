@@ -228,9 +228,9 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
 
   return (
     <>
-      <div className="fixed inset-0 z-40 h-full bg-black/20" onClick={onClose} />
+      <div className="fixed inset-0 z-60 h-full bg-black/20" onClick={onClose} />
       <div
-        className="fixed right-0 top-0 bottom-0 z-50 flex flex-col shadow-2xl overflow-hidden"
+        className="fixed right-0 top-0 bottom-0 z-60 flex flex-col shadow-2xl overflow-hidden"
         style={{
           width: 520,
           background: 'white',

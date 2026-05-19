@@ -30,7 +30,10 @@ export function ApplicationsOverTime() {
   const maxCount = Math.max(...chartData.map((d) => d.count), 4);
 
   return (
-    <div className="bg-white rounded-2xl border border-[#e5e7eb] p-5">
+    <div
+      className="bg-white rounded-2xl border border-[#e5e7eb] p-5"
+      onMouseDown={(e) => e.preventDefault()}
+    >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
           <div
@@ -55,7 +58,10 @@ export function ApplicationsOverTime() {
       {isLoading ? (
         <div className="animate-pulse bg-gray-100 rounded-lg" style={{ height: 200 }} />
       ) : isError ? (
-        <div className="flex items-center justify-center text-[13px] text-gray-400" style={{ height: 200 }}>
+        <div
+          className="flex items-center justify-center text-[13px] text-gray-400"
+          style={{ height: 200 }}
+        >
           Failed to load data
         </div>
       ) : (

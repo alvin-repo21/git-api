@@ -1,45 +1,39 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { ArrowLeftRight } from 'lucide-react';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { useReportsOverview } from '@/features/recruit/hooks/useReportsOverview';
 
 const STAGE_COLOR: Record<string, string> = {
-  APPLIED:            '#6366f1',
-  SCREENING:          '#F59E0B',
-  PANEL_INTERVIEW:    '#10B981',
-  ASSESSMENT:         '#8B5CF6',
+  APPLIED: '#6366f1',
+  SCREENING: '#F59E0B',
+  PANEL_INTERVIEW: '#10B981',
+  ASSESSMENT: '#8B5CF6',
   STAKEHOLDER_REVIEW: '#06B6D4',
-  REFERENCE_CHECK:    '#9CA3AF',
-  OFFER:              '#EC4899',
-  HIRED:              '#059669',
-  REJECTED:           '#EF4444',
-  WITHDRAWN:          '#9CA3AF',
+  REFERENCE_CHECK: '#9CA3AF',
+  OFFER: '#EC4899',
+  HIRED: '#059669',
+  REJECTED: '#EF4444',
+  WITHDRAWN: '#9CA3AF',
 };
 
 const STAGE_LABEL: Record<string, string> = {
-  APPLIED:            'applied',
-  SCREENING:          'screening',
-  PANEL_INTERVIEW:    'interview',
-  ASSESSMENT:         'assessment',
+  APPLIED: 'applied',
+  SCREENING: 'screening',
+  PANEL_INTERVIEW: 'interview',
+  ASSESSMENT: 'assessment',
   STAKEHOLDER_REVIEW: 'stakeholder review',
-  REFERENCE_CHECK:    'reference check',
-  OFFER:              'offer',
-  HIRED:              'hired',
-  REJECTED:           'rejected',
-  WITHDRAWN:          'withdrawn',
+  REFERENCE_CHECK: 'reference check',
+  OFFER: 'offer',
+  HIRED: 'hired',
+  REJECTED: 'rejected',
+  WITHDRAWN: 'withdrawn',
 };
 
 export function PipelineSnapshot() {
+  const router = useRouter();
   const { data, isLoading, isError } = useReportsOverview();
 
   type SnapshotRow = { stage: string; count: number; color: string };
@@ -67,10 +61,14 @@ export function PipelineSnapshot() {
           ))}
         </div>
       ) : isError ? (
-        <div className="flex items-center justify-center flex-1 text-[13px] text-gray-400" style={{ height: 272 }}>
+        <div
+          className="flex items-center justify-center flex-1 text-[13px] text-gray-400"
+          style={{ height: 272 }}
+        >
           Failed to load data
         </div>
       ) : (
+        <div onMouseDown={(e) => e.preventDefault()}>
         <ResponsiveContainer width="100%" height={272}>
           <BarChart
             layout="vertical"
@@ -105,13 +103,12 @@ export function PipelineSnapshot() {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        </div>
       )}
 
       <div className="flex items-center justify-between mt-2 pt-3 border-t border-[#f3f4f6]">
-        <span className="text-[13px] text-blue-600 font-medium">
-          Total: {total} candidates
-        </span>
-        <button className="text-[13px] text-blue-500 font-medium hover:text-blue-700 transition-colors">
+        <span className="text-[13px] text-blue-600 font-medium">Total: {total} Applicants</span>
+        <button onClick={() => router.push('/recruit/applicants')} className="text-[13px] text-blue-500 font-medium hover:text-blue-700 transition-colors bg-transparent border-0 outline-none cursor-pointer">
           View more →
         </button>
       </div>

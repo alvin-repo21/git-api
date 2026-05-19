@@ -333,7 +333,7 @@ function MonthView({
                   <div className="relative">
                     {hoveredKey === k && (
                       <div
-                        className="fixed inset-0 z-40 h-full"
+                        className="fixed inset-0 z-60 h-full"
                         onClick={() => setHoveredKey(null)}
                       />
                     )}
@@ -407,7 +407,7 @@ function DayView({
           {HOURS.map((h) => (
             <div
               key={h}
-              className="absolute w-full flex items-start justify-end px-2 z-999"
+              className="absolute w-full flex items-start justify-end px-2 z-10"
               style={{ top: (h - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}
             >
               <span className="text-[11px] text-gray-400 -mt-2">{formatTimeParts(h, 0)}</span>

@@ -157,11 +157,15 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 z-40 h-full bg-black/20" onClick={onClose} />
+      <div
+        className="fixed inset-0 z-60 h-full bg-black/20"
+        style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
+        onClick={onClose}
+      />
 
       {/* Panel */}
       <div
-        className="fixed right-0 top-0 h-full z-50 w-120 bg-white flex flex-col shadow-2xl"
+        className="fixed right-0 top-0 h-full z-60 w-120 bg-white flex flex-col shadow-2xl"
         style={{ animation: 'slideInRight 0.3s cubic-bezier(0.16,1,0.3,1)' }}
       >
         {/* ── Header ───────────────────────────────────────────────────────── */}

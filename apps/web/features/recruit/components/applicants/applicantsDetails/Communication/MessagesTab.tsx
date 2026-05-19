@@ -22,7 +22,6 @@ interface Email {
   body: string;
 }
 
-
 function EmailRow({ email }: { email: Email }) {
   const [expanded, setExpanded] = useState(false);
   const st = EMAIL_STATUS_STYLE[email.status] ?? EMAIL_STATUS_STYLE.sent;
@@ -35,7 +34,7 @@ function EmailRow({ email }: { email: Email }) {
         style={{ background: 'white' }}
       >
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-black shrink-0"
+          className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-[10px] font-black shrink-0"
           style={{ background: 'linear-gradient(135deg,#818CF8,#60A5FA)' }}
         >
           TM
@@ -78,32 +77,15 @@ interface Props {
 }
 
 export function MessagesTab({ emails, onEmail }: Props) {
-
   if (emails.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center px-6">
         <div className="w-16 h-16 rounded-3xl flex items-center justify-center mb-4 bg-blue-50">
           <Mail size={28} style={{ color: '#1f52db' }} />
         </div>
-        <div className="text-[15px] font-bold text-gray-700 mb-1">Start the conversation</div>
+        <div className="text-[15px] font-bold text-gray-700 mb-1">No messages yet</div>
         <div className="text-[13px] text-gray-400 mb-5 max-w-xs">
-          Send an email to keep this applicant engaged. All correspondence will be tracked here.
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onEmail}
-            className="px-5 py-2 rounded-full text-[13px] font-bold text-white shadow-sm transition-all hover:opacity-90"
-            style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
-          >
-            Send email
-          </button>
-          <button
-            className="px-5 py-2 rounded-full text-[13px] font-bold transition-colors"
-            style={{ border: '1.5px solid #E5E7EB', color: '#9CA3AF' }}
-            disabled
-          >
-            Send text
-          </button>
+          All the messages you send will appear here.
         </div>
       </div>
     );
@@ -114,13 +96,6 @@ export function MessagesTab({ emails, onEmail }: Props) {
       {emails.map((e) => (
         <EmailRow key={e.id} email={e} />
       ))}
-      <button
-        onClick={onEmail}
-        className="flex items-center gap-2 px-4 py-2 rounded-[10px] text-[12px] font-bold transition-colors hover:bg-gray-100 mt-2"
-        style={{ border: '1.5px dashed #D1D5DB', color: '#6B7280' }}
-      >
-        <Mail size={12} /> Send another email
-      </button>
     </div>
   );
 }
