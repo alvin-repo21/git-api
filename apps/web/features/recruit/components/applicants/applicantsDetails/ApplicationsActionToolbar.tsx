@@ -133,9 +133,9 @@ export default function ApplicationsActionToolbar({
               return;
             }
             if (action === 'copy-link') {
-              void navigator.clipboard.writeText(window.location.href).then(() => {
-                addToast({ type: 'success', title: 'Link copied to clipboard' });
-              });
+              void navigator.clipboard.writeText(window.location.href)
+                .then(() => addToast({ type: 'success', title: 'Link copied to clipboard' }))
+                .catch(() => addToast({ type: 'error', title: 'Failed to copy link' }));
               return;
             }
             onAction?.(action);

@@ -174,7 +174,6 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
             onRestore={() => setRestoreOpen(true)}
             onEmail={() => setEmailOpen(true)}
             onSchedule={() => setScheduleOpen(true)}
-
           />
         </div>
       </div>

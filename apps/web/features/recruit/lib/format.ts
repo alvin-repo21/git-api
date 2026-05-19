@@ -23,17 +23,15 @@ export function candidateGradient(name: string): [string, string] {
   return CANDIDATE_GRADIENTS[Math.abs(hash) % CANDIDATE_GRADIENTS.length] ?? ['#818CF8', '#60A5FA'];
 }
 
-const DEPT_GRADIENTS: [string, string][] = [
-  ['#6366F1', '#8B5CF6'],
-  ['#0EA5E9', '#06B6D4'],
-  ['#10B981', '#34D399'],
-  ['#F59E0B', '#FBBF24'],
-  ['#EF4444', '#F97316'],
-  ['#EC4899', '#A855F7'],
-];
-
-export function deptGradient(name: string): [string, string] {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  return DEPT_GRADIENTS[Math.abs(hash) % DEPT_GRADIENTS.length] ?? ['#6366F1', '#8B5CF6'];
+export function deptGradient(name: string | null | undefined): [string, string] {
+  const palettes: [string, string][] = [
+    ['#6366f1', '#8b5cf6'], ['#cc9b1d', '#6366f1'],
+    ['#10b981', '#059669'], ['#fbbf24', '#a78bfa'],
+    ['#2ebd89', '#06b6d4'], ['#8b5cf6', '#7c3aed'],
+    ['#06b6d4', '#0891b2'], ['#f97316', '#ea580c'],
+  ];
+  const n = name || '';
+  let h = 0;
+  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) & 0xffff;
+  return palettes[h % palettes.length] ?? ['#6366f1', '#8b5cf6'];
 }

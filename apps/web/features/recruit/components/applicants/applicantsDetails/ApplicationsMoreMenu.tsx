@@ -1,7 +1,7 @@
 'use client';
 
 import { type ElementType, useState } from 'react';
-import { Star, Printer, Link, Archive, Trash2, MoreHorizontal } from 'lucide-react';
+import { Archive, Link, MoreHorizontal, Printer, Star, Trash2 } from 'lucide-react';
 
 interface MenuItem {
   icon: ElementType;

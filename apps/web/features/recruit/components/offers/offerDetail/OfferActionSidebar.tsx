@@ -572,7 +572,9 @@ function CandidateCard({ applicant }: { applicant: ApplicantDetailResponse | und
     (nameParts[0]?.[0] ?? '') + (nameParts.length > 1 ? (nameParts[nameParts.length - 1]?.[0] ?? '') : '')
   ).toUpperCase();
   const [g1 = '#34D399', g2 = '#06B6D4'] = nameToColor(name) ?? [];
-  const rightToWorkUnconfirmed = !candidate.rightToWork || candidate.rightToWork !== 'CONFIRMED';
+  const rightToWorkUnconfirmed =
+    !candidate.rightToWork ||
+    (candidate.rightToWork !== 'CONFIRMED' && candidate.rightToWork !== 'NOT_REQUIRED');
 
   return (
     <Card className="gap-0 py-0 shadow-none" style={{ border: '1px solid #E5E7EB' }}>
