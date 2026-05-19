@@ -18,6 +18,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
+import type { JobPosting } from '../../../../types';
 import { JobWizard } from '../JobWizard';
 
 // ── vi.hoisted — must run before vi.mock factories ─────────────────────────
@@ -209,10 +210,14 @@ function makeQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
+// Pre-populate employmentType so tests that advance past step 0 aren't blocked
+// by a missing employment type selection (PE-270 removed the FULL_TIME default).
+const WIZARD_INITIAL_DATA = { type: 'FULL_TIME' } as unknown as JobPosting;
+
 function renderWizard() {
   return render(
     <QueryClientProvider client={makeQueryClient()}>
-      <JobWizard mode="create" />
+      <JobWizard mode="create" initialData={WIZARD_INITIAL_DATA} />
     </QueryClientProvider>,
   );
 }
@@ -437,11 +442,12 @@ describe('AC4 — Salary Min must not exceed Salary Max', () => {
       ).toBeInTheDocument();
     });
 
-    // Fix the values
+    // Fix the values and provide the required salary type
     await user.clear(minInput);
     await user.type(minInput, '40000');
     await user.clear(maxInput);
     await user.type(maxInput, '80000');
+    await user.selectOptions(screen.getByRole('combobox', { name: /salary type/i }), 'ANNUAL');
     await clickNext(user);
 
     await waitFor(() => {

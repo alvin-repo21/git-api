@@ -65,7 +65,7 @@ export function JobWizardPreview({ form }: JobWizardPreviewProps) {
       <div className="bg-white rounded-[20px] shadow-sm p-5">
         <p className="text-xs font-bold text-primary uppercase tracking-wider mb-3">Preview</p>
 
-        <h3 className="text-lg font-bold text-gray-300 leading-snug">
+        <h3 className="text-lg font-bold text-gray-300 leading-snug break-words">
           {values.title ? (
             <span className="text-gray-900">{title}</span>
           ) : (

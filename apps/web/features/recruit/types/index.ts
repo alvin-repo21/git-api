@@ -48,17 +48,20 @@ export interface JobPosting {
   benefits?: string | null;
   headcount?: number;
   isConfidential?: boolean;
-  salaryMin?: number;
-  salaryMax?: number;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
   salaryCurrency: 'GBP' | 'EUR' | 'USD';
   salaryPeriod?: SalaryPeriod | null;
   requireCoverLetter?: boolean;
   rightToWorkCheck?: boolean;
+  remoteEligible?: boolean;
   gdprConsent?: boolean;
   equalOpportunityStatement?: string | null;
   publishToCareersPage?: boolean;
   internalNotes?: string | null;
   jobBoards?: string[];
+  screeningQuestions?: Array<{ id: string; question: string; type: string; required: boolean; options?: string[] }>;
+  hiringTeam?: Array<{ userId: string; role: string }>;
   applicationCount: number;
   vacancies?: number;
   viewCount?: number;
@@ -151,6 +154,10 @@ export interface ApiError {
   statusCode: number;
   message: string;
   code: string; // Machine-readable error code (e.g. 'CANDIDATE_NOT_FOUND')
+  details?: {
+    fieldErrors?: Record<string, string[]>;
+    formErrors?: string[];
+  };
 }
 
 // ── Dashboard / Analytics ─────────────────────────────────────────────────────

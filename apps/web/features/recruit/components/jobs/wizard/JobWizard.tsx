@@ -11,6 +11,7 @@ import { useCreateJob } from '../../../hooks/useCreateJob';
 import { useUpdateJob } from '../../../hooks/useUpdateJob';
 import { usePublishJob } from '../../../hooks/usePublishJob';
 import type { CreateJobPosting, UpdateJobPosting } from '@payezy/contracts';
+import { ScreeningQuestionSchema, HiringTeamMemberSchema } from '@payezy/contracts';
 import type { WizardMode } from './wizard.types';
 import { WIZARD_STEPS } from './wizard.types';
 import type { ApiError } from '../../../types';
@@ -24,13 +25,14 @@ import { HiringTeamStep } from './steps/HiringTeamStep';
 import { ApplicationSettingsStep } from './steps/ApplicationSettingsStep';
 import { PublishingStep } from './steps/PublishingStep';
 import type { JobPosting } from '../../../types';
+import { useUiStore } from '../../../stores/uiStore';
 
 interface JobWizardProps {
   mode: WizardMode;
   initialData?: JobPosting;
 }
 
-function toApiPayload(data: JobWizardFormData): CreateJobPosting {
+function toApiPayload(data: JobWizardFormData): Omit<CreateJobPosting, 'status'> {
   return {
     title: data.title,
     jobType: data.employmentType,
@@ -40,13 +42,13 @@ function toApiPayload(data: JobWizardFormData): CreateJobPosting {
     isConfidential: data.isConfidential,
     requireCoverLetter: data.requireCoverLetter,
     rightToWorkCheck: data.rightToWorkCheck,
+    remoteEligible: data.remoteEligible,
     gdprConsent: data.gdprConsent,
     publishToCareersPage: data.publishToCareersPage,
     jobBoards: data.jobBoards,
     screeningQuestions: data.screeningQuestions,
     hiringTeam: data.hiringTeam,
     currency: 'GBP',
-    status: 'DRAFT',
     ...(data.departmentId ? { departmentId: data.departmentId } : {}),
     ...(data.officeLocation ? { officeLocation: data.officeLocation } : {}),
     ...(data.experienceLevel ? { experienceLevel: data.experienceLevel } : {}),
@@ -107,6 +109,11 @@ const FIELD_TO_STEP: Record<string, number> = {
   internalNotes: 5,
 };
 
+// Precompiled once at module init — avoids reconstructing RegExp on every error line in the loop.
+const FIELD_REGEX: [RegExp, number][] = Object.entries(FIELD_TO_STEP).map(
+  ([field, idx]) => [new RegExp(`\\b${field.toLowerCase()}\\b`), idx],
+);
+
 /**
  * Extracts a human-readable message from anything thrown by apiClient
  * and tries to resolve a step index to navigate to.
@@ -130,16 +137,23 @@ function extractPublishError(error: unknown): { message: string; stepIndex?: num
 
     const raw = apiErr.message;
     // NestJS ValidationPipe can return message as string[]
-    const lines: string[] = Array.isArray(raw) ? raw : [String(raw)];
+    let lines: string[] = Array.isArray(raw) ? raw : [String(raw)];
+
+    // VALIDATION_ERROR: surface per-field messages instead of generic "Request validation failed"
+    if (apiErr.code === 'VALIDATION_ERROR' && apiErr.details?.fieldErrors) {
+      const fieldLines = Object.entries(apiErr.details.fieldErrors).flatMap(
+        ([field, msgs]) => msgs.map((m) => `${field}: ${m}`),
+      );
+      if (fieldLines.length > 0) lines = fieldLines;
+    }
+
     const message = lines.join(' · ');
 
     // Find the lowest-numbered step that's mentioned in the error text
     let stepIndex: number | undefined;
     for (const line of lines) {
       const lower = line.toLowerCase();
-      for (const [field, idx] of Object.entries(FIELD_TO_STEP)) {
-        // Match whole-word or camelCase boundary so "title" doesn't match "subtitle"
-        const re = new RegExp(`\\b${field.toLowerCase()}\\b`);
+      for (const [re, idx] of FIELD_REGEX) {
         if (re.test(lower)) {
           if (stepIndex === undefined || idx < stepIndex) stepIndex = idx;
         }
@@ -172,6 +186,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
 
+  const addToast = useUiStore((s) => s.addToast);
   const createJob = useCreateJob();
   const updateJob = useUpdateJob();
   const publishJob = usePublishJob();
@@ -179,41 +194,135 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
   const form = useForm<JobWizardFormData>({
     resolver: zodResolver(jobWizardSchema),
     mode: 'onTouched',
+    reValidateMode: 'onChange',
     defaultValues: {
       title: initialData?.title ?? '',
       description: initialData?.description ?? '',
-      requirements: '',
-      benefits: '',
-      employmentType: (initialData?.type as JobWizardFormData['employmentType']) ?? 'FULL_TIME',
-      workModel: 'HYBRID',
-      headcount: 1,
-      isConfidential: false,
-      screeningQuestions: [],
-      hiringTeam: [],
-      requireCoverLetter: false,
-      rightToWorkCheck: true,
-      remoteEligible: false,
-      gdprConsent: false,
-      publishToCareersPage: true,
-      jobBoards: [],
+      requirements: initialData?.requirements ?? '',
+      benefits: initialData?.benefits ?? '',
+      ...(initialData?.type ? { employmentType: initialData.type } : {}),
+      workModel: initialData?.workModel ?? 'HYBRID',
+      headcount: initialData?.headcount ?? 1,
+      isConfidential: initialData?.isConfidential ?? false,
+      departmentId: initialData?.departmentId ?? undefined,
+      officeLocation: initialData?.location || undefined,
+      experienceLevel: initialData?.experienceLevel ?? undefined,
+      hiringManagerId: initialData?.hiringManagerId ?? undefined,
+      salaryMin: initialData?.salaryMin ?? undefined,
+      salaryMax: initialData?.salaryMax ?? undefined,
+      salaryPeriod: initialData?.salaryPeriod ?? undefined,
+      closingDate: initialData?.closingDate ?? undefined,
+      equalOpportunityStatement: initialData?.equalOpportunityStatement ?? undefined,
+      internalNotes: initialData?.internalNotes ?? undefined,
+      requireCoverLetter: initialData?.requireCoverLetter ?? false,
+      rightToWorkCheck: initialData?.rightToWorkCheck ?? true,
+      remoteEligible: initialData?.remoteEligible ?? false,
+      gdprConsent: initialData?.gdprConsent ?? false,
+      publishToCareersPage: initialData?.publishToCareersPage ?? true,
+      jobBoards: initialData?.jobBoards ?? [],
+      // safeParse filters out items with unrecognised enum values (e.g. future backend roles
+      // not yet in the UI schema) rather than carrying them through with a blind cast.
+      screeningQuestions: (initialData?.screeningQuestions ?? []).filter(
+        (q) => ScreeningQuestionSchema.safeParse(q).success,
+      ) as JobWizardFormData['screeningQuestions'],
+      hiringTeam: (initialData?.hiringTeam ?? []).filter(
+        (m) => HiringTeamMemberSchema.safeParse(m).success,
+      ) as JobWizardFormData['hiringTeam'],
     },
   });
+
+  /**
+   * Explicitly enforce cross-field rules that zodResolver's superRefine may not surface
+   * when other fields carry type-level failures. Call after every form.trigger().
+   * Must mirror all four superRefine checks in job-wizard.schema.ts exactly.
+   */
+  const enforceCrossFieldErrors = useCallback(() => {
+    const vals = form.getValues();
+
+    // Mirror 1: office location required for onsite/hybrid
+    if ((vals.workModel === 'ON_SITE' || vals.workModel === 'HYBRID') && !vals.officeLocation) {
+      form.setError('officeLocation', {
+        type: 'manual',
+        message: 'Office location is required for on-site and hybrid roles',
+      });
+    }
+
+    // Mirror 2: salary period required when any salary value is set
+    if (
+      (Number.isFinite(vals.salaryMin as number) || Number.isFinite(vals.salaryMax as number)) &&
+      !vals.salaryPeriod
+    ) {
+      form.setError('salaryPeriod', {
+        type: 'manual',
+        message: 'Salary Type is required when a salary value is entered',
+      });
+    }
+
+    // Mirror 3: salary min must not exceed salary max
+    if (
+      Number.isFinite(vals.salaryMin as number) &&
+      Number.isFinite(vals.salaryMax as number) &&
+      (vals.salaryMin as number) > (vals.salaryMax as number)
+    ) {
+      form.setError('salaryMin', {
+        type: 'manual',
+        message: 'Salary Min must be less than or equal to Salary Max',
+      });
+    }
+
+    // Mirror 4: closing date must be today or future
+    if (vals.closingDate) {
+      const closing = new Date(vals.closingDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (closing < today) {
+        form.setError('closingDate', {
+          type: 'manual',
+          message: 'Application deadline must be today or a future date',
+        });
+      }
+    }
+  }, [form]);
 
   const handleNext = useCallback(async () => {
     const step = WIZARD_STEPS[activeStep];
     if (!step) return;
-    const valid = await form.trigger(step.fields as (keyof JobWizardFormData)[]);
-    if (valid) {
-      if (activeStep < WIZARD_STEPS.length - 1) setActiveStep((s) => s + 1);
-    } else {
-      const firstErrorField = step.fields.find((f) => form.getFieldState(f).invalid);
-      if (firstErrorField) {
-        document
-          .getElementById(firstErrorField)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+
+    // zodResolver validates the whole schema regardless of which fields are named.
+    // Calling trigger() with no args ensures nested array item errors (e.g.
+    // screeningQuestions[0].question) are written into form.formState.errors before
+    // we inspect them below. Passing only the top-level field name like
+    // 'screeningQuestions' causes trigger to return true even when child fields fail,
+    // because the error lives on the child path, not on the parent.
+    await form.trigger();
+
+    // Always clear future-step errors immediately after trigger() — trigger() (no-args)
+    // validates the full schema, polluting steps the user hasn't reached yet. We never
+    // want a step-N error to show the moment the user arrives there.
+    const futureStepFields = WIZARD_STEPS
+      .filter((_, i) => i > activeStep)
+      .flatMap((s) => s.fields) as (keyof JobWizardFormData)[];
+    if (futureStepFields.length > 0) form.clearErrors(futureStepFields);
+
+    // Explicitly enforce cross-field rules that zodResolver's superRefine may not surface
+    // when other fields carry type-level failures. Step-gated so we only inject errors
+    // relevant to the step the user is currently on.
+    if (activeStep === 0) enforceCrossFieldErrors();
+
+    // getFieldState() reads the internal RHF store directly — always current after trigger().
+    // For array fields (e.g. screeningQuestions) it returns invalid:true when any nested
+    // item has an error. Using find() short-circuits after the first hit, giving us both
+    // the "has error" check and the field name to scroll to in one pass.
+    const firstErrorField = step.fields.find(
+      (f) => form.getFieldState(f as keyof JobWizardFormData).invalid,
+    );
+
+    if (firstErrorField) {
+      document.getElementById(firstErrorField)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (activeStep < WIZARD_STEPS.length - 1) {
+      setActiveStep((s) => s + 1);
     }
-  }, [activeStep, form]);
+  }, [activeStep, form, enforceCrossFieldErrors]);
 
   const handlePrevious = useCallback(() => {
     if (activeStep > 0) setActiveStep((s) => s - 1);
@@ -224,6 +333,13 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
   }, []);
 
   const handleSaveDraft = useCallback(async () => {
+    setPublishError(null);
+
+    // Only title is required for a draft — validate it, suppress all other errors
+    const titleValid = await form.trigger('title');
+    if (!titleValid) return;
+    form.clearErrors();
+
     setIsSaving(true);
     try {
       const values = form.getValues();
@@ -235,14 +351,19 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         const result = await createJob.mutateAsync(payload);
         setSavedJobId(result.id);
       }
-      // TODO: show success toast
+      addToast({ type: 'success', title: 'Draft saved' });
     } catch (error) {
       console.error('Failed to save draft:', error);
-      // TODO: show error toast
+      const { message } = extractPublishError(error);
+      setPublishError(message);
+      addToast({ type: 'error', title: 'Failed to save draft' });
+      setTimeout(() => {
+        document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
     } finally {
       setIsSaving(false);
     }
-  }, [form, savedJobId, createJob, updateJob]);
+  }, [form, savedJobId, createJob, updateJob, addToast]);
 
   const handlePublish = useCallback(async () => {
     setPublishError(null);
@@ -261,6 +382,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
 
     // Full form validation — runs all Zod rules including superRefine cross-field checks
     const valid = await form.trigger();
+    enforceCrossFieldErrors();
     if (!valid) {
       // form.formState.errors is a proxy that may be stale in callbacks.
       // form.getFieldState() reads the internal store directly and is always current.
@@ -295,31 +417,22 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         setSavedJobId(jobId);
       }
 
-      await publishJob.mutateAsync(jobId);
+      if (!initialData?.status || initialData.status === 'DRAFT') {
+        await publishJob.mutateAsync(jobId!);
+      }
       router.push('/recruit/jobs');
     } catch (error) {
       console.error('Failed to publish:', error);
       const { message, stepIndex } = extractPublishError(error);
       setPublishError(message);
-      if (stepIndex !== undefined) {
-        // Navigate to the step that caused the API error, then scroll the banner
-        setActiveStep(stepIndex);
-        setTimeout(() => {
-          document
-            .getElementById('publish-error-banner')
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 50);
-      } else {
-        setTimeout(() => {
-          document
-            .getElementById('publish-error-banner')
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 50);
-      }
+      if (stepIndex !== undefined) setActiveStep(stepIndex);
+      setTimeout(() => {
+        document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
     } finally {
       setIsSaving(false);
     }
-  }, [form, savedJobId, createJob, updateJob, publishJob, router]);
+  }, [form, savedJobId, createJob, updateJob, publishJob, router, enforceCrossFieldErrors]);
 
   const StepComponent = STEP_COMPONENTS[activeStep];
 
@@ -361,7 +474,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         />
 
         {/* Center — Form Content */}
-        <div className="bg-white rounded-modal shadow-sm p-8 min-h-125">
+        <div className="bg-white rounded-modal shadow-sm p-8 min-h-125 min-w-0">
           {StepComponent && <StepComponent form={form as UseFormReturn<JobWizardFormData>} />}
 
           {/* Navigation buttons */}

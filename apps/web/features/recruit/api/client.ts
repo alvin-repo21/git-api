@@ -104,17 +104,23 @@ async function attemptFetch<T>(endpoint: string, params: FetchParams, isRetry = 
       else if (Array.isArray(obj['message'])) message = (obj['message'] as string[]).join(' · ');
     }
 
+    let details: ApiError['details'] | undefined;
+
     if (raw !== null && typeof raw === 'object') {
       const obj = raw as Record<string, unknown>;
       const envelope = obj['error'];
       if (envelope !== null && typeof envelope === 'object') {
-        applyFrom(envelope as Record<string, unknown>);
+        const env = envelope as Record<string, unknown>;
+        applyFrom(env);
+        if (env['details'] !== null && typeof env['details'] === 'object') {
+          details = env['details'] as ApiError['details'];
+        }
       } else {
         applyFrom(obj);
       }
     }
 
-    throw { statusCode: response.status, code, message } satisfies ApiError;
+    throw { statusCode: response.status, code, message, ...(details ? { details } : {}) } satisfies ApiError;
   }
 
   // 204 No Content — return empty object
