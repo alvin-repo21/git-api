@@ -17,6 +17,7 @@ export function useJob(jobId: string) {
       return data;
     },
     enabled: !!tenantId && !!jobId,
-    staleTime: 30_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 }

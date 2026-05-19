@@ -423,3 +423,74 @@ describe('Full valid payload', () => {
     expect(result.success).toBe(true);
   });
 });
+
+// ── PE-268: Screening questions alphanumeric ──────────────────────────────
+describe('PE-268: Screening questions alphanumeric', () => {
+  it('fails when question contains only special characters', () => {
+    const result = jobWizardSchema.safeParse({
+      ...VALID,
+      screeningQuestions: [{ id: 'q1', question: '!!!@@@###', type: 'TEXT', required: false }],
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path.includes('question'))).toBe(true);
+    }
+  });
+
+  it('passes when question contains alphanumeric characters', () => {
+    expect(
+      jobWizardSchema.safeParse({
+        ...VALID,
+        screeningQuestions: [
+          { id: 'q1', question: 'Do you have 5+ years experience?', type: 'TEXT', required: true },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+});
+
+// ── PE-267: Hiring team userId must be non-empty ─────────────────────────
+// userId is populated from a dropdown (UUID), never typed manually.
+// Alphanumeric regex not applied — meaningful constraint is non-empty only.
+describe('PE-267: Hiring team userId non-empty', () => {
+  it('fails when userId is an empty string', () => {
+    const result = jobWizardSchema.safeParse({
+      ...VALID,
+      hiringTeam: [{ userId: '', role: 'RECRUITER' }],
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path.includes('userId'))).toBe(true);
+    }
+  });
+
+  it('passes when userId is a valid UUID string', () => {
+    expect(
+      jobWizardSchema.safeParse({
+        ...VALID,
+        hiringTeam: [{ userId: '00000000-0000-0000-0000-000000000010', role: 'HIRING_MANAGER' }],
+      }).success,
+    ).toBe(true);
+  });
+});
+
+// ── remoteEligible ────────────────────────────────────────────────────────
+describe('remoteEligible', () => {
+  it('defaults to false when omitted', () => {
+    const { remoteEligible: _r, ...rest } = VALID;
+    const result = jobWizardSchema.safeParse(rest);
+    if (result.success) expect(result.data.remoteEligible).toBe(false);
+  });
+
+  it('passes when true', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, remoteEligible: true }).success).toBe(true);
+  });
+
+  it('passes when false', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, remoteEligible: false }).success).toBe(true);
+  });
+
+  it('fails when a non-boolean string is passed', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, remoteEligible: 'yes' }).success).toBe(false);
+  });
+});

@@ -31,18 +31,19 @@ interface ApiJobPosting {
   createdById: string;
   title: string;
   description: string;
+  requirements: string | null;
+  benefits: string | null;
   jobType: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'TEMPORARY' | 'INTERNSHIP';
   officeLocation: string | null;
-  salaryMin: string;
-  salaryMax: string;
+  salaryMin: string | null;
+  salaryMax: string | null;
   currency: string;
   salaryPeriod: string | null;
   status: string;
   vacancies: number;
   headcount: number;
   isConfidential: boolean;
-  benefits: string | null;
-  closingDate?: string;
+  closingDate?: string | null;
   createdAt: string;
   updatedAt: string;
   viewCount: number;
@@ -51,6 +52,17 @@ interface ApiJobPosting {
   departmentId: string | null;
   workModel: string | null;
   experienceLevel: string | null;
+  hiringManagerId: string | null;
+  requireCoverLetter: boolean;
+  rightToWorkCheck: boolean;
+  remoteEligible: boolean;
+  gdprConsent: boolean;
+  equalOpportunityStatement: string | null;
+  publishToCareersPage: boolean;
+  internalNotes: string | null;
+  jobBoards: string[];
+  screeningQuestions: Array<{ id: string; question: string; type: string; required: boolean; options?: string[] }>;
+  hiringTeam: Array<{ userId: string; role: string }>;
 }
 
 interface ApiJobListItem extends ApiJobPosting {
@@ -135,15 +147,19 @@ function mapJob(raw: ApiJobPosting, applicationCount = 0, department = ''): JobP
     type: raw.jobType as JobPosting['type'],
     status: normaliseStatus(raw.status),
     description: raw.description,
-    salaryMin: parseFloat(raw.salaryMin),
-    salaryMax: parseFloat(raw.salaryMax),
+    requirements: raw.requirements ?? null,
+    benefits: raw.benefits ?? null,
+    salaryMin: raw.salaryMin ? parseFloat(raw.salaryMin) : null,
+    salaryMax: raw.salaryMax ? parseFloat(raw.salaryMax) : null,
     salaryCurrency: raw.currency as JobPosting['salaryCurrency'],
+    salaryPeriod: raw.salaryPeriod as SalaryPeriod | null,
     applicationCount,
     vacancies: raw.vacancies,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
-    ...(raw.closingDate ? { closingDate: raw.closingDate } : {}),
-    hiringManagerId: raw.createdById,
+    // Strip time component — DatePicker expects YYYY-MM-DD
+    ...(raw.closingDate ? { closingDate: raw.closingDate.split('T')[0] } : {}),
+    hiringManagerId: raw.hiringManagerId ?? raw.createdById,
     viewCount: raw.viewCount ?? 0,
     publishedOn: raw.publishedOn ?? [],
     boardsCount: (raw.publishedOn ?? []).length,
@@ -151,10 +167,18 @@ function mapJob(raw: ApiJobPosting, applicationCount = 0, department = ''): JobP
     departmentId: raw.departmentId,
     workModel: raw.workModel as WorkModel | null,
     experienceLevel: raw.experienceLevel as ExperienceLevel | null,
-    salaryPeriod: raw.salaryPeriod as SalaryPeriod | null,
     headcount: raw.headcount ?? 1,
     isConfidential: raw.isConfidential ?? false,
-    ...(raw.benefits != null ? { benefits: raw.benefits } : {}),
+    requireCoverLetter: raw.requireCoverLetter ?? false,
+    rightToWorkCheck: raw.rightToWorkCheck ?? true,
+    remoteEligible: raw.remoteEligible ?? false,
+    gdprConsent: raw.gdprConsent ?? false,
+    equalOpportunityStatement: raw.equalOpportunityStatement ?? null,
+    publishToCareersPage: raw.publishToCareersPage ?? true,
+    internalNotes: raw.internalNotes ?? null,
+    jobBoards: raw.jobBoards ?? [],
+    screeningQuestions: raw.screeningQuestions ?? [],
+    hiringTeam: raw.hiringTeam ?? [],
   };
 }
 
@@ -221,7 +245,7 @@ export async function fetchJob(tenantId: string, jobId: string): Promise<JobPost
   return mapJob(raw);
 }
 
-export async function createJob(tenantId: string, data: CreateJobPosting): Promise<JobPosting> {
+export async function createJob(tenantId: string, data: Omit<CreateJobPosting, 'status'>): Promise<JobPosting> {
   const raw = await apiClient<ApiJobPosting>('/recruit/jobs', {
     method: 'POST',
     body: data,

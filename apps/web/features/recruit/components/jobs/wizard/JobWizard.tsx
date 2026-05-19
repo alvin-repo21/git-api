@@ -24,13 +24,14 @@ import { HiringTeamStep } from './steps/HiringTeamStep';
 import { ApplicationSettingsStep } from './steps/ApplicationSettingsStep';
 import { PublishingStep } from './steps/PublishingStep';
 import type { JobPosting } from '../../../types';
+import { useUiStore } from '../../../stores/uiStore';
 
 interface JobWizardProps {
   mode: WizardMode;
   initialData?: JobPosting;
 }
 
-function toApiPayload(data: JobWizardFormData): CreateJobPosting {
+function toApiPayload(data: JobWizardFormData): Omit<CreateJobPosting, 'status'> {
   return {
     title: data.title,
     jobType: data.employmentType,
@@ -40,13 +41,13 @@ function toApiPayload(data: JobWizardFormData): CreateJobPosting {
     isConfidential: data.isConfidential,
     requireCoverLetter: data.requireCoverLetter,
     rightToWorkCheck: data.rightToWorkCheck,
+    remoteEligible: data.remoteEligible,
     gdprConsent: data.gdprConsent,
     publishToCareersPage: data.publishToCareersPage,
     jobBoards: data.jobBoards,
     screeningQuestions: data.screeningQuestions,
     hiringTeam: data.hiringTeam,
     currency: 'GBP',
-    status: 'DRAFT',
     ...(data.departmentId ? { departmentId: data.departmentId } : {}),
     ...(data.officeLocation ? { officeLocation: data.officeLocation } : {}),
     ...(data.experienceLevel ? { experienceLevel: data.experienceLevel } : {}),
@@ -130,7 +131,16 @@ function extractPublishError(error: unknown): { message: string; stepIndex?: num
 
     const raw = apiErr.message;
     // NestJS ValidationPipe can return message as string[]
-    const lines: string[] = Array.isArray(raw) ? raw : [String(raw)];
+    let lines: string[] = Array.isArray(raw) ? raw : [String(raw)];
+
+    // VALIDATION_ERROR: surface per-field messages instead of generic "Request validation failed"
+    if (apiErr.code === 'VALIDATION_ERROR' && apiErr.details?.fieldErrors) {
+      const fieldLines = Object.entries(apiErr.details.fieldErrors).flatMap(
+        ([field, msgs]) => msgs.map((m) => `${field}: ${m}`),
+      );
+      if (fieldLines.length > 0) lines = fieldLines;
+    }
+
     const message = lines.join(' · ');
 
     // Find the lowest-numbered step that's mentioned in the error text
@@ -172,6 +182,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
 
+  const addToast = useUiStore((s) => s.addToast);
   const createJob = useCreateJob();
   const updateJob = useUpdateJob();
   const publishJob = usePublishJob();
@@ -183,20 +194,30 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     defaultValues: {
       title: initialData?.title ?? '',
       description: initialData?.description ?? '',
-      requirements: '',
-      benefits: '',
+      requirements: initialData?.requirements ?? '',
+      benefits: initialData?.benefits ?? '',
       employmentType: initialData?.type as JobWizardFormData['employmentType'],
-      workModel: 'HYBRID',
-      headcount: 1,
-      isConfidential: false,
-      screeningQuestions: [],
-      hiringTeam: [],
-      requireCoverLetter: false,
-      rightToWorkCheck: true,
-      remoteEligible: false,
-      gdprConsent: false,
-      publishToCareersPage: true,
-      jobBoards: [],
+      workModel: initialData?.workModel ?? 'HYBRID',
+      headcount: initialData?.headcount ?? 1,
+      isConfidential: initialData?.isConfidential ?? false,
+      departmentId: initialData?.departmentId ?? undefined,
+      officeLocation: initialData?.location || undefined,
+      experienceLevel: initialData?.experienceLevel ?? undefined,
+      hiringManagerId: initialData?.hiringManagerId ?? undefined,
+      salaryMin: initialData?.salaryMin ?? undefined,
+      salaryMax: initialData?.salaryMax ?? undefined,
+      salaryPeriod: initialData?.salaryPeriod ?? undefined,
+      closingDate: initialData?.closingDate ?? undefined,
+      equalOpportunityStatement: initialData?.equalOpportunityStatement ?? undefined,
+      internalNotes: initialData?.internalNotes ?? undefined,
+      requireCoverLetter: initialData?.requireCoverLetter ?? false,
+      rightToWorkCheck: initialData?.rightToWorkCheck ?? true,
+      remoteEligible: initialData?.remoteEligible ?? false,
+      gdprConsent: initialData?.gdprConsent ?? false,
+      publishToCareersPage: initialData?.publishToCareersPage ?? true,
+      jobBoards: initialData?.jobBoards ?? [],
+      screeningQuestions: (initialData?.screeningQuestions ?? []) as JobWizardFormData['screeningQuestions'],
+      hiringTeam: (initialData?.hiringTeam ?? []) as JobWizardFormData['hiringTeam'],
     },
   });
 
@@ -263,6 +284,13 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
   }, []);
 
   const handleSaveDraft = useCallback(async () => {
+    setPublishError(null);
+
+    // Only title is required for a draft — validate it, suppress all other errors
+    const titleValid = await form.trigger('title');
+    if (!titleValid) return;
+    form.clearErrors();
+
     setIsSaving(true);
     try {
       const values = form.getValues();
@@ -274,14 +302,18 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         const result = await createJob.mutateAsync(payload);
         setSavedJobId(result.id);
       }
-      // TODO: show success toast
+      addToast({ type: 'success', title: 'Draft saved' });
     } catch (error) {
       console.error('Failed to save draft:', error);
-      // TODO: show error toast
+      const { message } = extractPublishError(error);
+      setPublishError(message);
+      setTimeout(() => {
+        document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
     } finally {
       setIsSaving(false);
     }
-  }, [form, savedJobId, createJob, updateJob]);
+  }, [form, savedJobId, createJob, updateJob, addToast]);
 
   const handlePublish = useCallback(async () => {
     setPublishError(null);
@@ -335,7 +367,9 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         setSavedJobId(jobId);
       }
 
-      await publishJob.mutateAsync(jobId);
+      if (!initialData?.status || initialData.status === 'DRAFT') {
+        await publishJob.mutateAsync(jobId!);
+      }
       router.push('/recruit/jobs');
     } catch (error) {
       console.error('Failed to publish:', error);

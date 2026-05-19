@@ -154,7 +154,7 @@ function JobTableRow({
 
   const [g1, g2] = deptGradient(job.department || job.title);
   const st = STATUS_STYLE[job.status] ?? STATUS_STYLE['DRAFT']!;
-  const salary = formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
+  const salary = formatSalary(job.salaryMin ?? undefined, job.salaryMax ?? undefined, job.salaryCurrency);
   const wm = job.workModel ? WORK_MODEL_STYLE[job.workModel] : null;
   const expLabel = formatExperience(job.experienceLevel);
   const typeLabel = formatType(job.type);

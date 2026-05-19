@@ -160,11 +160,11 @@ export function JobDetailsStep({ form }: Props) {
             name="employmentType"
             render={({ field }) => (
               <Select
-                value={field.value}
-                onValueChange={(v) => { field.onChange(v); void trigger('employmentType'); }}
+                value={toSelectValue(field.value)}
+                onValueChange={(v) => { field.onChange(fromSelectValue(v)); void trigger('employmentType'); }}
               >
                 <SelectTrigger className="h-11 w-full rounded-xl" aria-invalid={!!errors.employmentType}>
-                  <SelectValue />
+                  <SelectValue placeholder="Select employment type" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={SELECT_NONE}>Select employment type</SelectItem>
