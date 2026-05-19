@@ -119,14 +119,14 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-40 h-full"
+        className="fixed inset-0 z-60 h-full"
         style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
         onClick={handleClose}
       />
 
       {/* Sheet panel */}
       <div
-        className="fixed top-0 right-0 z-50 flex flex-col h-full bg-white shadow-2xl"
+        className="fixed top-0 right-0 z-60 flex flex-col h-full bg-white shadow-2xl"
         style={{ width: 480, maxWidth: 'calc(100vw - 32px)' }}
       >
         {/* Header */}
@@ -201,7 +201,12 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                   placeholder="+447700900000"
                   className={`${inputClass(!!errors.phone)} h-9.5! rounded-xl`}
                   onKeyDown={(e) => {
-                    if (e.key.length === 1 && !/[0-9+() ]/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+                    if (
+                      e.key.length === 1 &&
+                      !/[0-9+() ]/.test(e.key) &&
+                      !e.ctrlKey &&
+                      !e.metaKey
+                    ) {
                       e.preventDefault();
                     }
                   }}
@@ -225,7 +230,9 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                   <Select
                     value={field.value ?? ''}
                     onValueChange={field.onChange}
-                    onOpenChange={(open) => { if (!open) field.onBlur(); }}
+                    onOpenChange={(open) => {
+                      if (!open) field.onBlur();
+                    }}
                   >
                     <SelectTrigger
                       className={`${triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
@@ -253,7 +260,9 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                    <SelectTrigger className={`${triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}>
+                    <SelectTrigger
+                      className={`${triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}
+                    >
                       <SelectValue placeholder="Select source…" />
                     </SelectTrigger>
                     <SelectContent>
@@ -275,7 +284,9 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 control={control}
                 render={({ field }) => (
                   <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                    <SelectTrigger className={`${triggerClass(!!errors.location)} h-9.5! rounded-xl w-full`}>
+                    <SelectTrigger
+                      className={`${triggerClass(!!errors.location)} h-9.5! rounded-xl w-full`}
+                    >
                       <SelectValue placeholder="Select location…" />
                     </SelectTrigger>
                     <SelectContent>

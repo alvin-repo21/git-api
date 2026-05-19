@@ -75,14 +75,14 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-40 h-full"
+        className="fixed inset-0 z-60 h-full"
         style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
         onClick={onClose}
       />
 
       {/* Sheet panel */}
       <div
-        className="fixed top-0 right-0 z-50 flex flex-col h-screen bg-white shadow-2xl"
+        className="fixed top-0 right-0 z-60 flex flex-col h-screen bg-white shadow-2xl"
         style={{ width: 480, maxWidth: 'calc(100vw - 32px)' }}
       >
         {/* Header */}

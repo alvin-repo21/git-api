@@ -1,4 +1,4 @@
-import { ApplicationsComments } from '@/features/recruit/components/applicants/applicantsDetails/Comments/ApplicationsComments';
+import { ApplicationsCommunication } from '@/features/recruit/components/applicants/applicantsDetails/Communication/ApplicationsCommunication';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Comments' };
@@ -9,5 +9,5 @@ interface Props {
 
 export default async function Page({ params }: Props) {
   const { applicantsId } = await params;
-  return <ApplicationsComments applicantId={applicantsId} />;
+  return <ApplicationsCommunication applicantId={applicantsId} />;
 }

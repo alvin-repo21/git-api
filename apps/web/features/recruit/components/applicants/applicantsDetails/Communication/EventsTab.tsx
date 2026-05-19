@@ -125,20 +125,13 @@ export function EventsTab({ events, onSchedule }: Props) {
   if (events.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center px-6">
-        <div className="w-16 h-16 rounded-3xl flex items-center justify-center mb-3 bg-green-100">
+        <div className="w-16 h-16 rounded-3xl flex items-center justify-center mb-4 bg-green-100">
           <Phone size={28} style={{ color: '#059669' }} />
         </div>
-        <div className="text-[15px] font-bold text-gray-700 mb-1">No events scheduled</div>
-        <div className="text-[13px] text-gray-400 mb-5 max-w-xs">
-          Schedule a call, video interview, or meeting with this applicant to move them forward.
+        <div className="text-[15px] font-bold text-gray-700 mb-1">No events yet</div>
+        <div className="text-[13px] text-gray-400 mb-5">
+          Scheduled calls, meetings, and assessments will be displayed here.
         </div>
-        <button
-          onClick={onSchedule}
-          className="px-5 py-2 rounded-full text-[13px] font-bold text-white shadow-sm transition-all hover:opacity-90"
-          style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
-        >
-          Schedule event
-        </button>
       </div>
     );
   }
@@ -148,13 +141,6 @@ export function EventsTab({ events, onSchedule }: Props) {
       {events.map((e: Event) => (
         <EventCard key={e.id} event={e} />
       ))}
-      <button
-        onClick={onSchedule}
-        className="flex items-center gap-2 px-4 py-2 rounded-[10px] text-[12px] font-bold transition-colors hover:bg-gray-100 mt-2"
-        style={{ border: '1.5px dashed #D1D5DB', color: '#6B7280' }}
-      >
-        <Phone size={12} /> Schedule another event
-      </button>
     </div>
   );
 }

@@ -16,7 +16,6 @@ const TABS = [
     exact: false,
   },
   { label: 'Review', href: (id: string) => `/recruit/applicants/${id}/review`, exact: false },
-  { label: 'Comments', href: (id: string) => `/recruit/applicants/${id}/comments`, exact: false },
 ];
 
 export function ApplicationsDetailTabsNav({ candidateId }: Props) {
