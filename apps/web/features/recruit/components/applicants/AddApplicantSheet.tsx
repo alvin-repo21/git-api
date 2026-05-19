@@ -21,6 +21,7 @@ import { useAddApplicant } from '../../hooks/useAddApplicant';
 import { useLocations } from '../../hooks/useRefData';
 import { useTags } from '../../hooks/useTags';
 import { useCreateTag } from '../../hooks/useCreateTag';
+import { useUiStore } from '../../stores/uiStore';
 import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
@@ -506,6 +507,7 @@ function FormTagPicker({
 
   const { data: globalTags = [] } = useTags();
   const { mutateAsync: createTag, isPending: isCreating } = useCreateTag();
+  const addToast = useUiStore((s) => s.addToast);
 
   useEffect(() => {
     if (!open) return;
@@ -519,13 +521,26 @@ function FormTagPicker({
     return () => document.removeEventListener('mousedown', onMouseDown);
   }, [open]);
 
+  // Prune stale IDs if tags are deleted externally between load and submit
+  useEffect(() => {
+    if (!globalTags.length) return;
+    const validIds = new Set(globalTags.map((t) => t.id));
+    const pruned = value.filter((id) => validIds.has(id));
+    if (pruned.length !== value.length) onChange(pruned);
+  }, [globalTags, value, onChange]);
+
   const trimmed = input.trim().toLowerCase();
+  // Slugify for exact-match and creation — "react native" → "react-native"
+  const trimmedSlug = trimmed.replace(/\s+/g, '-');
   const selectedTags = globalTags.filter((t) => value.includes(t.id));
   const filtered = globalTags.filter(
     (gt) => gt.isActive && !value.includes(gt.id) && gt.name.toLowerCase().includes(trimmed),
   );
-  const exactMatch = globalTags.some((gt) => gt.name.toLowerCase() === trimmed);
-  const canCreate = trimmed.length > 0 && !exactMatch;
+  // Compare slugified forms so "react native" matches the existing tag "react-native"
+  const exactMatch = globalTags.some(
+    (gt) => gt.name.toLowerCase().replace(/\s+/g, '-') === trimmedSlug,
+  );
+  const canCreate = trimmedSlug.length > 0 && !exactMatch;
 
   function close() {
     setOpen(false);
@@ -540,13 +555,16 @@ function FormTagPicker({
 
   async function createAndAdd() {
     if (!canCreate || value.length >= 10 || isCreating) return;
-    const name = trimmed.replace(/\s+/g, '-');
     close();
+    // Tags are created immediately (tenant-wide). If the form is abandoned the tag
+    // persists as an orphan — acceptable because orphan tags are still discoverable
+    // and useful for future candidates. A cleanup job is tracked separately.
     try {
-      const created = await createTag({ name });
+      const created = await createTag({ name: trimmedSlug });
       onChange([...value, created.id]);
-    } catch {
-      // silently fail — server error surfaces in the API error banner
+    } catch (err) {
+      console.error('Failed to create tag', err);
+      addToast({ type: 'error', title: 'Failed to create tag' });
     }
   }
 
@@ -631,7 +649,7 @@ function FormTagPicker({
                 onClick={() => void createAndAdd()}
                 className="w-full text-left px-3 py-1.5 text-[12px] font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors"
               >
-                Create &ldquo;#{trimmed}&rdquo;
+                Create &ldquo;#{trimmedSlug}&rdquo;
               </button>
             )}
 
