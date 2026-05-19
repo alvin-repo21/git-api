@@ -48,7 +48,7 @@ export function PipelineSnapshot() {
   const total = data?.totals?.pipeline ?? 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-[#e5e7eb] p-5 flex flex-col" onMouseDown={(e) => e.preventDefault()}>
+    <div className="bg-white rounded-2xl border border-[#e5e7eb] p-5 flex flex-col">
       <div className="flex items-center gap-2 mb-4">
         <ArrowLeftRight size={16} style={{ color: '#6366f1' }} />
         <span className="text-[14px] font-bold text-gray-900">Pipeline Snapshot</span>
@@ -68,13 +68,13 @@ export function PipelineSnapshot() {
           Failed to load data
         </div>
       ) : (
+        <div onMouseDown={(e) => e.preventDefault()}>
         <ResponsiveContainer width="100%" height={272}>
           <BarChart
             layout="vertical"
             data={stages}
             margin={{ top: 0, right: 32, bottom: 0, left: 0 }}
             barSize={14}
-
           >
             <XAxis type="number" hide />
             <YAxis
@@ -103,6 +103,7 @@ export function PipelineSnapshot() {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        </div>
       )}
 
       <div className="flex items-center justify-between mt-2 pt-3 border-t border-[#f3f4f6]">
