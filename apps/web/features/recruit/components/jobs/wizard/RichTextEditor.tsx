@@ -56,7 +56,6 @@ export function RichTextEditor({ value, onChange, onBlur, placeholder, error }: 
     editorProps: {
       attributes: {
         class:
-          // 'prose prose-sm max-w-none min-h-[200px] px-4 py-3 outline-none text-sm text-gray-900 [&_h3]:text-base [&_h3]:font-bold [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-4 [&_ol]:pl-4',
           'prose prose-sm max-w-none min-h-[200px] px-4 py-3 outline-none text-sm text-gray-900 break-words [&_h3]:text-base [&_h3]:font-bold [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-4 [&_ol]:pl-4',
       },
     },

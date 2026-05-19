@@ -11,6 +11,7 @@ import { useCreateJob } from '../../../hooks/useCreateJob';
 import { useUpdateJob } from '../../../hooks/useUpdateJob';
 import { usePublishJob } from '../../../hooks/usePublishJob';
 import type { CreateJobPosting, UpdateJobPosting } from '@payezy/contracts';
+import { ScreeningQuestionSchema, HiringTeamMemberSchema } from '@payezy/contracts';
 import type { WizardMode } from './wizard.types';
 import { WIZARD_STEPS } from './wizard.types';
 import type { ApiError } from '../../../types';
@@ -108,6 +109,11 @@ const FIELD_TO_STEP: Record<string, number> = {
   internalNotes: 5,
 };
 
+// Precompiled once at module init — avoids reconstructing RegExp on every error line in the loop.
+const FIELD_REGEX: [RegExp, number][] = Object.entries(FIELD_TO_STEP).map(
+  ([field, idx]) => [new RegExp(`\\b${field.toLowerCase()}\\b`), idx],
+);
+
 /**
  * Extracts a human-readable message from anything thrown by apiClient
  * and tries to resolve a step index to navigate to.
@@ -147,9 +153,7 @@ function extractPublishError(error: unknown): { message: string; stepIndex?: num
     let stepIndex: number | undefined;
     for (const line of lines) {
       const lower = line.toLowerCase();
-      for (const [field, idx] of Object.entries(FIELD_TO_STEP)) {
-        // Match whole-word or camelCase boundary so "title" doesn't match "subtitle"
-        const re = new RegExp(`\\b${field.toLowerCase()}\\b`);
+      for (const [re, idx] of FIELD_REGEX) {
         if (re.test(lower)) {
           if (stepIndex === undefined || idx < stepIndex) stepIndex = idx;
         }
@@ -196,7 +200,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
       description: initialData?.description ?? '',
       requirements: initialData?.requirements ?? '',
       benefits: initialData?.benefits ?? '',
-      employmentType: initialData?.type as JobWizardFormData['employmentType'],
+      ...(initialData?.type ? { employmentType: initialData.type } : {}),
       workModel: initialData?.workModel ?? 'HYBRID',
       headcount: initialData?.headcount ?? 1,
       isConfidential: initialData?.isConfidential ?? false,
@@ -216,22 +220,67 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
       gdprConsent: initialData?.gdprConsent ?? false,
       publishToCareersPage: initialData?.publishToCareersPage ?? true,
       jobBoards: initialData?.jobBoards ?? [],
-      screeningQuestions: (initialData?.screeningQuestions ?? []) as JobWizardFormData['screeningQuestions'],
-      hiringTeam: (initialData?.hiringTeam ?? []) as JobWizardFormData['hiringTeam'],
+      // safeParse filters out items with unrecognised enum values (e.g. future backend roles
+      // not yet in the UI schema) rather than carrying them through with a blind cast.
+      screeningQuestions: (initialData?.screeningQuestions ?? []).filter(
+        (q) => ScreeningQuestionSchema.safeParse(q).success,
+      ) as JobWizardFormData['screeningQuestions'],
+      hiringTeam: (initialData?.hiringTeam ?? []).filter(
+        (m) => HiringTeamMemberSchema.safeParse(m).success,
+      ) as JobWizardFormData['hiringTeam'],
     },
   });
 
   /**
    * Explicitly enforce cross-field rules that zodResolver's superRefine may not surface
    * when other fields carry type-level failures. Call after every form.trigger().
+   * Must mirror all four superRefine checks in job-wizard.schema.ts exactly.
    */
   const enforceCrossFieldErrors = useCallback(() => {
     const vals = form.getValues();
+
+    // Mirror 1: office location required for onsite/hybrid
     if ((vals.workModel === 'ON_SITE' || vals.workModel === 'HYBRID') && !vals.officeLocation) {
       form.setError('officeLocation', {
         type: 'manual',
         message: 'Office location is required for on-site and hybrid roles',
       });
+    }
+
+    // Mirror 2: salary period required when any salary value is set
+    if (
+      (Number.isFinite(vals.salaryMin as number) || Number.isFinite(vals.salaryMax as number)) &&
+      !vals.salaryPeriod
+    ) {
+      form.setError('salaryPeriod', {
+        type: 'manual',
+        message: 'Salary Type is required when a salary value is entered',
+      });
+    }
+
+    // Mirror 3: salary min must not exceed salary max
+    if (
+      Number.isFinite(vals.salaryMin as number) &&
+      Number.isFinite(vals.salaryMax as number) &&
+      (vals.salaryMin as number) > (vals.salaryMax as number)
+    ) {
+      form.setError('salaryMin', {
+        type: 'manual',
+        message: 'Salary Min must be less than or equal to Salary Max',
+      });
+    }
+
+    // Mirror 4: closing date must be today or future
+    if (vals.closingDate) {
+      const closing = new Date(vals.closingDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (closing < today) {
+        form.setError('closingDate', {
+          type: 'manual',
+          message: 'Application deadline must be today or a future date',
+        });
+      }
     }
   }, [form]);
 
@@ -307,6 +356,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
       console.error('Failed to save draft:', error);
       const { message } = extractPublishError(error);
       setPublishError(message);
+      addToast({ type: 'error', title: 'Failed to save draft' });
       setTimeout(() => {
         document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 50);
