@@ -1,9 +1,9 @@
 ﻿'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, UserPlus, FileText, Upload } from 'lucide-react';
+import { X, UserPlus, FileText, Upload, Plus, Search } from 'lucide-react';
 import {
   Button,
   Input,
@@ -19,12 +19,16 @@ import {
 import { useJobs } from '../../hooks/useJobs';
 import { useAddApplicant } from '../../hooks/useAddApplicant';
 import { useLocations } from '../../hooks/useRefData';
+import { useTags } from '../../hooks/useTags';
+import { useCreateTag } from '../../hooks/useCreateTag';
+import { useUiStore } from '../../stores/uiStore';
 import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
   addApplicantSchema,
   type AddApplicantFormValues,
 } from '../../schemas/add-applicant.schema';
+import type { TagResponse } from '../../api/applicants';
 
 const SOURCE_OPTIONS = [
   { value: 'LINKEDIN', label: 'LinkedIn' },
@@ -65,6 +69,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
     resolver: zodResolver(addApplicantSchema),
     mode: 'onBlur',
     defaultValues: {
+      tagIds: [],
       gdprConsent: undefined as unknown as true,
     },
   });
@@ -301,6 +306,17 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
               />
             </Field>
 
+            {/* Tags */}
+            <Field label="Tags" error={errors.tagIds?.message as string | undefined}>
+              <Controller
+                name="tagIds"
+                control={control}
+                render={({ field }) => (
+                  <FormTagPicker value={field.value} onChange={field.onChange} />
+                )}
+              />
+            </Field>
+
             {/* CV Upload (PE-191) */}
             <Field
               label="CV"
@@ -476,4 +492,178 @@ function textareaClass(hasError: boolean) {
     ? 'border-[1.5px] border-red-400 focus:border-red-500'
     : 'border-[1.5px] border-[#E5E7EB] focus:border-indigo-400';
   return `${base} ${border}`;
+}
+
+function FormTagPicker({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const { data: globalTags = [] } = useTags();
+  const { mutateAsync: createTag, isPending: isCreating } = useCreateTag();
+  const addToast = useUiStore((s) => s.addToast);
+
+  useEffect(() => {
+    if (!open) return;
+    function onMouseDown(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setInput('');
+      }
+    }
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, [open]);
+
+  // Prune stale IDs if tags are deleted externally between load and submit
+  useEffect(() => {
+    if (!globalTags.length) return;
+    const validIds = new Set(globalTags.map((t) => t.id));
+    const pruned = value.filter((id) => validIds.has(id));
+    if (pruned.length !== value.length) onChange(pruned);
+  }, [globalTags, value, onChange]);
+
+  const trimmed = input.trim().toLowerCase();
+  // Slugify for exact-match and creation — "react native" → "react-native"
+  const trimmedSlug = trimmed.replace(/\s+/g, '-');
+  const selectedTags = globalTags.filter((t) => value.includes(t.id));
+  const filtered = globalTags.filter(
+    (gt) => gt.isActive && !value.includes(gt.id) && gt.name.toLowerCase().includes(trimmed),
+  );
+  // Compare slugified forms so "react native" matches the existing tag "react-native"
+  const exactMatch = globalTags.some(
+    (gt) => gt.name.toLowerCase().replace(/\s+/g, '-') === trimmedSlug,
+  );
+  const canCreate = trimmedSlug.length > 0 && !exactMatch;
+
+  function close() {
+    setOpen(false);
+    setInput('');
+  }
+
+  function selectExisting(tag: TagResponse) {
+    if (value.length >= 10) return;
+    onChange([...value, tag.id]);
+    close();
+  }
+
+  async function createAndAdd() {
+    if (!canCreate || value.length >= 10 || isCreating) return;
+    close();
+    // Tags are created immediately (tenant-wide). If the form is abandoned the tag
+    // persists as an orphan — acceptable because orphan tags are still discoverable
+    // and useful for future candidates. A cleanup job is tracked separately.
+    try {
+      const created = await createTag({ name: trimmedSlug });
+      onChange([...value, created.id]);
+    } catch (err) {
+      console.error('Failed to create tag', err);
+      addToast({ type: 'error', title: 'Failed to create tag' });
+    }
+  }
+
+  function removeTag(id: string) {
+    onChange(value.filter((v) => v !== id));
+  }
+
+  return (
+    <div ref={containerRef} className="relative flex items-center gap-1.5 flex-wrap">
+      {selectedTags.map((t) => (
+        <span
+          key={t.id}
+          className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+          style={{
+            background: t.color ? `${t.color}18` : '#EEF2FF',
+            color: t.color ?? '#3730A3',
+          }}
+        >
+          #{t.name}
+          <button
+            type="button"
+            onClick={() => removeTag(t.id)}
+            className="hover:opacity-60 transition-opacity"
+          >
+            <X size={9} />
+          </button>
+        </span>
+      ))}
+
+      {value.length < 10 && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          disabled={isCreating}
+          className="flex items-center gap-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full hover:opacity-70 transition-opacity disabled:opacity-40"
+          style={{ border: '1.5px dashed #D1D5DB', color: '#9CA3AF' }}
+        >
+          <Plus size={9} /> {isCreating ? '…' : 'tag'}
+        </button>
+      )}
+
+      {open && (
+        <div className="absolute top-full left-0 z-200 mt-1 w-52 rounded-xl bg-white shadow-lg border border-slate-200 overflow-hidden">
+          <div className="flex items-center gap-1.5 px-2.5 py-2 border-b border-slate-100">
+            <Search size={11} className="text-slate-400 shrink-0" />
+            <input
+              autoFocus
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && canCreate) void createAndAdd();
+                if (e.key === 'Escape') close();
+              }}
+              placeholder="Search or create..."
+              className="text-[12px] font-medium text-slate-700 outline-none w-full bg-transparent placeholder-slate-400"
+            />
+          </div>
+
+          <div className="max-h-44 overflow-y-auto py-1">
+            {filtered.map((gt) => (
+              <button
+                key={gt.id}
+                type="button"
+                onClick={() => selectExisting(gt)}
+                className="w-full text-left px-3 py-1.5 hover:bg-slate-50 transition-colors flex items-center"
+              >
+                <span
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                  style={{
+                    background: gt.color ? `${gt.color}18` : '#EEF2FF',
+                    color: gt.color ?? '#3730A3',
+                  }}
+                >
+                  #{gt.name}
+                </span>
+              </button>
+            ))}
+
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => void createAndAdd()}
+                className="w-full text-left px-3 py-1.5 text-[12px] font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors"
+              >
+                Create &ldquo;#{trimmedSlug}&rdquo;
+              </button>
+            )}
+
+            {filtered.length === 0 && !canCreate && (
+              <p className="px-3 py-2.5 text-[11px] text-slate-400">
+                {globalTags.length > 0 &&
+                value.length === globalTags.filter((g) => g.isActive).length
+                  ? 'All tags already applied'
+                  : 'No tags found'}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
