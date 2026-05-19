@@ -3,12 +3,12 @@
  *
  * Calls GET /recruit/applicants (PE-57), GET /recruit/applicants/:id, and GET /recruit/tags.
  * Types imported from @payezy/contracts where available.
- * ApplicantDetailResponse is defined locally — not yet in contracts.
  */
 
 import type {
   ApplicantListItem,
   ApplicantListResponse,
+  ApplicantDetailResponse,
   CandidateForInterviewItem,
   TagResponse,
 } from '@payezy/contracts';
@@ -58,70 +58,6 @@ export interface CandidateTag {
   id: string;
   name: string;
   color?: string | null;
-}
-
-// ── Applicant detail (aggregated — not yet in contracts) ───────────────────
-
-export interface ApplicantDetailResponse {
-  candidate: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone?: string | null;
-    currentTitle?: string | null;
-    location?: string | null;
-    source: string;
-    education?: string | null;
-    rightToWork?: string | null;
-    experience?: string | null;
-    noticePeriod?: string | null;
-    gdprConsentAt?: string | null;
-    linkedInUrl?: string | null;
-    /** PE-191 — present when the candidate has a CV uploaded; the FE then fetches a SAS URL. */
-    cvS3Key?: string | null;
-    /** PE-191 — free-text cover letter; rendered below the CV block on the detail page. */
-    coverLetterText?: string | null;
-    /** Reserved for the future file-based cover letter variant. */
-    coverLetterKey?: string | null;
-    updatedAt?: string;
-    tags?: CandidateTag[];
-  };
-  application: {
-    id: string;
-    jobPostingId: string;
-    jobTitle?: string | null;
-    status: string;
-    currentStage?: string | null;
-    currentStageEnteredAt?: string | null;
-    appliedAt?: string | null;
-    source?: string | null;
-  };
-  timeline: {
-    id?: string;
-    changedAt: string;
-    fromStage?: string | null;
-    toStage?: string | null;
-    notes?: string | null;
-  }[];
-  communications: {
-    id: string;
-    subject: string;
-    status: string;
-    sentAt: string | null;
-    createdAt: string;
-  }[];
-  interviews: {
-    id: string;
-    interviewType: string;
-    scheduledAt: string;
-    durationMinutes: number;
-    status: string;
-    meetingUrl?: string;
-    location?: string;
-    notes?: string;
-  }[];
-  scorecards?: unknown[];
 }
 
 // ── Fetch Applicant Detail ──────────────────────────────────────────────────
@@ -200,4 +136,4 @@ export async function fetchCandidatesForInterview(
 
 // ── Re-export contract types for feature code convenience ───────────────────
 
-export type { ApplicantListItem, ApplicantListResponse, CandidateForInterviewItem, TagResponse };
+export type { ApplicantListItem, ApplicantListResponse, ApplicantDetailResponse, CandidateForInterviewItem, TagResponse };

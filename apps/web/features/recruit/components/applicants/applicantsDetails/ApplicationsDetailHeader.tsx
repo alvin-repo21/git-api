@@ -4,8 +4,6 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { ApplicationStatusSchema, type ApplicationStatus } from '@payezy/contracts';
-
 import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
 import ApplicationsActionToolbar from './ApplicationsActionToolbar';
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
@@ -16,28 +14,12 @@ import RestoreModal from './RestoreModal';
 import { useMoveStage } from '../../../hooks/useMoveStage';
 import { useDisqualify } from '../../../hooks/useDisqualify';
 import type { CandidateTag } from '../../../api/applicants';
+import { useStarApplicant } from '../../../hooks/useStarApplicant';
+import PrintableProfile from './PrintableProfile';
 
 interface Props {
   candidateId: string;
 }
-
-const STAGE_LABELS: Record<ApplicationStatus, string> = {
-  APPLIED: 'Applied',
-  SCREENING: 'Screening',
-  ASSESSMENT: 'Assessment',
-  PANEL_INTERVIEW: 'Panel Interview',
-  STAKEHOLDER_REVIEW: 'Stakeholder Review',
-  REFERENCE_CHECK: 'Reference Check',
-  OFFER: 'Offer',
-  HIRED: 'Hired',
-  REJECTED: 'Rejected',
-  WITHDRAWN: 'Withdrawn',
-};
-
-const PIPELINE_STAGES = ApplicationStatusSchema.options.map((s) => ({
-  id: s.toLowerCase(),
-  name: STAGE_LABELS[s] ?? s,
-}));
 
 
 export function ApplicationsDetailHeader({ candidateId }: Props) {
@@ -46,6 +28,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   const [disqualifyOpen, setDisqualifyOpen] = useState(false);
   const { mutate: moveStage, isPending } = useMoveStage();
   const { mutate: disqualify, isPending: isDisqualifying } = useDisqualify();
+  const { mutate: starApplicant } = useStarApplicant();
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -81,6 +64,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
 
   const fetchedTags: CandidateTag[] = data?.candidate.tags ?? [];
   const tags = localTags ?? fetchedTags;
+  const isStarred = data?.candidate.isStarred ?? false;
 
   const backButton = (
     <div className="max-w-360 mb-2 -mt-2">
@@ -131,6 +115,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
 
   return (
     <>
+      {data && <PrintableProfile data={data} />}
       <EmailComposePanel
         open={emailOpen}
         onClose={() => setEmailOpen(false)}
@@ -155,10 +140,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
       {backButton}
 
       <div className="max-w-360 mb-4">
-        <div
-          className="rounded-2xl"
-          style={{ background: 'white', border: '1px solid #F1F5F9' }}
-        >
+        <div className="rounded-2xl" style={{ background: 'white', border: '1px solid #F1F5F9' }}>
           <div className="px-6 pt-5 pb-4">
             <ApplicationsProfileHeader
               applicant={applicant}
@@ -166,12 +148,17 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
               tags={tags}
               onTagsChange={setLocalTags}
               isDisqualified={applicant.is_disqualified}
+              isStarred={isStarred}
             />
           </div>
           <ApplicationsActionToolbar
             applicant={applicant}
-            stages={PIPELINE_STAGES}
-            onAction={() => {}}
+            isStarred={isStarred}
+            onAction={(action) => {
+              if (action === 'star') {
+                starApplicant({ candidateId: data!.candidate.id, starred: !isStarred });
+              }
+            }}
             onMoveStage={(stage: string) =>
               moveStage(
                 {
@@ -187,7 +174,6 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
             onRestore={() => setRestoreOpen(true)}
             onEmail={() => setEmailOpen(true)}
             onSchedule={() => setScheduleOpen(true)}
-            onComment={() => {}}
           />
         </div>
       </div>

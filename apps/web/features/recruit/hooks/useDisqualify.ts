@@ -28,7 +28,7 @@ export function useDisqualify() {
         { queryKey: ['applicant-detail'] },
         (old) =>
           old
-            ? { ...old, application: { ...old.application, status: 'REJECTED', currentStage: 'REJECTED' } }
+            ? { ...old, application: { ...old.application, status: 'REJECTED' } }
             : old,
       );
       queryClient.invalidateQueries({ queryKey: ['job-applicants'] });

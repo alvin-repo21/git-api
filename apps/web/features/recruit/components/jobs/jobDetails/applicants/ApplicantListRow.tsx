@@ -1,6 +1,7 @@
 'use client';
 
-import { nameToColor, relativeTime } from './jobUtils';
+import { relativeTime } from './jobUtils';
+import { candidateGradient } from '../../../../lib/format';
 
 const SOURCE_LABELS: Record<string, string> = {
   linkedin: 'LinkedIn',
@@ -39,7 +40,7 @@ export default function ApplicantListRow({
   onCheck,
 }: Props) {
   const name = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
-  const [g1 = '#818CF8', g2 = '#60A5FA'] = nameToColor(name) ?? [];
+  const [g1, g2] = candidateGradient(name);
   const stageColor = STAGE_COLORS[applicant.pipeline_stage] || '#215ae3';
 
   return (

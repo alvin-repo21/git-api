@@ -1,7 +1,8 @@
 'use client';
-import { MapPin, Phone, Mail } from 'lucide-react';
+import { MapPin, Phone, Mail, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { nameToColor, initials, SOURCE_LABELS, STAGE_COLORS } from './applicantUtils';
+import { initials, SOURCE_LABELS, STAGE_COLORS } from './applicantUtils';
+import { candidateGradient } from '../../../lib/format';
 import ApplicantTagEditor from './ApplicantsTagEditor';
 import type { CandidateTag } from '../../../api/applicants';
 
@@ -31,6 +32,7 @@ interface Props {
   tags: CandidateTag[];
   onTagsChange: (tags: CandidateTag[]) => void;
   isDisqualified?: boolean;
+  isStarred?: boolean;
 }
 
 export default function ApplicationsProfileHeader({
@@ -39,10 +41,11 @@ export default function ApplicationsProfileHeader({
   tags,
   onTagsChange,
   isDisqualified,
+  isStarred = false,
 }: Props) {
   const router = useRouter();
   const name = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
-  const [g1 = '#6366F1', g2 = '#818CF8'] = nameToColor(name) ?? [];
+  const [g1, g2] = candidateGradient(name);
   const ini = initials(applicant.first_name, applicant.last_name);
   const stageColor =
     STAGE_COLORS[(applicant.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#9CA3AF';
@@ -59,11 +62,21 @@ export default function ApplicationsProfileHeader({
 
   return (
     <div className="flex items-start gap-3">
-      <div
-        className="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-[16px] font-black shrink-0"
-        style={{ background: `linear-gradient(135deg,${g1},${g2})` }}
-      >
-        {ini}
+      <div className="relative shrink-0">
+        <div
+          className="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-[16px] font-black"
+          style={{ background: `linear-gradient(135deg,${g1},${g2})` }}
+        >
+          {ini}
+        </div>
+        {isStarred && (
+          <span
+            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center"
+            style={{ background: '#FFFFFF', boxShadow: '0 0 0 1.5px #F1F5F9' }}
+          >
+            <Star size={11} fill="#EAB308" style={{ color: '#EAB308' }} />
+          </span>
+        )}
       </div>
 
       <div className="flex-1 min-w-0">

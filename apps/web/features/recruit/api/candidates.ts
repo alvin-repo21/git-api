@@ -166,3 +166,17 @@ export async function fetchCandidateCvUrl(
 ): Promise<PresignedCvUrl> {
   return apiClient<PresignedCvUrl>(`/recruit/candidates/${candidateId}/cv`, { tenantId });
 }
+
+export async function starCandidate(tenantId: string, candidateId: string): Promise<void> {
+  await apiClient<unknown>(`/recruit/candidates/${candidateId}/star`, {
+    method: 'POST',
+    tenantId,
+  });
+}
+
+export async function unstarCandidate(tenantId: string, candidateId: string): Promise<void> {
+  await apiClient<unknown>(`/recruit/candidates/${candidateId}/star`, {
+    method: 'DELETE',
+    tenantId,
+  });
+}

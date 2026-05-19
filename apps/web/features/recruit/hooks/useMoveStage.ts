@@ -108,7 +108,7 @@ export function useMoveStage() {
           if (!old) return old;
           return {
             ...old,
-            application: { ...old.application, status: upperStage, currentStage: upperStage },
+            application: { ...old.application, status: upperStage as ApplicantDetailResponse['application']['status'] },
           };
         },
       );

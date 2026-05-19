@@ -1,30 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Star } from 'lucide-react';
 import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
 import type { ApplicantListItem } from '../../api/applicants';
+import { candidateGradient } from '../../lib/format';
 
 import PaginatedFooter from '../shared/PaginatedFooter';
-
-// ── Avatar color generation (deterministic from name) ───────────────────────
-
-const AVATAR_GRADIENTS: [string, string][] = [
-  ['#818CF8', '#60A5FA'],
-  ['#F472B6', '#F87171'],
-  ['#34D399', '#06B6D4'],
-  ['#FBBF24', '#A78BFA'],
-  ['#FB923C', '#F87171'],
-  ['#4ADE80', '#22D3EE'],
-];
-
-function nameToGradient(name: string): [string, string] {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length] ?? ['#818CF8', '#60A5FA'];
-}
 
 function initials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -110,7 +94,7 @@ function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
   const [hovered, setHovered] = useState(false);
 
   const fullName = `${applicant.firstName} ${applicant.lastName}`;
-  const [g1, g2] = nameToGradient(fullName);
+  const [g1, g2] = candidateGradient(fullName);
   const stageKey = applicant.stage ?? '';
   const stage = STAGE_STYLE[stageKey] ?? { color: '#6B7280', label: stageKey };
 
@@ -135,11 +119,21 @@ function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
     >
       <td className="py-3 pl-4 pr-3">
         <div className="flex items-center gap-3">
-          <div
-            className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-[12px] font-black shrink-0"
-            style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
-          >
-            {initials(applicant.firstName, applicant.lastName)}
+          <div className="relative shrink-0">
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-[12px] font-black"
+              style={{ background: `linear-gradient(135deg, ${g1}, ${g2})` }}
+            >
+              {initials(applicant.firstName, applicant.lastName)}
+            </div>
+            {applicant.isStarred && (
+              <span
+                className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center"
+                style={{ background: '#FFFFFF', boxShadow: '0 0 0 1.5px #F1F5F9' }}
+              >
+                <Star size={11} fill="#EAB308" style={{ color: '#EAB308' }} />
+              </span>
+            )}
           </div>
           <div className="min-w-0">
             <p className="text-[14px] font-semibold text-foreground leading-tight truncate">

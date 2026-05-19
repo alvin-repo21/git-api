@@ -26,16 +26,6 @@ import {
   type AddApplicantFormValues,
 } from '../../schemas/add-applicant.schema';
 
-const STAGE_OPTIONS = [
-  { value: 'APPLIED', label: 'Applied' },
-  { value: 'SCREENING', label: 'Screening' },
-  { value: 'ASSESSMENT', label: 'Assessment' },
-  { value: 'PANEL_INTERVIEW', label: 'Panel Interview' },
-  { value: 'STAKEHOLDER_REVIEW', label: 'Stakeholder Review' },
-  { value: 'REFERENCE_CHECK', label: 'Reference Check' },
-  { value: 'OFFER', label: 'Offer' },
-];
-
 const SOURCE_OPTIONS = [
   { value: 'LINKEDIN', label: 'LinkedIn' },
   { value: 'REED', label: 'Reed' },
@@ -69,11 +59,12 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
     reset,
     setValue,
     watch,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<AddApplicantFormValues>({
     resolver: zodResolver(addApplicantSchema),
+    mode: 'onBlur',
     defaultValues: {
-      stage: 'APPLIED',
       gdprConsent: undefined as unknown as true,
     },
   });
@@ -85,6 +76,17 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
   useEffect(() => {
     if (!open) reset();
   }, [open, reset]);
+
+  useEffect(() => {
+    if (!mutationError) return;
+    const err = mutationError as { code?: string; message?: string };
+    const isDuplicateEmail =
+      err.code === 'CANDIDATE_EMAIL_EXISTS' ||
+      (typeof err.message === 'string' && err.message.toLowerCase().includes('email'));
+    if (isDuplicateEmail) {
+      setError('email', { message: 'An applicant with this email address already exists' });
+    }
+  }, [mutationError, setError]);
 
   const apiError = (() => {
     if (!mutationError) return null;
@@ -198,6 +200,16 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                   type="tel"
                   placeholder="+447700900000"
                   className={`${inputClass(!!errors.phone)} h-9.5! rounded-xl`}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key.length === 1 &&
+                      !/[0-9+() ]/.test(e.key) &&
+                      !e.ctrlKey &&
+                      !e.metaKey
+                    ) {
+                      e.preventDefault();
+                    }
+                  }}
                 />
               </Field>
               <Field label="Current Title" error={errors.currentTitle?.message}>
@@ -215,9 +227,16 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 name="jobPostingId"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    onOpenChange={(open) => {
+                      if (!open) field.onBlur();
+                    }}
+                  >
                     <SelectTrigger
                       className={`${triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
+                      aria-invalid={!!errors.jobPostingId}
                     >
                       <SelectValue placeholder="Select a job…" />
                     </SelectTrigger>
@@ -234,53 +253,29 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
               />
             </Field>
 
-            {/* Source + Stage row */}
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Source" error={errors.source?.message}>
-                <Controller
-                  name="source"
-                  control={control}
-                  render={({ field }) => (
-                    <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                      <SelectTrigger
-                        className={`${triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}
-                      >
-                        <SelectValue placeholder="Select source…" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SOURCE_OPTIONS.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>
-                            {s.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
-              <Field label="Stage" error={errors.stage?.message}>
-                <Controller
-                  name="stage"
-                  control={control}
-                  render={({ field }) => (
-                    <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                      <SelectTrigger
-                        className={`${triggerClass(!!errors.stage)} h-9.5! rounded-xl w-full`}
-                      >
-                        <SelectValue placeholder="Select stage…" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STAGE_OPTIONS.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>
-                            {s.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
-            </div>
+            {/* Source */}
+            <Field label="Source" error={errors.source?.message}>
+              <Controller
+                name="source"
+                control={control}
+                render={({ field }) => (
+                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      className={`${triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}
+                    >
+                      <SelectValue placeholder="Select source…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SOURCE_OPTIONS.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
 
             {/* Location */}
             <Field label="Location" error={errors.location?.message}>
@@ -363,10 +358,10 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
             </Field>
 
             {/* Cover Letter */}
-            <Field label="Cover Letter" error={errors.coverLetter?.message}>
+            <Field label="Cover Letter (Optional)" error={errors.coverLetter?.message}>
               <Textarea
                 {...register('coverLetter')}
-                placeholder="Optional cover letter text…"
+                placeholder="Write a cover letter…"
                 rows={6}
                 maxLength={5000}
                 className={`${textareaClass(!!errors.coverLetter)} min-h-27.5 rounded-xl`}
@@ -397,8 +392,8 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
             </div>
           </div>
 
-          {/* API error banner */}
-          {apiError && (
+          {/* API error banner — hidden when duplicate email is shown inline */}
+          {apiError && !errors.email && (
             <div
               className="mx-6 mb-2 rounded-[8px] px-3 py-2.5 text-[12px] text-red-700"
               style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}
