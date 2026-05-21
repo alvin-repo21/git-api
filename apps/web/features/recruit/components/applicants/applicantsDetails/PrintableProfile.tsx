@@ -65,7 +65,13 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
       label: 'Source',
       value: candidate.source ? (SOURCE_LABELS[candidate.source] ?? candidate.source) : null,
     },
-    { label: 'Location', value: candidate.location ?? null },
+    {
+      label: 'Address',
+      value:
+        [candidate.addressLine1, candidate.addressLine2, candidate.town, candidate.county, candidate.postcode]
+          .filter(Boolean)
+          .join(', ') || null,
+    },
     {
       label: 'Right to Work',
       value: candidate.rightToWork
@@ -179,22 +185,25 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
       </div>
 
       {/* Contact row */}
-      {(candidate.email || candidate.phone || candidate.location) && (
-        <div
-          style={{
-            fontSize: 12,
-            color: '#374151',
-            marginBottom: 20,
-            display: 'flex',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          {candidate.email && <span>✉ {candidate.email}</span>}
-          {candidate.phone && <span>· {candidate.phone}</span>}
-          {candidate.location && <span>· {candidate.location}</span>}
-        </div>
-      )}
+      {(() => {
+        const addr = [candidate.town, candidate.postcode].filter(Boolean).join(', ');
+        return (candidate.email || candidate.phone || addr) ? (
+          <div
+            style={{
+              fontSize: 12,
+              color: '#374151',
+              marginBottom: 20,
+              display: 'flex',
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            {candidate.email && <span>✉ {candidate.email}</span>}
+            {candidate.phone && <span>· {candidate.phone}</span>}
+            {addr && <span>· {addr}</span>}
+          </div>
+        ) : null;
+      })()}
 
       {/* Job section */}
       <div

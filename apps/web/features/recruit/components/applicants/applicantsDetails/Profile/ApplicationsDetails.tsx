@@ -16,7 +16,11 @@ interface ApplicationsDetailsProps {
     last_name: string;
     email: string;
     phone?: string | null;
-    location?: string | null;
+    address_line_1?: string | null;
+    address_line_2?: string | null;
+    town?: string | null;
+    county?: string | null;
+    postcode?: string | null;
     current_title?: string | null;
     experience?: string | null;
     notice_period?: string | null;
@@ -36,7 +40,12 @@ export default function ApplicationsDetails({ applicant }: ApplicationsDetailsPr
     ['Full Name', fullName],
     ['Email', applicant.email],
     ['Phone', applicant.phone],
-    ['Location', applicant.location],
+    [
+      'Address',
+      [applicant.address_line_1, applicant.address_line_2, applicant.town, applicant.county, applicant.postcode]
+        .filter(Boolean)
+        .join(', ') || null,
+    ],
     ['Current Title', applicant.current_title],
     ['Experience', applicant.experience],
     ['Notice Period', applicant.notice_period],

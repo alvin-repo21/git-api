@@ -114,7 +114,7 @@ export default function JobApplicants() {
     return {
       ...base,
       phone: candidateDetail.phone ?? null,
-      location: candidateDetail.location,
+      location_city: [candidateDetail.town, candidateDetail.postcode].filter(Boolean).join(', ') || null,
       current_title: candidateDetail.currentTitle,
     };
   })();

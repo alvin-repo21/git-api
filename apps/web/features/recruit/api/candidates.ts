@@ -21,7 +21,12 @@ export interface ApiCandidateDetail {
   coverLetterText?: string | null;
   notes?: string;
   currentTitle: string | null;
-  location: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  town: string | null;
+  county: string | null;
+  postcode: string | null;
+  legacyLocation: string | null;
   linkedInUrl: string | null;
   cvParseStatus?: string;
   createdAt: string;
@@ -105,7 +110,12 @@ export interface CreateCandidateInput {
   source?: string;
   notes?: string;
   title?: string;
-  location?: string;
+  /** PE-299: Structured UK address */
+  addressLine1: string;
+  addressLine2?: string;
+  town: string;
+  county?: string;
+  postcode: string;
   /** PE-191 — free-text cover letter, max 5000 chars. */
   coverLetterText?: string;
   gdprConsentAt: string;

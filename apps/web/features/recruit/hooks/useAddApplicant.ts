@@ -6,6 +6,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useUiStore } from '../stores/uiStore';
 import { createCandidate, uploadCandidateCv } from '../api/candidates';
 import { createApplication } from '../api/applications';
+import { addCandidateTag } from '../api/applicants';
 import type { AddApplicantFormValues } from '../schemas/add-applicant.schema';
 
 /**
@@ -17,6 +18,8 @@ import type { AddApplicantFormValues } from '../schemas/add-applicant.schema';
  *      sequential because we need the new candidate id)
  *   3. POST /recruit/applications           → links the candidate to the
  *      selected job + stage
+ *   4. POST /recruit/candidates/:id/tags    → attaches selected tags (only if
+ *      any were chosen; best-effort, non-fatal)
  *
  * Failure handling for step 2: keep the candidate, surface a toast prompting a
  * retry from the Applicant Detail page, and continue to step 3. The CV is
@@ -41,7 +44,11 @@ export function useAddApplicant() {
         ...(values.phone ? { phone: values.phone } : {}),
         ...(values.source ? { source: values.source } : {}),
         ...(values.currentTitle ? { title: values.currentTitle } : {}),
-        ...(values.location ? { location: values.location } : {}),
+        addressLine1: values.addressLine1,
+        ...(values.addressLine2 ? { addressLine2: values.addressLine2 } : {}),
+        town: values.town,
+        ...(values.county ? { county: values.county } : {}),
+        postcode: values.postcode,
         ...(values.coverLetter ? { coverLetterText: values.coverLetter } : {}),
         gdprConsentAt: new Date().toISOString(),
       });
@@ -72,6 +79,15 @@ export function useAddApplicant() {
         status: values.stage,
         ...(values.source ? { source: values.source } : {}),
       });
+
+      // Step 4 — attach tags (best-effort — failure is non-fatal)
+      if (values.tagIds.length > 0) {
+        try {
+          await addCandidateTag(tenantId, candidate.id, { tagIds: values.tagIds });
+        } catch {
+          addToast({ type: 'error', title: 'Tags could not be saved', description: 'Open the applicant to add tags manually.' });
+        }
+      }
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['applicants'] });
