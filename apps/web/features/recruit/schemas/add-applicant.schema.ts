@@ -60,6 +60,7 @@ export const addApplicantSchema = z.object({
   // PE-191 — optional CV file. Refinements enforce MIME + size with the AC-literal
   // error messages so the field error renders the exact wording from the spec.
   cv: cvFileSchema.optional(),
+  tagIds: z.array(z.string()).max(10, 'Maximum 10 tags allowed').default([]),
   // UK GDPR Article 7 — must be explicitly ticked; pre-ticked boxes are invalid.
   gdprConsent: z.literal(true, {
     errorMap: () => ({

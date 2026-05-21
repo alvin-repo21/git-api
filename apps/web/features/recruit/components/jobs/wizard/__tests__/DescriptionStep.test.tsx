@@ -11,6 +11,7 @@
 import React, { useEffect } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -22,15 +23,18 @@ vi.mock('../RichTextEditor', () => ({
   RichTextEditor: ({
     value,
     onChange,
+    onBlur,
     placeholder,
   }: {
     value: string;
     onChange: (v: string) => void;
+    onBlur?: () => void;
     placeholder?: string;
   }) => (
     <textarea
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      onBlur={onBlur}
       placeholder={placeholder}
       data-testid="rich-text-editor"
     />
@@ -166,6 +170,69 @@ describe('Description Validation Error', () => {
   it('does NOT show error when description is 100+ characters', () => {
     renderStep({ description: 'x'.repeat(100) });
     expect(screen.queryByText('Minimum 100 characters')).not.toBeInTheDocument();
+  });
+
+  it('shows "Job description is required" when description is empty', async () => {
+    function Wrapper() {
+      const form = useForm<JobWizardFormData>({
+        resolver: zodResolver(jobWizardSchema),
+        defaultValues: { ...DEFAULTS, description: '' },
+      });
+      useEffect(() => {
+        form.setError('description', { message: 'Job description is required' });
+      }, [form]);
+      return <DescriptionStep form={form} />;
+    }
+    render(<Wrapper />);
+    await waitFor(() => {
+      expect(screen.getByText('Job description is required')).toBeInTheDocument();
+    });
+  });
+
+  it('does NOT show error on initial render when description is empty (no premature validation)', () => {
+    function Wrapper() {
+      const form = useForm<JobWizardFormData>({
+        resolver: zodResolver(jobWizardSchema),
+        mode: 'onTouched',
+        defaultValues: { ...DEFAULTS, description: '' },
+      });
+      return <DescriptionStep form={form} />;
+    }
+    render(<Wrapper />);
+    expect(screen.queryByText('Job description is required')).not.toBeInTheDocument();
+    expect(screen.queryByText('Minimum 100 characters')).not.toBeInTheDocument();
+  });
+
+  it('shows error after blur then clears when description reaches 100+ characters', async () => {
+    const user = userEvent.setup();
+    function Wrapper() {
+      const form = useForm<JobWizardFormData>({
+        resolver: zodResolver(jobWizardSchema),
+        mode: 'onTouched',
+        reValidateMode: 'onChange',
+        defaultValues: { ...DEFAULTS, description: '' },
+      });
+      return <DescriptionStep form={form} />;
+    }
+    render(<Wrapper />);
+
+    // Get description editor (first rich-text-editor)
+    const editors = screen.getAllByTestId('rich-text-editor');
+    const descEditor = editors[0]!;
+
+    // Blur without content → error appears
+    await user.click(descEditor);
+    await user.tab();
+    await waitFor(() => {
+      expect(screen.getByText('Job description is required')).toBeInTheDocument();
+    });
+
+    // Type 100+ characters → error clears
+    await user.type(descEditor, 'x'.repeat(100));
+    await waitFor(() => {
+      expect(screen.queryByText('Job description is required')).not.toBeInTheDocument();
+      expect(screen.queryByText('Minimum 100 characters')).not.toBeInTheDocument();
+    });
   });
 });
 

@@ -24,3 +24,14 @@ export async function fetchLocations(tenantId: string): Promise<RefDataItem[]> {
 export async function fetchSources(tenantId: string): Promise<RefDataItem[]> {
   return apiClient<RefDataItem[]>('/recruit/ref/sources', { tenantId });
 }
+
+export interface TeamMemberRefItem {
+  id: string;
+  fullName: string | null;
+  email: string;
+  role: string;
+}
+
+export async function fetchRefTeamMembers(tenantId: string): Promise<TeamMemberRefItem[]> {
+  return apiClient<TeamMemberRefItem[]>('/recruit/ref/team-members', { tenantId });
+}

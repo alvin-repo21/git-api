@@ -1,14 +1,14 @@
 'use client';
 
 import { JobWizard } from './wizard/JobWizard';
-import { useJob } from '../../hooks/useJob';
+import { useJobForEdit } from '../../hooks/useJob';
 
 interface EditJobPageProps {
   jobId: string;
 }
 
 export function EditJobPage({ jobId }: EditJobPageProps) {
-  const { data: job, isLoading } = useJob(jobId);
+  const { data: job, isLoading } = useJobForEdit(jobId);
 
   if (isLoading) {
     return (

@@ -117,7 +117,7 @@ function JobCard({
 
   const [g1, g2] = deptGradient(job.department || job.title);
   const st = STATUS_STYLE[job.status] ?? STATUS_STYLE['DRAFT']!;
-  const salary = formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
+  const salary = formatSalary(job.salaryMin ?? undefined, job.salaryMax ?? undefined, job.salaryCurrency);
   const href = `/recruit/jobs/${job.id}`;
 
   return (

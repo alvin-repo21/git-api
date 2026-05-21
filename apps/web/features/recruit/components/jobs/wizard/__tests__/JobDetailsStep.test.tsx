@@ -74,6 +74,24 @@ vi.mock('@payezy/ui', () => ({
   SELECT_NONE: '__none__',
   toSelectValue: (v: string | undefined | null) => v ?? '__none__',
   fromSelectValue: (v: string) => (v === '__none__' ? undefined : v),
+  DatePicker: ({
+    value,
+    onChange,
+    placeholder,
+  }: {
+    value?: string;
+    onChange: (v: string | undefined) => void;
+    placeholder?: string;
+    disablePast?: boolean;
+    className?: string;
+  }) => (
+    <input
+      type="date"
+      value={value ?? ''}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value || undefined)}
+    />
+  ),
 }));
 
 // ── Defaults ──────────────────────────────────────────────────────────────

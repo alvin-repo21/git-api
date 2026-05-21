@@ -4,6 +4,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import { Label, Switch, Textarea } from '@payezy/ui';
 import type { JobWizardFormData } from '../../../../schemas/job-wizard.schema';
+import { FieldError } from '../FieldError';
 
 import { LinkedInBoardRow } from './LinkedInBoardRow';
 
@@ -26,8 +27,7 @@ const STATIC_JOB_BOARDS = [
 const LINKEDIN_BOARD_VALUE = 'linkedin';
 
 export function PublishingStep({ form }: Props) {
-  const { control, watch, formState: { errors } } = form;
-  const selectedBoards = watch('jobBoards');
+  const { control, trigger, formState: { errors } } = form;
 
   return (
     <div className="space-y-6">
@@ -71,6 +71,7 @@ export function PublishingStep({ form }: Props) {
               } else {
                 field.onChange([...selected, boardValue]);
               }
+              void trigger('jobBoards');
             };
 
             const linkedInSelected = selected.includes(LINKEDIN_BOARD_VALUE);
@@ -111,9 +112,7 @@ export function PublishingStep({ form }: Props) {
           }}
         />
 
-        {errors.jobBoards && (
-          <p className="text-xs text-red-500 font-medium">{errors.jobBoards.message}</p>
-        )}
+        <FieldError error={errors.jobBoards} />
       </div>
 
       {/* Internal Notes */}
@@ -125,12 +124,13 @@ export function PublishingStep({ form }: Props) {
           render={({ field }) => (
             <Textarea
               value={field.value ?? ''}
-              onChange={field.onChange}
+              onChange={(e) => { field.onChange(e); void trigger('internalNotes'); }}
               placeholder="Notes visible only to the hiring team..."
               className="rounded-xl min-h-[100px]"
             />
           )}
         />
+        <FieldError error={errors.internalNotes} />
       </div>
     </div>
   );
