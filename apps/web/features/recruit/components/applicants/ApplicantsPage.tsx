@@ -7,11 +7,14 @@ import { useApplicants } from '../../hooks/useApplicants';
 import { useDepartments } from '../../hooks/useRefData';
 import { useJobs } from '../../hooks/useJobs';
 import { useTags } from '../../hooks/useTags';
+import { useGdprErase } from '../../hooks/useGdprErase';
+import type { ApplicantListItem } from '../../api/applicants';
 
 import ApplicantsHeader from './ApplicantsHeader';
 import ApplicantsFilterBar, { FilterChip } from './ApplicantsFilterBar';
 import ApplicantsListView from './ApplicantsListView';
 import AddApplicantSheet from './AddApplicantSheet';
+import { ConfirmDialog } from '../jobs/ConfirmDialog';
 
 // ── Stage labels for filter chips ───────────────────────────────────────────
 
@@ -42,6 +45,9 @@ const PAGE_SIZE = 10;
 
 export default function ApplicantsPage() {
   const [addCandidateOpen, setAddCandidateOpen] = useState(false);
+  const [editingApplicant, setEditingApplicant] = useState<ApplicantListItem | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const { mutate: gdprErase, isPending: isErasing } = useGdprErase();
 
   // URL state — persists across page refreshes
   const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''));
@@ -187,7 +193,28 @@ export default function ApplicantsPage() {
 
   return (
     <div className="space-y-4">
-      <AddApplicantSheet open={addCandidateOpen} onOpenChange={setAddCandidateOpen} />
+      <AddApplicantSheet
+        open={addCandidateOpen || editingApplicant !== null}
+        onOpenChange={(o) => {
+          if (!o) { setAddCandidateOpen(false); setEditingApplicant(null); }
+          else setAddCandidateOpen(true);
+        }}
+        {...(editingApplicant
+          ? { candidateId: editingApplicant.candidateId, jobPostingId: editingApplicant.jobPostingId }
+          : {})}
+      />
+      <ConfirmDialog
+        open={deletingId !== null}
+        title="Permanently erase candidate?"
+        description="This will delete all personal data for this candidate under GDPR. This action cannot be undone."
+        confirmLabel="Erase"
+        variant="danger"
+        isPending={isErasing}
+        onConfirm={() => {
+          if (deletingId) gdprErase(deletingId, { onSuccess: () => setDeletingId(null), onError: () => setDeletingId(null) });
+        }}
+        onCancel={() => setDeletingId(null)}
+      />
       <ApplicantsHeader totalCount={total} onAddCandidate={() => setAddCandidateOpen(true)} />
       <div
         className="bg-white rounded-2xl shadow-card overflow-hidden"
@@ -246,6 +273,8 @@ export default function ApplicantsPage() {
             pageSize={PAGE_SIZE}
             totalPages={totalPages}
             onPageChange={(p) => void setPage(p)}
+            onEdit={(a) => setEditingApplicant(a)}
+            onDelete={(id) => setDeletingId(id)}
           />
         )}
       </div>

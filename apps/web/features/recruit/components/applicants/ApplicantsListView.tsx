@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Star } from 'lucide-react';
+import { MapPin, Pencil, Star, Trash2 } from 'lucide-react';
 import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
@@ -9,6 +9,7 @@ import type { ApplicantListItem } from '../../api/applicants';
 import { candidateGradient } from '../../lib/format';
 
 import PaginatedFooter from '../shared/PaginatedFooter';
+import { Button } from '@payezy/ui';
 
 function initials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -37,6 +38,8 @@ interface ApplicantsListViewProps {
   pageSize: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  onEdit: (applicant: ApplicantListItem) => void;
+  onDelete: (candidateId: string) => void;
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -48,6 +51,8 @@ export default function ApplicantsListView({
   pageSize,
   totalPages,
   onPageChange,
+  onEdit,
+  onDelete,
 }: ApplicantsListViewProps) {
   return (
     <div>
@@ -59,14 +64,20 @@ export default function ApplicantsListView({
         <div className="overflow-x-auto">
           <table className="w-full table-fixed">
             <colgroup>
-              <col style={{ width: '28%' }} />
-              <col style={{ width: '28%' }} />
-              <col style={{ width: '24%' }} />
+              <col style={{ width: '22%' }} />
+              <col style={{ width: '26%' }} />
+              <col style={{ width: '23%' }} />
               <col style={{ width: '20%' }} />
+              <col style={{ width: '9%' }} />
             </colgroup>
             <tbody>
               {applicants.map((a) => (
-                <ApplicantRow key={a.applicationId} applicant={a} />
+                <ApplicantRow
+                  key={a.applicationId}
+                  applicant={a}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                />
               ))}
             </tbody>
           </table>
@@ -89,7 +100,15 @@ export default function ApplicantsListView({
 
 // ── Row component ───────────────────────────────────────────────────────────
 
-function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
+function ApplicantRow({
+  applicant,
+  onEdit,
+  onDelete,
+}: {
+  applicant: ApplicantListItem;
+  onEdit: (applicant: ApplicantListItem) => void;
+  onDelete: (candidateId: string) => void;
+}) {
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
 
@@ -188,14 +207,44 @@ function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
       </td>
 
       <td className="p-3">
-        <p className="text-[14px] font-medium" style={{ color: stage.color }}>
-          At {stage.label} stage
-        </p>
-        <p className="text-[13px] text-foreground-muted mt-0.5 truncate">
-          {applicant.source ? `via ${applicant.source}` : ''}
-          {applicant.source && relTime ? ' · ' : ''}
-          {relTime}
-        </p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[14px] font-medium" style={{ color: stage.color }}>
+              At {stage.label} stage
+            </p>
+            <p className="text-[13px] text-foreground-muted mt-0.5 truncate">
+              {applicant.source ? `via ${applicant.source}` : ''}
+              {applicant.source && relTime ? ' · ' : ''}
+              {relTime}
+            </p>
+          </div>
+        </div>
+      </td>
+      <td className="p-3">
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="ghost"
+            title="Edit applicant"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(applicant);
+            }}
+            className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-gray-200 text-gray-500 hover:bg-gray-300"
+          >
+            <Pencil size={16} className="" />
+          </Button>
+          <Button
+            variant="danger"
+            title="Delete applicant"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(applicant.candidateId);
+            }}
+            className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-red-100 text-red-500 hover:bg-red-200"
+          >
+            <Trash2 size={16} className="" />
+          </Button>
+        </div>
       </td>
     </tr>
   );

@@ -68,7 +68,13 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
     {
       label: 'Address',
       value:
-        [candidate.addressLine1, candidate.addressLine2, candidate.town, candidate.county, candidate.postcode]
+        [
+          candidate.addressLine1,
+          candidate.addressLine2,
+          candidate.town,
+          candidate.county,
+          candidate.postcode,
+        ]
           .filter(Boolean)
           .join(', ') || null,
     },
@@ -187,7 +193,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
       {/* Contact row */}
       {(() => {
         const addr = [candidate.town, candidate.postcode].filter(Boolean).join(', ');
-        return (candidate.email || candidate.phone || addr) ? (
+        return candidate.email || candidate.phone || addr ? (
           <div
             style={{
               fontSize: 12,
@@ -262,9 +268,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
                     </div>
                   </td>
                 ))}
-                {row.length === 1 && (
-                  <td style={{ width: '50%', border: '1px solid #E5E7EB' }} />
-                )}
+                {row.length === 1 && <td style={{ width: '50%', border: '1px solid #E5E7EB' }} />}
               </tr>
             ))}
           </tbody>

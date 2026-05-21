@@ -1,7 +1,7 @@
 'use client';
 
 import { type ElementType, useState } from 'react';
-import { Archive, Link, MoreHorizontal, Printer, Star, Trash2 } from 'lucide-react';
+import { Link, MoreHorizontal, Printer, Star, Trash2 } from 'lucide-react';
 
 interface MenuItem {
   icon: ElementType;
@@ -14,7 +14,6 @@ interface MenuItem {
 const STATIC_ITEMS: MenuItem[] = [
   { icon: Printer, label: 'Print profile', action: 'print' },
   { icon: Link, label: 'Copy link', action: 'copy-link' },
-  { icon: Archive, label: 'Archive', action: 'archive' },
   { icon: Trash2, label: 'Delete', action: 'delete', danger: true },
 ];
 
