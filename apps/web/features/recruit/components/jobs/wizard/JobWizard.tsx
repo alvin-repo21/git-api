@@ -110,9 +110,10 @@ const FIELD_TO_STEP: Record<string, number> = {
 };
 
 // Precompiled once at module init — avoids reconstructing RegExp on every error line in the loop.
-const FIELD_REGEX: [RegExp, number][] = Object.entries(FIELD_TO_STEP).map(
-  ([field, idx]) => [new RegExp(`\\b${field.toLowerCase()}\\b`), idx],
-);
+const FIELD_REGEX: [RegExp, number][] = Object.entries(FIELD_TO_STEP).map(([field, idx]) => [
+  new RegExp(`\\b${field.toLowerCase()}\\b`),
+  idx,
+]);
 
 /**
  * Extracts a human-readable message from anything thrown by apiClient
@@ -141,8 +142,8 @@ function extractPublishError(error: unknown): { message: string; stepIndex?: num
 
     // VALIDATION_ERROR: surface per-field messages instead of generic "Request validation failed"
     if (apiErr.code === 'VALIDATION_ERROR' && apiErr.details?.fieldErrors) {
-      const fieldLines = Object.entries(apiErr.details.fieldErrors).flatMap(
-        ([field, msgs]) => msgs.map((m) => `${field}: ${m}`),
+      const fieldLines = Object.entries(apiErr.details.fieldErrors).flatMap(([field, msgs]) =>
+        msgs.map((m) => `${field}: ${m}`),
       );
       if (fieldLines.length > 0) lines = fieldLines;
     }
@@ -299,9 +300,9 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     // Always clear future-step errors immediately after trigger() — trigger() (no-args)
     // validates the full schema, polluting steps the user hasn't reached yet. We never
     // want a step-N error to show the moment the user arrives there.
-    const futureStepFields = WIZARD_STEPS
-      .filter((_, i) => i > activeStep)
-      .flatMap((s) => s.fields) as (keyof JobWizardFormData)[];
+    const futureStepFields = WIZARD_STEPS.filter((_, i) => i > activeStep).flatMap(
+      (s) => s.fields,
+    ) as (keyof JobWizardFormData)[];
     if (futureStepFields.length > 0) form.clearErrors(futureStepFields);
 
     // Explicitly enforce cross-field rules that zodResolver's superRefine may not surface
@@ -318,7 +319,9 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     );
 
     if (firstErrorField) {
-      document.getElementById(firstErrorField)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document
+        .getElementById(firstErrorField)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else if (activeStep < WIZARD_STEPS.length - 1) {
       setActiveStep((s) => s + 1);
     }
@@ -358,7 +361,9 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
       setPublishError(message);
       addToast({ type: 'error', title: 'Failed to save draft' });
       setTimeout(() => {
-        document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document
+          .getElementById('publish-error-banner')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 50);
     } finally {
       setIsSaving(false);
@@ -427,7 +432,9 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
       setPublishError(message);
       if (stepIndex !== undefined) setActiveStep(stepIndex);
       setTimeout(() => {
-        document.getElementById('publish-error-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document
+          .getElementById('publish-error-banner')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 50);
     } finally {
       setIsSaving(false);

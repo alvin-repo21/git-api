@@ -114,7 +114,7 @@ export default function JobApplicants() {
     return {
       ...base,
       phone: candidateDetail.phone ?? null,
-      location: candidateDetail.location,
+      location: candidateDetail.town ?? candidateDetail.legacyLocation ?? null,
       current_title: candidateDetail.currentTitle,
     };
   })();

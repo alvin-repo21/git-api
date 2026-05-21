@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Star } from 'lucide-react';
+import { MapPin, Pencil, Star, Trash2 } from 'lucide-react';
 import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
@@ -37,6 +37,8 @@ interface ApplicantsListViewProps {
   pageSize: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  onEdit: (applicant: ApplicantListItem) => void;
+  onDelete: (candidateId: string) => void;
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -48,6 +50,8 @@ export default function ApplicantsListView({
   pageSize,
   totalPages,
   onPageChange,
+  onEdit,
+  onDelete,
 }: ApplicantsListViewProps) {
   return (
     <div>
@@ -66,7 +70,7 @@ export default function ApplicantsListView({
             </colgroup>
             <tbody>
               {applicants.map((a) => (
-                <ApplicantRow key={a.applicationId} applicant={a} />
+                <ApplicantRow key={a.applicationId} applicant={a} onEdit={onEdit} onDelete={onDelete} />
               ))}
             </tbody>
           </table>
@@ -89,7 +93,15 @@ export default function ApplicantsListView({
 
 // ── Row component ───────────────────────────────────────────────────────────
 
-function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
+function ApplicantRow({
+  applicant,
+  onEdit,
+  onDelete,
+}: {
+  applicant: ApplicantListItem;
+  onEdit: (applicant: ApplicantListItem) => void;
+  onDelete: (candidateId: string) => void;
+}) {
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
 
@@ -172,25 +184,47 @@ function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
       </td>
 
       <td className="p-3">
-        {applicant.location && (
+        {applicant.town && (
           <div className="text-[14px] font-medium text-gray-700 leading-tight flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-blue-100 text-blue-500">
               <MapPin size={15} />
             </div>
-            <span className="truncate">{applicant.location}</span>
+            <span className="truncate">{applicant.town}</span>
           </div>
         )}
       </td>
 
       <td className="p-3">
-        <p className="text-[14px] font-medium" style={{ color: stage.color }}>
-          At {stage.label} stage
-        </p>
-        <p className="text-[13px] text-foreground-muted mt-0.5 truncate">
-          {applicant.source ? `via ${applicant.source}` : ''}
-          {applicant.source && relTime ? ' · ' : ''}
-          {relTime}
-        </p>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[14px] font-medium" style={{ color: stage.color }}>
+              At {stage.label} stage
+            </p>
+            <p className="text-[13px] text-foreground-muted mt-0.5 truncate">
+              {applicant.source ? `via ${applicant.source}` : ''}
+              {applicant.source && relTime ? ' · ' : ''}
+              {relTime}
+            </p>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              title="Edit applicant"
+              onClick={(e) => { e.stopPropagation(); onEdit(applicant); }}
+              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-blue-50 transition-colors"
+            >
+              <Pencil size={13} className="text-gray-400 hover:text-blue-500" />
+            </button>
+            <button
+              type="button"
+              title="Delete applicant"
+              onClick={(e) => { e.stopPropagation(); onDelete(applicant.candidateId); }}
+              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
+            >
+              <Trash2 size={13} className="text-gray-400 hover:text-red-500" />
+            </button>
+          </div>
+        </div>
       </td>
     </tr>
   );

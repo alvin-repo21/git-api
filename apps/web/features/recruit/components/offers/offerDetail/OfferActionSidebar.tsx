@@ -595,8 +595,8 @@ function CandidateCard({ applicant }: { applicant: ApplicantDetailResponse | und
           </div>
           <div>
             <p className="text-[14px] font-bold text-gray-900">{name}</p>
-            {candidate.location && (
-              <p className="text-[12px] text-gray-400">{candidate.location}</p>
+            {(candidate.town ?? candidate.legacyLocation) && (
+              <p className="text-[12px] text-gray-400">{candidate.town ?? candidate.legacyLocation}</p>
             )}
           </div>
         </div>
