@@ -32,7 +32,7 @@ interface JobWizardProps {
   initialData?: JobPosting;
 }
 
-function toApiPayload(data: JobWizardFormData): CreateJobPosting {
+function toApiPayload(data: JobWizardFormData): Omit<CreateJobPosting, 'status'> {
   return {
     title: data.title,
     jobType: data.employmentType,
@@ -49,7 +49,6 @@ function toApiPayload(data: JobWizardFormData): CreateJobPosting {
     screeningQuestions: data.screeningQuestions,
     hiringTeam: data.hiringTeam,
     currency: 'GBP',
-    status: 'DRAFT',
     ...(data.departmentId ? { departmentId: data.departmentId } : {}),
     ...(data.officeLocation ? { officeLocation: data.officeLocation } : {}),
     ...(data.experienceLevel ? { experienceLevel: data.experienceLevel } : {}),

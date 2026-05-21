@@ -213,6 +213,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
         onConfirm={() =>
           gdprErase(data!.candidate.id, {
             onSuccess: () => router.push('/recruit/applicants'),
+            onError: () => setDeleteOpen(false),
           })
         }
         onCancel={() => setDeleteOpen(false)}

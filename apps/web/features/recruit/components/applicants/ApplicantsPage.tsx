@@ -211,7 +211,7 @@ export default function ApplicantsPage() {
         variant="danger"
         isPending={isErasing}
         onConfirm={() => {
-          if (deletingId) gdprErase(deletingId, { onSuccess: () => setDeletingId(null) });
+          if (deletingId) gdprErase(deletingId, { onSuccess: () => setDeletingId(null), onError: () => setDeletingId(null) });
         }}
         onCancel={() => setDeletingId(null)}
       />

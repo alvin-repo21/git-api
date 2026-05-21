@@ -37,7 +37,10 @@ export interface ApiCandidateDetail {
   coverLetterText?: string | null;
   notes?: string;
   currentTitle: string | null;
-  location: string | null;
+  town: string | null;
+  county: string | null;
+  postcode: string | null;
+  legacyLocation: string | null;
   linkedInUrl: string | null;
   cvParseStatus?: string;
   createdAt: string;

@@ -15,7 +15,8 @@ export function useGdprErase() {
       if (!tenantId) throw new Error('No tenantId — user not authenticated');
       return gdprEraseCandidate(tenantId, candidateId);
     },
-    onSuccess: () => {
+    onSuccess: (_data, candidateId) => {
+      queryClient.removeQueries({ queryKey: ['applicant-detail', tenantId, candidateId] });
       queryClient.invalidateQueries({ queryKey: ['applicants'] });
       queryClient.invalidateQueries({ queryKey: ['job-applicants'] });
       addToast({ type: 'success', title: 'Candidate data permanently erased' });

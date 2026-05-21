@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X, UserPlus, Pencil, FileText, Upload, Lock, Plus, Search } from 'lucide-react';
 import {
   Button,
@@ -51,6 +51,15 @@ const SOURCE_OPTIONS = [
   { value: 'OTHER', label: 'Other' },
 ];
 
+function useDebouncedValue<T>(value: T, ms: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return debounced;
+}
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -77,11 +86,49 @@ export default function AddApplicantSheet({
 
   // ── Email lookup state ────────────────────────────────────────────────────
   const [emailQuery, setEmailQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<CandidateEmailLookupResult[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [appliedJobIds, setAppliedJobIds] = useState<Set<string>>(new Set());
   const [lockedFields, setLockedFields] = useState<Set<keyof AddApplicantFormValues>>(new Set());
+
+  // ── Edit-mode: fetch candidate detail ────────────────────────────────────
+  const { data: editDetail } = useQuery({
+    queryKey: ['candidate-detail-edit', tenantId, candidateId],
+    queryFn: () => fetchCandidateDetail(tenantId!, candidateId!),
+    enabled: isEditMode && open && !!candidateId && !!tenantId,
+    staleTime: 0,
+  });
+
+  // ── Email lookup via TanStack Query (replaces useEffect+fetch) ────────────
+  const debouncedEmail = useDebouncedValue(emailQuery, 350);
+  const isValidEmailQuery = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(debouncedEmail);
+
+  const { data: suggestionData, isFetching: loadingSuggestions } = useQuery({
+    queryKey: ['email-lookup', tenantId, debouncedEmail],
+    queryFn: () => lookupCandidatesByEmail(tenantId!, debouncedEmail),
+    enabled: !isEditMode && debouncedEmail.length >= 3 && !!tenantId,
+    staleTime: 10_000,
+  });
+  const suggestions = useMemo(() => suggestionData?.results ?? [], [suggestionData]);
+
+  const { data: appliedJobsQueryData } = useQuery({
+    queryKey: ['applied-jobs-lookup', tenantId, debouncedEmail],
+    queryFn: () => fetchApplicants(tenantId!, { search: debouncedEmail, limit: 100 }),
+    enabled: !isEditMode && isValidEmailQuery && !!tenantId,
+    staleTime: 10_000,
+  });
+
+  // Sync query result into state so handleSelectSuggestion can also write to it
+  useEffect(() => {
+    if (!appliedJobsQueryData) return;
+    const lower = debouncedEmail.toLowerCase();
+    setAppliedJobIds(
+      new Set(
+        appliedJobsQueryData.data
+          .filter((item) => item.email.toLowerCase() === lower)
+          .map((item) => item.jobPostingId),
+      ),
+    );
+  }, [appliedJobsQueryData, debouncedEmail]);
 
   const activeJobs = (jobsData?.data ?? []).filter((j) => {
     if (isEditMode && j.id === initialJobPostingId) return true;
@@ -115,7 +162,6 @@ export default function AddApplicantSheet({
   useEffect(() => {
     if (!open) {
       reset();
-      setSuggestions([]);
       setEmailQuery('');
       setAppliedJobIds(new Set());
       setShowSuggestions(false);
@@ -134,74 +180,28 @@ export default function AddApplicantSheet({
     }
   }, [mutationError, setError]);
 
-  // ── Pre-fill form in edit mode ────────────────────────────────────────────
+  // ── Pre-fill form when edit-mode detail arrives ───────────────────────────
   useEffect(() => {
-    if (!open || !isEditMode || !candidateId) return;
-    fetchCandidateDetail(tenantId, candidateId)
-      .then((detail) => {
-        reset(
-          {
-            firstName: detail.firstName,
-            lastName: detail.lastName,
-            email: detail.email,
-            phone: detail.phone ?? '',
-            currentTitle: detail.currentTitle ?? '',
-            jobPostingId: (initialJobPostingId ?? '') as AddApplicantFormValues['jobPostingId'],
-            source: (detail.source as AddApplicantFormValues['source']) ?? undefined,
-            location: detail.location ?? '',
-            coverLetter: detail.coverLetterText ?? '',
-            gdprConsent: true,
-            stage: 'APPLIED',
-          },
-          { keepDefaultValues: true },
-        );
-        setLockedFields(new Set<keyof AddApplicantFormValues>(['email']));
-      })
-      .catch(() => {});
+    if (!editDetail) return;
+    reset(
+      {
+        firstName: editDetail.firstName,
+        lastName: editDetail.lastName,
+        email: editDetail.email,
+        phone: editDetail.phone ?? '',
+        currentTitle: editDetail.currentTitle ?? '',
+        jobPostingId: (initialJobPostingId ?? '') as AddApplicantFormValues['jobPostingId'],
+        source: (editDetail.source as AddApplicantFormValues['source']) ?? undefined,
+        location: editDetail.town ?? editDetail.legacyLocation ?? '',
+        coverLetter: editDetail.coverLetterText ?? '',
+        gdprConsent: true,
+        stage: 'APPLIED',
+      },
+      { keepDefaultValues: true },
+    );
+    setLockedFields(new Set<keyof AddApplicantFormValues>(['email']));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, isEditMode, candidateId, tenantId, initialJobPostingId]);
-
-  // ── Debounced email lookup + job exclusion ────────────────────────────────
-  useEffect(() => {
-    if (isEditMode) return;
-    const trimmed = emailQuery.trim();
-    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
-
-    if (trimmed.length < 3) {
-      setSuggestions([]);
-      setAppliedJobIds(new Set());
-      return;
-    }
-
-    if (!isValidEmail) {
-      setAppliedJobIds(new Set());
-    }
-
-    const timer = setTimeout(() => {
-      setLoadingSuggestions(true);
-
-      const lookupPromise = lookupCandidatesByEmail(tenantId, trimmed)
-        .then((res) => setSuggestions(res.results))
-        .catch(() => setSuggestions([]));
-
-      const exclusionPromise = isValidEmail
-        ? fetchApplicants(tenantId, { search: trimmed, limit: 100 })
-            .then((res) => {
-              const lower = trimmed.toLowerCase();
-              const ids = new Set(
-                res.data
-                  .filter((item) => item.email.toLowerCase() === lower)
-                  .map((item) => item.jobPostingId),
-              );
-              setAppliedJobIds(ids);
-            })
-            .catch(() => setAppliedJobIds(new Set()))
-        : Promise.resolve();
-
-      Promise.all([lookupPromise, exclusionPromise]).finally(() => setLoadingSuggestions(false));
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [emailQuery, tenantId]);
+  }, [editDetail]);
 
   // ── Autofill on suggestion select ─────────────────────────────────────────
   function handleSelectSuggestion(c: CandidateEmailLookupResult) {
@@ -270,6 +270,7 @@ export default function AddApplicantSheet({
         await uploadCandidateCv(tenantId, candidateId, values.cv);
       }
       void queryClient.invalidateQueries({ queryKey: ['applicants'] });
+      void queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId, candidateId] });
       addToast({ type: 'success', title: 'Applicant updated' });
     } else {
       await mutateAsync(values);

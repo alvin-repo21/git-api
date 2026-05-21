@@ -27,6 +27,7 @@ export function useStarApplicant() {
           return { ...old, candidate: { ...old.candidate, isStarred: starred } };
         },
       );
+      queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId, candidateId] });
       queryClient.invalidateQueries({ queryKey: ['applicants'] });
       addToast({ type: 'success', title: starred ? 'Applicant starred' : 'Applicant unstarred' });
     },
