@@ -65,7 +65,6 @@ interface Applicant {
   stage_changed_at?: string | null;
   source?: string | null;
   location_city?: string | null;
-  location?: string | null;
   right_to_work?: boolean;
   rating?: number | null;
 }
@@ -175,7 +174,7 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
       APPLICATION_STATUS_STAGE[application.status] ?? application.status?.toLowerCase() ?? null,
     stage_changed_at: application.currentStageEnteredAt ?? null,
     source: application.source?.toLowerCase() ?? null,
-    location_city: candidate.location ?? null,
+    location_city: [candidate.town, candidate.postcode].filter(Boolean).join(', ') || null,
     right_to_work: candidate.rightToWork === 'CONFIRMED',
     rating: null,
   };
@@ -282,7 +281,7 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
                 {
                   Icon: MapPin,
                   label: 'Location',
-                  value: applicant.location_city ?? applicant.location ?? '—',
+                  value: applicant.location_city ?? '—',
                 },
                 {
                   Icon: CheckCircle,

@@ -51,7 +51,16 @@ export const addApplicantSchema = z.object({
   source: z
     .enum(['DIRECT', 'LINKEDIN', 'REED', 'INDEED', 'REFERRAL', 'CV_LIBRARY', 'AGENCY', 'OTHER'])
     .optional(),
-  location: z.string().max(200, 'Location must be 200 characters or fewer').optional().or(z.literal('')),
+  // PE-299: Structured UK address (replaces free-text location)
+  addressLine1: z.string().min(1, 'Address line 1 is required').max(200, 'Address line 1 must be 200 characters or fewer'),
+  addressLine2: z.string().max(200, 'Address line 2 must be 200 characters or fewer').optional().or(z.literal('')),
+  town: z.string().min(1, 'Town / city is required').max(100, 'Town must be 100 characters or fewer'),
+  county: z.string().max(100, 'County must be 100 characters or fewer').optional().or(z.literal('')),
+  postcode: z
+    .string()
+    .min(1, 'Postcode is required')
+    .regex(/^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/i, 'Please enter a valid UK postcode (e.g. NE1 1AB)')
+    .transform((v) => v.trim().toUpperCase().replace(/\s+/g, '').replace(/(.+?)(\d[A-Z]{2})$/, '$1 $2')),
   coverLetter: z
     .string()
     .max(5000, 'Cover letter must be 5000 characters or fewer')

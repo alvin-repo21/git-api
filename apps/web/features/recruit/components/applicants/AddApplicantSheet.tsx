@@ -18,7 +18,6 @@ import {
 
 import { useJobs } from '../../hooks/useJobs';
 import { useAddApplicant } from '../../hooks/useAddApplicant';
-import { useLocations } from '../../hooks/useRefData';
 import { useTags } from '../../hooks/useTags';
 import { useCreateTag } from '../../hooks/useCreateTag';
 import { useUiStore } from '../../stores/uiStore';
@@ -51,9 +50,6 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
   const activeJobs = (jobsData?.data ?? []).filter(
     (j) => j.status === 'ACTIVE' || j.status === 'PAUSED',
   );
-  const { data: locationsData } = useLocations();
-  const activeLocations = (locationsData ?? []).filter((l) => l.isActive);
-
   const cvInputRef = useRef<HTMLInputElement | null>(null);
 
   const {
@@ -282,27 +278,43 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
               />
             </Field>
 
-            {/* Location */}
-            <Field label="Location" error={errors.location?.message}>
-              <Controller
-                name="location"
-                control={control}
-                render={({ field }) => (
-                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                    <SelectTrigger
-                      className={`${triggerClass(!!errors.location)} h-9.5! rounded-xl w-full`}
-                    >
-                      <SelectValue placeholder="Select location…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeLocations.map((l) => (
-                        <SelectItem key={l.id} value={l.name}>
-                          {l.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+            {/* Address — PE-299 */}
+            <Field label="Address Line 1" required error={errors.addressLine1?.message}>
+              <Input
+                {...register('addressLine1')}
+                placeholder="e.g. 10 Whitechapel High Street"
+                className={`${inputClass(!!errors.addressLine1)} h-9.5! rounded-xl`}
+              />
+            </Field>
+            <Field label="Address Line 2" error={errors.addressLine2?.message}>
+              <Input
+                {...register('addressLine2')}
+                placeholder="Apartment, suite, unit, etc. (optional)"
+                className={`${inputClass(!!errors.addressLine2)} h-9.5! rounded-xl`}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Town / City" required error={errors.town?.message}>
+                <Input
+                  {...register('town')}
+                  placeholder="e.g. London"
+                  className={`${inputClass(!!errors.town)} h-9.5! rounded-xl`}
+                />
+              </Field>
+              <Field label="County" error={errors.county?.message}>
+                <Input
+                  {...register('county')}
+                  placeholder="e.g. Greater London"
+                  className={`${inputClass(!!errors.county)} h-9.5! rounded-xl`}
+                />
+              </Field>
+            </div>
+            <Field label="Postcode" required error={errors.postcode?.message}>
+              <Input
+                {...register('postcode')}
+                placeholder="e.g. NE1 1AB"
+                autoComplete="postal-code"
+                className={`${inputClass(!!errors.postcode)} h-9.5! rounded-xl`}
               />
             </Field>
 
@@ -509,6 +521,14 @@ function FormTagPicker({
   const { mutateAsync: createTag, isPending: isCreating } = useCreateTag();
   const addToast = useUiStore((s) => s.addToast);
 
+  // Optimistic cache for tags created in this session — prevents the prune effect
+  // from stripping a just-created tag before the globalTags refetch completes.
+  const [localTags, setLocalTags] = useState<TagResponse[]>([]);
+  const allTags = [
+    ...globalTags,
+    ...localTags.filter((lt) => !globalTags.some((gt) => gt.id === lt.id)),
+  ];
+
   useEffect(() => {
     if (!open) return;
     function onMouseDown(e: MouseEvent) {
@@ -521,23 +541,25 @@ function FormTagPicker({
     return () => document.removeEventListener('mousedown', onMouseDown);
   }, [open]);
 
-  // Prune stale IDs if tags are deleted externally between load and submit
+  // Prune stale IDs if tags are deleted externally between load and submit.
+  // Uses allTags (globalTags + locally created) so a just-created tag is never
+  // mistakenly pruned before the globalTags refetch returns.
   useEffect(() => {
-    if (!globalTags.length) return;
-    const validIds = new Set(globalTags.map((t) => t.id));
+    if (!allTags.length) return;
+    const validIds = new Set(allTags.map((t) => t.id));
     const pruned = value.filter((id) => validIds.has(id));
     if (pruned.length !== value.length) onChange(pruned);
-  }, [globalTags, value, onChange]);
+  }, [allTags, value, onChange]);
 
   const trimmed = input.trim().toLowerCase();
   // Slugify for exact-match and creation — "react native" → "react-native"
   const trimmedSlug = trimmed.replace(/\s+/g, '-');
-  const selectedTags = globalTags.filter((t) => value.includes(t.id));
-  const filtered = globalTags.filter(
+  const selectedTags = allTags.filter((t) => value.includes(t.id));
+  const filtered = allTags.filter(
     (gt) => gt.isActive && !value.includes(gt.id) && gt.name.toLowerCase().includes(trimmed),
   );
   // Compare slugified forms so "react native" matches the existing tag "react-native"
-  const exactMatch = globalTags.some(
+  const exactMatch = allTags.some(
     (gt) => gt.name.toLowerCase().replace(/\s+/g, '-') === trimmedSlug,
   );
   const canCreate = trimmedSlug.length > 0 && !exactMatch;
@@ -555,12 +577,14 @@ function FormTagPicker({
 
   async function createAndAdd() {
     if (!canCreate || value.length >= 10 || isCreating) return;
+    const nameToCreate = trimmedSlug;
     close();
     // Tags are created immediately (tenant-wide). If the form is abandoned the tag
     // persists as an orphan — acceptable because orphan tags are still discoverable
     // and useful for future candidates. A cleanup job is tracked separately.
     try {
-      const created = await createTag({ name: trimmedSlug });
+      const created = await createTag({ name: nameToCreate });
+      setLocalTags((prev) => [...prev, created]);
       onChange([...value, created.id]);
     } catch (err) {
       console.error('Failed to create tag', err);

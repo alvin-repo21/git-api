@@ -172,12 +172,17 @@ function ApplicantRow({ applicant }: { applicant: ApplicantListItem }) {
       </td>
 
       <td className="p-3">
-        {applicant.location && (
-          <div className="text-[14px] font-medium text-gray-700 leading-tight flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-blue-100 text-blue-500">
+        {(applicant.addressLine1 || applicant.town || applicant.postcode) && (
+          <div className="text-[14px] font-medium text-gray-700 leading-tight flex items-start gap-2">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-blue-100 text-blue-500 mt-0.5">
               <MapPin size={15} />
             </div>
-            <span className="truncate">{applicant.location}</span>
+            <div className="min-w-0">
+              <p className="truncate">{applicant.town}</p>
+              <p className="truncate text-[13px] text-gray-500">
+                {[applicant.county, applicant.postcode].filter(Boolean).join(', ')}
+              </p>
+            </div>
           </div>
         )}
       </td>
