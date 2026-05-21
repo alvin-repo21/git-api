@@ -46,7 +46,7 @@ export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
     last_name: candidate.lastName,
     email: candidate.email,
     phone: candidate.phone ?? null,
-    location: candidate.location ?? null,
+    location: candidate.town ?? candidate.legacyLocation ?? null,
     current_title: candidate.currentTitle ?? null,
     experience: candidate.experience ?? null,
     notice_period: candidate.noticePeriod ?? null,

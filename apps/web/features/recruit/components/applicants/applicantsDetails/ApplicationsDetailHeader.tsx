@@ -13,8 +13,10 @@ import DisqualifyModal from './DisqualifyModal';
 import RestoreModal from './RestoreModal';
 import { useMoveStage } from '../../../hooks/useMoveStage';
 import { useDisqualify } from '../../../hooks/useDisqualify';
+import { useGdprErase } from '../../../hooks/useGdprErase';
 import type { CandidateTag } from '../../../api/applicants';
 import { useStarApplicant } from '../../../hooks/useStarApplicant';
+import { ConfirmDialog } from '../../jobs/ConfirmDialog';
 import PrintableProfile from './PrintableProfile';
 
 interface Props {
@@ -29,9 +31,11 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   const { mutate: moveStage, isPending } = useMoveStage();
   const { mutate: disqualify, isPending: isDisqualifying } = useDisqualify();
   const { mutate: starApplicant } = useStarApplicant();
+  const { mutate: gdprErase, isPending: isErasing } = useGdprErase();
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const { data, isLoading, isError } = useApplicantDetail(candidateId);
   const [localTags, setLocalTags] = useState<CandidateTag[] | null>(null);
@@ -44,7 +48,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
         current_title: data.candidate.currentTitle ?? null,
         email: data.candidate.email,
         phone: data.candidate.phone ?? null,
-        location_city: data.candidate.location ?? null,
+        location_city: data.candidate.town ?? data.candidate.legacyLocation ?? null,
         location_country: null as string | null,
         pipeline_stage: pipelineStage || data.application.status.toLowerCase(),
         is_disqualified: (pipelineStage || data.application.status).toUpperCase() === 'REJECTED',
@@ -157,6 +161,8 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
             onAction={(action) => {
               if (action === 'star') {
                 starApplicant({ candidateId: data!.candidate.id, starred: !isStarred });
+              } else if (action === 'delete') {
+                setDeleteOpen(true);
               }
             }}
             onMoveStage={(stage: string) =>
@@ -196,6 +202,20 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
             },
           )
         }
+      />
+      <ConfirmDialog
+        open={deleteOpen}
+        title="Permanently erase candidate?"
+        description="This will delete all personal data for this candidate under GDPR. This action cannot be undone."
+        confirmLabel="Erase"
+        variant="danger"
+        isPending={isErasing}
+        onConfirm={() =>
+          gdprErase(data!.candidate.id, {
+            onSuccess: () => router.push('/recruit/applicants'),
+          })
+        }
+        onCancel={() => setDeleteOpen(false)}
       />
       <DisqualifyModal
         open={disqualifyOpen}

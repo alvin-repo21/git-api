@@ -47,6 +47,7 @@ function toApiPayload(data: JobWizardFormData): CreateJobPosting {
     hiringTeam: data.hiringTeam,
     currency: 'GBP',
     status: 'DRAFT',
+    remoteEligible: data.remoteEligible,
     ...(data.departmentId ? { departmentId: data.departmentId } : {}),
     ...(data.officeLocation ? { officeLocation: data.officeLocation } : {}),
     ...(data.experienceLevel ? { experienceLevel: data.experienceLevel } : {}),

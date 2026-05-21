@@ -1,9 +1,10 @@
-﻿'use client';
+'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, UserPlus, FileText, Upload } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { X, UserPlus, Pencil, FileText, Upload, Lock } from 'lucide-react';
 import {
   Button,
   Input,
@@ -19,6 +20,16 @@ import {
 import { useJobs } from '../../hooks/useJobs';
 import { useAddApplicant } from '../../hooks/useAddApplicant';
 import { useLocations } from '../../hooks/useRefData';
+import { useAuthStore } from '../../stores/authStore';
+import { useUiStore } from '../../stores/uiStore';
+import {
+  lookupCandidatesByEmail,
+  fetchCandidateDetail,
+  updateCandidate,
+  uploadCandidateCv,
+  type CandidateEmailLookupResult,
+} from '../../api/candidates';
+import { fetchApplicants } from '../../api/applicants';
 import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
@@ -40,17 +51,35 @@ const SOURCE_OPTIONS = [
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  candidateId?: string;
+  jobPostingId?: string;
 }
 
-export default function AddApplicantSheet({ open, onOpenChange }: Props) {
+export default function AddApplicantSheet({ open, onOpenChange, candidateId, jobPostingId: initialJobPostingId }: Props) {
+  const tenantId = useAuthStore((s) => s.activeTenantId) ?? '';
+  const isEditMode = !!candidateId;
+  const queryClient = useQueryClient();
+  const addToast = useUiStore((s) => s.addToast);
+
   const { data: jobsData } = useJobs({ enabled: open });
-  const activeJobs = (jobsData?.data ?? []).filter(
-    (j) => j.status === 'ACTIVE' || j.status === 'PAUSED',
-  );
   const { data: locationsData } = useLocations();
   const activeLocations = (locationsData ?? []).filter((l) => l.isActive);
 
   const cvInputRef = useRef<HTMLInputElement | null>(null);
+
+  // ── Email lookup state ────────────────────────────────────────────────────
+  const [emailQuery, setEmailQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<CandidateEmailLookupResult[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [appliedJobIds, setAppliedJobIds] = useState<Set<string>>(new Set());
+  const [lockedFields, setLockedFields] = useState<Set<keyof AddApplicantFormValues>>(new Set());
+
+
+  const activeJobs = (jobsData?.data ?? []).filter((j) => {
+    if (isEditMode && j.id === initialJobPostingId) return true;
+    return (j.status === 'ACTIVE' || j.status === 'PAUSED') && !appliedJobIds.has(j.id);
+  });
 
   const {
     register,
@@ -59,6 +88,7 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
     reset,
     setValue,
     watch,
+    getValues,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<AddApplicantFormValues>({
@@ -73,8 +103,16 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
 
   const { mutateAsync, error: mutationError } = useAddApplicant();
 
+  // ── Reset on close ────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!open) reset();
+    if (!open) {
+      reset();
+      setSuggestions([]);
+      setEmailQuery('');
+      setAppliedJobIds(new Set());
+      setShowSuggestions(false);
+      setLockedFields(new Set());
+    }
   }, [open, reset]);
 
   useEffect(() => {
@@ -87,6 +125,115 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
       setError('email', { message: 'An applicant with this email address already exists' });
     }
   }, [mutationError, setError]);
+
+  // ── Pre-fill form in edit mode ────────────────────────────────────────────
+  useEffect(() => {
+    if (!open || !isEditMode || !candidateId) return;
+    fetchCandidateDetail(tenantId, candidateId)
+      .then((detail) => {
+        reset(
+          {
+            firstName: detail.firstName,
+            lastName: detail.lastName,
+            email: detail.email,
+            phone: detail.phone ?? '',
+            currentTitle: detail.currentTitle ?? '',
+            jobPostingId: (initialJobPostingId ?? '') as AddApplicantFormValues['jobPostingId'],
+            source: (detail.source as AddApplicantFormValues['source']) ?? undefined,
+            location: detail.location ?? '',
+            coverLetter: detail.coverLetterText ?? '',
+            gdprConsent: true,
+            stage: 'APPLIED',
+          },
+          { keepDefaultValues: true },
+        );
+        setLockedFields(new Set<keyof AddApplicantFormValues>(['email']));
+      })
+      .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isEditMode, candidateId, tenantId, initialJobPostingId]);
+
+  // ── Debounced email lookup + job exclusion ────────────────────────────────
+  useEffect(() => {
+    if (isEditMode) return;
+    const trimmed = emailQuery.trim();
+    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+
+    if (trimmed.length < 3) {
+      setSuggestions([]);
+      setAppliedJobIds(new Set());
+      return;
+    }
+
+    if (!isValidEmail) {
+      setAppliedJobIds(new Set());
+    }
+
+    const timer = setTimeout(() => {
+      setLoadingSuggestions(true);
+
+      const lookupPromise = lookupCandidatesByEmail(tenantId, trimmed)
+        .then((res) => setSuggestions(res.results))
+        .catch(() => setSuggestions([]));
+
+      const exclusionPromise = isValidEmail
+        ? fetchApplicants(tenantId, { search: trimmed, limit: 100 })
+            .then((res) => {
+              const lower = trimmed.toLowerCase();
+              const ids = new Set(
+                res.data
+                  .filter((item) => item.email.toLowerCase() === lower)
+                  .map((item) => item.jobPostingId),
+              );
+              setAppliedJobIds(ids);
+            })
+            .catch(() => setAppliedJobIds(new Set()))
+        : Promise.resolve();
+
+      Promise.all([lookupPromise, exclusionPromise]).finally(() =>
+        setLoadingSuggestions(false),
+      );
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [emailQuery, tenantId]);
+
+  // ── Autofill on suggestion select ─────────────────────────────────────────
+  function handleSelectSuggestion(c: CandidateEmailLookupResult) {
+    setShowSuggestions(false);
+
+    setValue('email', c.email);
+    setValue('firstName', c.firstName);
+    setValue('lastName', c.lastName);
+    setValue('phone', c.phone ?? '');
+    setValue('currentTitle', c.title ?? '');
+    setValue('location', c.location ?? '');
+
+    // Lock only fields where the API returned a non-null value (source excluded — always manual)
+    const locked = new Set<keyof AddApplicantFormValues>();
+    locked.add('firstName');
+    locked.add('lastName');
+    if (c.phone != null)    locked.add('phone');
+    if (c.title != null)    locked.add('currentTitle');
+    if (c.location != null) locked.add('location');
+    setLockedFields(locked);
+
+    // Fetch job exclusions immediately with the selected candidate's exact email
+    fetchApplicants(tenantId, { search: c.email, limit: 100 })
+      .then((res) => {
+        const lower = c.email.toLowerCase();
+        const ids = new Set(
+          res.data
+            .filter((item) => item.email.toLowerCase() === lower)
+            .map((item) => item.jobPostingId),
+        );
+        setAppliedJobIds(ids);
+        const selectedJob = getValues('jobPostingId');
+        if (selectedJob && ids.has(selectedJob)) {
+          setValue('jobPostingId', '' as AddApplicantFormValues['jobPostingId']);
+        }
+      })
+      .catch(() => {});
+  }
 
   const apiError = (() => {
     if (!mutationError) return null;
@@ -103,7 +250,24 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
   })();
 
   async function onSubmit(values: AddApplicantFormValues) {
-    await mutateAsync(values);
+    if (isEditMode && candidateId) {
+      await updateCandidate(tenantId, candidateId, {
+        firstName: values.firstName,
+        lastName: values.lastName,
+        ...(values.phone ? { phone: values.phone } : {}),
+        ...(values.currentTitle ? { title: values.currentTitle } : {}),
+        ...(values.source ? { source: values.source } : {}),
+        ...(values.location ? { location: values.location } : {}),
+        ...(values.coverLetter ? { coverLetterText: values.coverLetter } : {}),
+      });
+      if (values.cv instanceof File) {
+        await uploadCandidateCv(tenantId, candidateId, values.cv);
+      }
+      void queryClient.invalidateQueries({ queryKey: ['applicants'] });
+      addToast({ type: 'success', title: 'Applicant updated' });
+    } else {
+      await mutateAsync(values);
+    }
     reset();
     onOpenChange(false);
   }
@@ -114,6 +278,8 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
   }
 
   if (!open) return null;
+
+  const emailRegistration = register('email');
 
   return (
     <>
@@ -143,9 +309,11 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
               }}
             >
-              <UserPlus size={15} color="white" />
+              {isEditMode ? <Pencil size={15} color="white" /> : <UserPlus size={15} color="white" />}
             </div>
-            <span className="text-[15px] font-semibold text-slate-800">Add Applicant</span>
+            <span className="text-[15px] font-semibold text-slate-800">
+              {isEditMode ? 'Edit Applicant' : 'Add Applicant'}
+            </span>
           </div>
           <Button
             variant="ghost"
@@ -167,62 +335,136 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
             {/* Name row */}
             <div className="grid grid-cols-2 gap-3">
               <Field label="First Name" required error={errors.firstName?.message}>
-                <Input
-                  {...register('firstName')}
-                  placeholder="e.g. Jane"
-                  className={`${inputClass(!!errors.firstName)} h-9.5! rounded-xl`}
-                />
+                <LockedInput locked={lockedFields.has('firstName')}>
+                  <Input
+                    {...register('firstName')}
+                    placeholder="e.g. Jane"
+                    readOnly={lockedFields.has('firstName')}
+                    className={`${lockedFields.has('firstName') ? lockedInputClass() : inputClass(!!errors.firstName)} h-9.5! rounded-xl`}
+                  />
+                </LockedInput>
               </Field>
               <Field label="Last Name" required error={errors.lastName?.message}>
-                <Input
-                  {...register('lastName')}
-                  placeholder="e.g. Smith"
-                  className={`${inputClass(!!errors.lastName)} h-9.5! rounded-xl`}
-                />
+                <LockedInput locked={lockedFields.has('lastName')}>
+                  <Input
+                    {...register('lastName')}
+                    placeholder="e.g. Smith"
+                    readOnly={lockedFields.has('lastName')}
+                    className={`${lockedFields.has('lastName') ? lockedInputClass() : inputClass(!!errors.lastName)} h-9.5! rounded-xl`}
+                  />
+                </LockedInput>
               </Field>
             </div>
 
-            {/* Email */}
-            <Field label="Email Address" required error={errors.email?.message}>
-              <Input
-                {...register('email')}
-                type="email"
-                placeholder="jane.smith@example.com"
-                className={`${inputClass(!!errors.email)} h-9.5! rounded-xl`}
-              />
-            </Field>
+            {/* Email + suggestion dropdown */}
+            <div className="relative">
+              <Field label="Email Address" required error={errors.email?.message}>
+                <LockedInput locked={lockedFields.has('email')}>
+                  <Input
+                    {...emailRegistration}
+                    type="email"
+                    placeholder="jane.smith@example.com"
+                    readOnly={lockedFields.has('email')}
+                    className={`${lockedFields.has('email') ? lockedInputClass() : inputClass(!!errors.email)} h-9.5! rounded-xl`}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      void emailRegistration.onChange(e);
+                      if (lockedFields.size > 0) {
+                        setValue('firstName', '');
+                        setValue('lastName', '');
+                        setValue('phone', '');
+                        setValue('currentTitle', '');
+                        setValue('source', '' as AddApplicantFormValues['source']);
+                        setValue('location', '');
+                        setLockedFields(new Set());
+                        setAppliedJobIds(new Set());
+                      }
+                      setEmailQuery(e.target.value);
+                      setShowSuggestions(true);
+                    }}
+                    onBlur={(e) => {
+                      void emailRegistration.onBlur(e);
+                      setTimeout(() => setShowSuggestions(false), 150);
+                    }}
+                  />
+                </LockedInput>
+              </Field>
+
+              {!isEditMode && showSuggestions && lockedFields.size === 0 && (suggestions.length > 0 || loadingSuggestions) && (
+                <div
+                  className="absolute left-0 right-0 z-70 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden"
+                  style={{ top: '100%' }}
+                >
+                  {loadingSuggestions && suggestions.length === 0 && (
+                    <div className="px-3 py-2 text-[12px] text-slate-400">Searching…</div>
+                  )}
+                  {suggestions.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onMouseDown={() => handleSelectSuggestion(c)}
+                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-b-0"
+                    >
+                      <div
+                        className="flex items-center justify-center shrink-0 rounded-full text-[11px] font-semibold text-white"
+                        style={{
+                          width: 28,
+                          height: 28,
+                          background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+                        }}
+                      >
+                        {c.firstName[0]}{c.lastName[0]}
+                      </div>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-[13px] font-medium text-slate-800 leading-tight">
+                          {c.firstName} {c.lastName}
+                        </span>
+                        <span className="text-[11px] text-slate-400 truncate">{c.email}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Phone + Current Title row */}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Phone Number" error={errors.phone?.message}>
-                <Input
-                  {...register('phone')}
-                  type="tel"
-                  placeholder="+447700900000"
-                  className={`${inputClass(!!errors.phone)} h-9.5! rounded-xl`}
-                  onKeyDown={(e) => {
-                    if (
-                      e.key.length === 1 &&
-                      !/[0-9+() ]/.test(e.key) &&
-                      !e.ctrlKey &&
-                      !e.metaKey
-                    ) {
-                      e.preventDefault();
-                    }
-                  }}
-                />
+                <LockedInput locked={lockedFields.has('phone')}>
+                  <Input
+                    {...register('phone')}
+                    type="tel"
+                    placeholder="+447700900000"
+                    readOnly={lockedFields.has('phone')}
+                    className={`${lockedFields.has('phone') ? lockedInputClass() : inputClass(!!errors.phone)} h-9.5! rounded-xl`}
+                    onKeyDown={(e) => {
+                      if (lockedFields.has('phone')) { e.preventDefault(); return; }
+                      if (
+                        e.key.length === 1 &&
+                        !/[0-9+() ]/.test(e.key) &&
+                        !e.ctrlKey &&
+                        !e.metaKey
+                      ) {
+                        e.preventDefault();
+                      }
+                    }}
+                  />
+                </LockedInput>
               </Field>
               <Field label="Current Title" error={errors.currentTitle?.message}>
-                <Input
-                  {...register('currentTitle')}
-                  placeholder="e.g. Senior HR Advisor"
-                  className={`${inputClass(!!errors.currentTitle)} h-9.5! rounded-xl`}
-                />
+                <LockedInput locked={lockedFields.has('currentTitle')}>
+                  <Input
+                    {...register('currentTitle')}
+                    placeholder="e.g. Senior HR Advisor"
+                    readOnly={lockedFields.has('currentTitle')}
+                    className={`${lockedFields.has('currentTitle') ? lockedInputClass() : inputClass(!!errors.currentTitle)} h-9.5! rounded-xl`}
+                  />
+                </LockedInput>
               </Field>
             </div>
 
             {/* Job */}
-            <Field label="Job" required error={errors.jobPostingId?.message}>
+            <Field label="Job" required={!isEditMode} error={errors.jobPostingId?.message}>
               <Controller
                 name="jobPostingId"
                 control={control}
@@ -230,12 +472,13 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                   <Select
                     value={field.value ?? ''}
                     onValueChange={field.onChange}
+                    disabled={lockedFields.has('jobPostingId')}
                     onOpenChange={(open) => {
                       if (!open) field.onBlur();
                     }}
                   >
                     <SelectTrigger
-                      className={`${triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
+                      className={`${lockedFields.has('jobPostingId') ? lockedTriggerClass() : triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
                       aria-invalid={!!errors.jobPostingId}
                     >
                       <SelectValue placeholder="Select a job…" />
@@ -259,11 +502,17 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 name="source"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    disabled={lockedFields.has('source')}
+                  >
                     <SelectTrigger
-                      className={`${triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}
+                      className={`${lockedFields.has('source') ? lockedTriggerClass() : triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}
                     >
-                      <SelectValue placeholder="Select source…" />
+                      {field.value
+                        ? SOURCE_OPTIONS.find((o) => o.value === field.value)?.label ?? field.value
+                        : <span className="text-slate-400">Select source…</span>}
                     </SelectTrigger>
                     <SelectContent>
                       {SOURCE_OPTIONS.map((s) => (
@@ -283,11 +532,17 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
                 name="location"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    disabled={lockedFields.has('location')}
+                  >
                     <SelectTrigger
-                      className={`${triggerClass(!!errors.location)} h-9.5! rounded-xl w-full`}
+                      className={`${lockedFields.has('location') ? lockedTriggerClass() : triggerClass(!!errors.location)} h-9.5! rounded-xl w-full`}
                     >
-                      <SelectValue placeholder="Select location…" />
+                      {field.value
+                        ? field.value
+                        : <span className="text-slate-400">Select location…</span>}
                     </SelectTrigger>
                     <SelectContent>
                       {activeLocations.map((l) => (
@@ -368,28 +623,30 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
               />
             </Field>
 
-            {/* GDPR Consent */}
-            <div
-              className="rounded-[8px] p-3"
-              style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
-            >
-              <Label className="flex items-start gap-2.5 cursor-pointer">
-                <Input
-                  type="checkbox"
-                  {...register('gdprConsent')}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0"
-                />
-                <span className="text-[12px] text-slate-700 leading-relaxed">
-                  <span className="font-semibold text-amber-700">GDPR Consent Required: </span>
-                  Applicant has given explicit consent for their personal data to be collected and
-                  processed in connection with this recruitment process in accordance with GDPR
-                  requirements.
-                </span>
-              </Label>
-              {errors.gdprConsent && (
-                <p className="mt-1.5 text-[11px] text-red-500 pl-6">{errors.gdprConsent.message}</p>
-              )}
-            </div>
+            {/* GDPR Consent — hidden in edit mode (already consented) */}
+            {!isEditMode && (
+              <div
+                className="rounded-[8px] p-3"
+                style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
+              >
+                <Label className="flex items-start gap-2.5 cursor-pointer">
+                  <Input
+                    type="checkbox"
+                    {...register('gdprConsent')}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0"
+                  />
+                  <span className="text-[12px] text-slate-700 leading-relaxed">
+                    <span className="font-semibold text-amber-700">GDPR Consent Required: </span>
+                    Applicant has given explicit consent for their personal data to be collected and
+                    processed in connection with this recruitment process in accordance with GDPR
+                    requirements.
+                  </span>
+                </Label>
+                {errors.gdprConsent && (
+                  <p className="mt-1.5 text-[11px] text-red-500 pl-6">{errors.gdprConsent.message}</p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* API error banner — hidden when duplicate email is shown inline */}
@@ -419,12 +676,26 @@ export default function AddApplicantSheet({ open, onOpenChange }: Props) {
               disabled={isSubmitting}
               className="text-[13px] font-semibold text-white rounded-xl px-5 transition-opacity disabled:opacity-60 h-9.5"
             >
-              {isSubmitting ? 'Adding…' : 'Add Applicant'}
+              {isSubmitting ? (isEditMode ? 'Saving…' : 'Adding…') : (isEditMode ? 'Save Changes' : 'Add Applicant')}
             </Button>
           </div>
         </form>
       </div>
     </>
+  );
+}
+
+// ── Lock wrapper — shows a lock icon overlay on auto-filled fields ────────────
+function LockedInput({ locked, children }: { locked: boolean; children: React.ReactNode }) {
+  if (!locked) return <>{children}</>;
+  return (
+    <div className="relative">
+      {children}
+      <Lock
+        size={12}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+      />
+    </div>
   );
 }
 
@@ -463,10 +734,18 @@ function inputClass(hasError: boolean) {
   return `${base} ${border}`;
 }
 
+function lockedInputClass() {
+  return 'w-full h-[38px] rounded-[8px] text-[13px] font-medium text-slate-500 outline-none bg-slate-50 px-3 border-[1.5px] border-slate-200 cursor-default select-none pr-8';
+}
+
 function triggerClass(hasError: boolean) {
   const base = 'w-full h-[34px] rounded-[8px] text-[13px] font-medium bg-[#FAFAFA] px-3';
   const border = hasError ? 'border-red-400' : 'border-[#E5E7EB]';
   return `${base} ${border}`;
+}
+
+function lockedTriggerClass() {
+  return 'w-full h-[34px] rounded-[8px] text-[13px] font-medium bg-slate-50 px-3 border-slate-200 opacity-70 cursor-not-allowed';
 }
 
 function textareaClass(hasError: boolean) {
