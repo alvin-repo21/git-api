@@ -37,6 +37,8 @@ export interface ApiCandidateDetail {
   coverLetterText?: string | null;
   notes?: string;
   currentTitle: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
   town: string | null;
   county: string | null;
   postcode: string | null;
@@ -124,7 +126,12 @@ export interface CreateCandidateInput {
   source?: string;
   notes?: string;
   title?: string;
-  location?: string;
+  /** PE-299: Structured UK address */
+  addressLine1: string;
+  addressLine2?: string;
+  town: string;
+  county?: string;
+  postcode: string;
   /** PE-191 — free-text cover letter, max 5000 chars. */
   coverLetterText?: string;
   gdprConsentAt: string;
@@ -224,10 +231,7 @@ export async function updateCandidate(
   });
 }
 
-export async function gdprEraseCandidate(
-  tenantId: string,
-  candidateId: string,
-): Promise<void> {
+export async function gdprEraseCandidate(tenantId: string, candidateId: string): Promise<void> {
   return apiClient<void>(`/recruit/candidates/${candidateId}/gdpr-erase`, {
     method: 'DELETE',
     tenantId,

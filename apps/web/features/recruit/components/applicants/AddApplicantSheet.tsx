@@ -19,7 +19,6 @@ import {
 
 import { useJobs } from '../../hooks/useJobs';
 import { useAddApplicant } from '../../hooks/useAddApplicant';
-import { useLocations } from '../../hooks/useRefData';
 import { useTags } from '../../hooks/useTags';
 import { useCreateTag } from '../../hooks/useCreateTag';
 import { useAuthStore } from '../../stores/authStore';
@@ -79,8 +78,6 @@ export default function AddApplicantSheet({
   const addToast = useUiStore((s) => s.addToast);
 
   const { data: jobsData } = useJobs({ enabled: open });
-  const { data: locationsData } = useLocations();
-  const activeLocations = (locationsData ?? []).filter((l) => l.isActive);
 
   const cvInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -192,7 +189,11 @@ export default function AddApplicantSheet({
         currentTitle: editDetail.currentTitle ?? '',
         jobPostingId: (initialJobPostingId ?? '') as AddApplicantFormValues['jobPostingId'],
         source: (editDetail.source as AddApplicantFormValues['source']) ?? undefined,
-        location: editDetail.town ?? editDetail.legacyLocation ?? '',
+        addressLine1: editDetail.addressLine1 ?? '',
+        addressLine2: editDetail.addressLine2 ?? '',
+        town: editDetail.town ?? editDetail.legacyLocation ?? '',
+        county: editDetail.county ?? '',
+        postcode: editDetail.postcode ?? '',
         coverLetter: editDetail.coverLetterText ?? '',
         gdprConsent: true,
         stage: 'APPLIED',
@@ -212,7 +213,6 @@ export default function AddApplicantSheet({
     setValue('lastName', c.lastName);
     setValue('phone', c.phone ?? '');
     setValue('currentTitle', c.title ?? '');
-    setValue('location', c.location ?? '');
 
     // Lock only fields where the API returned a non-null value (source excluded — always manual)
     const locked = new Set<keyof AddApplicantFormValues>();
@@ -220,7 +220,6 @@ export default function AddApplicantSheet({
     locked.add('lastName');
     if (c.phone != null) locked.add('phone');
     if (c.title != null) locked.add('currentTitle');
-    if (c.location != null) locked.add('location');
     setLockedFields(locked);
 
     // Fetch job exclusions immediately with the selected candidate's exact email
@@ -263,7 +262,11 @@ export default function AddApplicantSheet({
         ...(values.phone ? { phone: values.phone } : {}),
         ...(values.currentTitle ? { title: values.currentTitle } : {}),
         ...(values.source ? { source: values.source } : {}),
-        ...(values.location ? { location: values.location } : {}),
+        addressLine1: values.addressLine1,
+        ...(values.addressLine2 ? { addressLine2: values.addressLine2 } : {}),
+        town: values.town,
+        ...(values.county ? { county: values.county } : {}),
+        postcode: values.postcode,
         ...(values.coverLetter ? { coverLetterText: values.coverLetter } : {}),
       });
       if (values.cv instanceof File) {
@@ -386,7 +389,6 @@ export default function AddApplicantSheet({
                         setValue('phone', '');
                         setValue('currentTitle', '');
                         setValue('source', '' as AddApplicantFormValues['source']);
-                        setValue('location', '');
                         setLockedFields(new Set());
                         setAppliedJobIds(new Set());
                       }
@@ -546,35 +548,43 @@ export default function AddApplicantSheet({
               />
             </Field>
 
-            {/* Location */}
-            <Field label="Location" error={errors.location?.message}>
-              <Controller
-                name="location"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value ?? ''}
-                    onValueChange={field.onChange}
-                    disabled={lockedFields.has('location')}
-                  >
-                    <SelectTrigger
-                      className={`${lockedFields.has('location') ? lockedTriggerClass() : triggerClass(!!errors.location)} h-9.5! rounded-xl w-full`}
-                    >
-                      {field.value ? (
-                        field.value
-                      ) : (
-                        <span className="text-slate-400">Select location…</span>
-                      )}
-                    </SelectTrigger>
-                    <SelectContent>
-                      {activeLocations.map((l) => (
-                        <SelectItem key={l.id} value={l.name}>
-                          {l.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+            {/* Address — PE-299 */}
+            <Field label="Address Line 1" required error={errors.addressLine1?.message}>
+              <Input
+                {...register('addressLine1')}
+                placeholder="e.g. 10 Whitechapel High Street"
+                className={`${inputClass(!!errors.addressLine1)} h-9.5! rounded-xl`}
+              />
+            </Field>
+            <Field label="Address Line 2" error={errors.addressLine2?.message}>
+              <Input
+                {...register('addressLine2')}
+                placeholder="Apartment, suite, unit, etc. (optional)"
+                className={`${inputClass(!!errors.addressLine2)} h-9.5! rounded-xl`}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Town / City" required error={errors.town?.message}>
+                <Input
+                  {...register('town')}
+                  placeholder="e.g. London"
+                  className={`${inputClass(!!errors.town)} h-9.5! rounded-xl`}
+                />
+              </Field>
+              <Field label="County" error={errors.county?.message}>
+                <Input
+                  {...register('county')}
+                  placeholder="e.g. Greater London"
+                  className={`${inputClass(!!errors.county)} h-9.5! rounded-xl`}
+                />
+              </Field>
+            </div>
+            <Field label="Postcode" required error={errors.postcode?.message}>
+              <Input
+                {...register('postcode')}
+                placeholder="e.g. NE1 1AB"
+                autoComplete="postal-code"
+                className={`${inputClass(!!errors.postcode)} h-9.5! rounded-xl`}
               />
             </Field>
 
@@ -813,6 +823,14 @@ function FormTagPicker({
   const { mutateAsync: createTag, isPending: isCreating } = useCreateTag();
   const addToast = useUiStore((s) => s.addToast);
 
+  // Optimistic cache for tags created in this session — prevents the prune effect
+  // from stripping a just-created tag before the globalTags refetch completes.
+  const [localTags, setLocalTags] = useState<TagResponse[]>([]);
+  const allTags = [
+    ...globalTags,
+    ...localTags.filter((lt) => !globalTags.some((gt) => gt.id === lt.id)),
+  ];
+
   useEffect(() => {
     if (!open) return;
     function onMouseDown(e: MouseEvent) {
@@ -825,23 +843,25 @@ function FormTagPicker({
     return () => document.removeEventListener('mousedown', onMouseDown);
   }, [open]);
 
-  // Prune stale IDs if tags are deleted externally between load and submit
+  // Prune stale IDs if tags are deleted externally between load and submit.
+  // Uses allTags (globalTags + locally created) so a just-created tag is never
+  // mistakenly pruned before the globalTags refetch returns.
   useEffect(() => {
-    if (!globalTags.length) return;
-    const validIds = new Set(globalTags.map((t) => t.id));
+    if (!allTags.length) return;
+    const validIds = new Set(allTags.map((t) => t.id));
     const pruned = value.filter((id) => validIds.has(id));
     if (pruned.length !== value.length) onChange(pruned);
-  }, [globalTags, value, onChange]);
+  }, [allTags, value, onChange]);
 
   const trimmed = input.trim().toLowerCase();
   // Slugify for exact-match and creation — "react native" → "react-native"
   const trimmedSlug = trimmed.replace(/\s+/g, '-');
-  const selectedTags = globalTags.filter((t) => value.includes(t.id));
-  const filtered = globalTags.filter(
+  const selectedTags = allTags.filter((t) => value.includes(t.id));
+  const filtered = allTags.filter(
     (gt) => gt.isActive && !value.includes(gt.id) && gt.name.toLowerCase().includes(trimmed),
   );
   // Compare slugified forms so "react native" matches the existing tag "react-native"
-  const exactMatch = globalTags.some(
+  const exactMatch = allTags.some(
     (gt) => gt.name.toLowerCase().replace(/\s+/g, '-') === trimmedSlug,
   );
   const canCreate = trimmedSlug.length > 0 && !exactMatch;
@@ -859,12 +879,14 @@ function FormTagPicker({
 
   async function createAndAdd() {
     if (!canCreate || value.length >= 10 || isCreating) return;
+    const nameToCreate = trimmedSlug;
     close();
     // Tags are created immediately (tenant-wide). If the form is abandoned the tag
     // persists as an orphan — acceptable because orphan tags are still discoverable
     // and useful for future candidates. A cleanup job is tracked separately.
     try {
-      const created = await createTag({ name: trimmedSlug });
+      const created = await createTag({ name: nameToCreate });
+      setLocalTags((prev) => [...prev, created]);
       onChange([...value, created.id]);
     } catch (err) {
       console.error('Failed to create tag', err);

@@ -65,7 +65,19 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
       label: 'Source',
       value: candidate.source ? (SOURCE_LABELS[candidate.source] ?? candidate.source) : null,
     },
-    { label: 'Location', value: candidate.town ?? candidate.legacyLocation ?? null },
+    {
+      label: 'Address',
+      value:
+        [
+          candidate.addressLine1,
+          candidate.addressLine2,
+          candidate.town,
+          candidate.county,
+          candidate.postcode,
+        ]
+          .filter(Boolean)
+          .join(', ') || candidate.legacyLocation || null,
+    },
     {
       label: 'Right to Work',
       value: candidate.rightToWork
@@ -179,22 +191,25 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
       </div>
 
       {/* Contact row */}
-      {(candidate.email || candidate.phone || candidate.town || candidate.legacyLocation) && (
-        <div
-          style={{
-            fontSize: 12,
-            color: '#374151',
-            marginBottom: 20,
-            display: 'flex',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          {candidate.email && <span>✉ {candidate.email}</span>}
-          {candidate.phone && <span>· {candidate.phone}</span>}
-          {(candidate.town ?? candidate.legacyLocation) && <span>· {candidate.town ?? candidate.legacyLocation}</span>}
-        </div>
-      )}
+      {(() => {
+        const addr = [candidate.town, candidate.postcode].filter(Boolean).join(', ') || candidate.legacyLocation || '';
+        return candidate.email || candidate.phone || addr ? (
+          <div
+            style={{
+              fontSize: 12,
+              color: '#374151',
+              marginBottom: 20,
+              display: 'flex',
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            {candidate.email && <span>✉ {candidate.email}</span>}
+            {candidate.phone && <span>· {candidate.phone}</span>}
+            {addr && <span>· {addr}</span>}
+          </div>
+        ) : null;
+      })()}
 
       {/* Job section */}
       <div
@@ -253,9 +268,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
                     </div>
                   </td>
                 ))}
-                {row.length === 1 && (
-                  <td style={{ width: '50%', border: '1px solid #E5E7EB' }} />
-                )}
+                {row.length === 1 && <td style={{ width: '50%', border: '1px solid #E5E7EB' }} />}
               </tr>
             ))}
           </tbody>

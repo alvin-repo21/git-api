@@ -67,15 +67,20 @@ function StatusPanel({ offer, mutations, onSend, onEdit }: Omit<Props, 'applican
 
 // ── DRAFT ─────────────────────────────────────────────────────────────────────
 
-function DraftPanel({ mutations, onEdit }: { offer: OfferLetterResponse; mutations: Mutations; onEdit: () => void }) {
+function DraftPanel({
+  mutations,
+  onEdit,
+}: {
+  offer: OfferLetterResponse;
+  mutations: Mutations;
+  onEdit: () => void;
+}) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
     <Card className="gap-0 py-0 shadow-none" style={{ border: '1px solid #E5E7EB' }}>
       <CardContent className="p-5 space-y-3">
-        <p className="text-[11px] font-bold tracking-wider uppercase text-gray-400">
-          Draft Offer
-        </p>
+        <p className="text-[11px] font-bold tracking-wider uppercase text-gray-400">Draft Offer</p>
         <p className="text-[13px] text-gray-500">
           Submit this offer for approval before sending to the candidate.
         </p>
@@ -103,7 +108,10 @@ function DraftPanel({ mutations, onEdit }: { offer: OfferLetterResponse; mutatio
             Delete Draft
           </button>
         ) : (
-          <div className="rounded-xl p-3 space-y-2" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5' }}>
+          <div
+            className="rounded-xl p-3 space-y-2"
+            style={{ background: '#FEF2F2', border: '1px solid #FCA5A5' }}
+          >
             <p className="text-[12px] font-semibold text-red-700">Delete this draft?</p>
             <p className="text-[12px] text-red-600">This cannot be undone.</p>
             <div className="flex gap-2">
@@ -169,7 +177,9 @@ function PendingApprovalPanel({ mutations }: { offer: OfferLetterResponse; mutat
               <Button
                 className="flex-1 rounded-lg text-[12px] font-bold text-white"
                 style={{ background: '#16A34A' }}
-                onClick={() => mutations.approve.mutate({ approvalNotes: approvalNotes || undefined })}
+                onClick={() =>
+                  mutations.approve.mutate({ approvalNotes: approvalNotes || undefined })
+                }
                 disabled={mutations.approve.isPending}
               >
                 Confirm Approval
@@ -177,7 +187,10 @@ function PendingApprovalPanel({ mutations }: { offer: OfferLetterResponse; mutat
               <Button
                 variant="outline"
                 className="flex-1 rounded-lg text-[12px]"
-                onClick={() => { setShowApprove(false); setApprovalNotes(''); }}
+                onClick={() => {
+                  setShowApprove(false);
+                  setApprovalNotes('');
+                }}
               >
                 Cancel
               </Button>
@@ -214,7 +227,10 @@ function PendingApprovalPanel({ mutations }: { offer: OfferLetterResponse; mutat
               <Button
                 variant="outline"
                 className="flex-1 rounded-lg text-[12px]"
-                onClick={() => { setShowChanges(false); setChangesNotes(''); }}
+                onClick={() => {
+                  setShowChanges(false);
+                  setChangesNotes('');
+                }}
               >
                 Cancel
               </Button>
@@ -231,7 +247,10 @@ function PendingApprovalPanel({ mutations }: { offer: OfferLetterResponse; mutat
             Reject Offer
           </button>
         ) : (
-          <div className="rounded-xl p-3 space-y-2" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5' }}>
+          <div
+            className="rounded-xl p-3 space-y-2"
+            style={{ background: '#FEF2F2', border: '1px solid #FCA5A5' }}
+          >
             <p className="text-[12px] font-semibold text-red-700">Reject this offer?</p>
             <textarea
               className="w-full rounded-lg border border-red-200 text-[12px] p-2 resize-none placeholder-gray-400 focus:outline-none"
@@ -252,7 +271,10 @@ function PendingApprovalPanel({ mutations }: { offer: OfferLetterResponse; mutat
               <Button
                 variant="outline"
                 className="flex-1 rounded-lg text-[12px]"
-                onClick={() => { setShowReject(false); setRejectReason(''); }}
+                onClick={() => {
+                  setShowReject(false);
+                  setRejectReason('');
+                }}
               >
                 Cancel
               </Button>
@@ -270,7 +292,12 @@ function ApprovedPanel({
   offer,
   onSend,
   onEdit,
-}: { offer: OfferLetterResponse; mutations: Mutations; onSend: () => void; onEdit: () => void }) {
+}: {
+  offer: OfferLetterResponse;
+  mutations: Mutations;
+  onSend: () => void;
+  onEdit: () => void;
+}) {
   return (
     <Card className="gap-0 py-0 shadow-none" style={{ border: '1px solid #E5E7EB' }}>
       <CardContent className="p-5 space-y-4">
@@ -315,9 +342,11 @@ function SentPanel({ offer, mutations }: { offer: OfferLetterResponse; mutations
   const daysLeft = expiresAt ? differenceInDays(expiresAt, new Date()) : null;
   const isExpired = offer.status === 'EXPIRED' || (daysLeft !== null && daysLeft <= 0);
   const expiryWarning =
-    daysLeft !== null && daysLeft <= 1 ? 'red'
-    : daysLeft !== null && daysLeft <= 7 ? 'amber'
-    : null;
+    daysLeft !== null && daysLeft <= 1
+      ? 'red'
+      : daysLeft !== null && daysLeft <= 7
+        ? 'amber'
+        : null;
 
   return (
     <Card className="gap-0 py-0 shadow-none" style={{ border: '1px solid #E5E7EB' }}>
@@ -334,7 +363,14 @@ function SentPanel({ offer, mutations }: { offer: OfferLetterResponse; mutations
           {expiresAt && (
             <p
               className="text-[12px] font-medium mt-1"
-              style={{ color: expiryWarning === 'red' ? '#DC2626' : expiryWarning === 'amber' ? '#D97706' : '#6B7280' }}
+              style={{
+                color:
+                  expiryWarning === 'red'
+                    ? '#DC2626'
+                    : expiryWarning === 'amber'
+                      ? '#D97706'
+                      : '#6B7280',
+              }}
             >
               {daysLeft !== null && daysLeft <= 0
                 ? 'Offer expired'
@@ -380,7 +416,10 @@ function SentPanel({ offer, mutations }: { offer: OfferLetterResponse; mutations
             Mark as Declined
           </Button>
         ) : (
-          <div className="rounded-xl p-3 space-y-2" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5' }}>
+          <div
+            className="rounded-xl p-3 space-y-2"
+            style={{ background: '#FEF2F2', border: '1px solid #FCA5A5' }}
+          >
             <p className="text-[12px] font-semibold text-red-700">Mark as declined?</p>
             <textarea
               className="w-full rounded-lg border border-red-200 text-[12px] p-2 resize-none placeholder-gray-400 focus:outline-none"
@@ -405,7 +444,10 @@ function SentPanel({ offer, mutations }: { offer: OfferLetterResponse; mutations
               <Button
                 variant="outline"
                 className="flex-1 rounded-lg text-[12px]"
-                onClick={() => { setConfirmDecline(false); setDeclineReason(''); }}
+                onClick={() => {
+                  setConfirmDecline(false);
+                  setDeclineReason('');
+                }}
               >
                 Cancel
               </Button>
@@ -569,7 +611,8 @@ function CandidateCard({ applicant }: { applicant: ApplicantDetailResponse | und
   const name = `${candidate.firstName} ${candidate.lastName}`;
   const nameParts = name.trim().split(/\s+/);
   const initials = (
-    (nameParts[0]?.[0] ?? '') + (nameParts.length > 1 ? (nameParts[nameParts.length - 1]?.[0] ?? '') : '')
+    (nameParts[0]?.[0] ?? '') +
+    (nameParts.length > 1 ? (nameParts[nameParts.length - 1]?.[0] ?? '') : '')
   ).toUpperCase();
   const [g1 = '#34D399', g2 = '#06B6D4'] = nameToColor(name) ?? [];
   const rightToWorkUnconfirmed =
@@ -595,8 +638,10 @@ function CandidateCard({ applicant }: { applicant: ApplicantDetailResponse | und
           </div>
           <div>
             <p className="text-[14px] font-bold text-gray-900">{name}</p>
-            {(candidate.town ?? candidate.legacyLocation) && (
-              <p className="text-[12px] text-gray-400">{candidate.town ?? candidate.legacyLocation}</p>
+            {(candidate.town || candidate.postcode || candidate.legacyLocation) && (
+              <p className="text-[12px] text-gray-400">
+                {[candidate.town, candidate.postcode].filter(Boolean).join(', ') || candidate.legacyLocation}
+              </p>
             )}
           </div>
         </div>
@@ -655,7 +700,10 @@ function ConfirmBox({
   loading: boolean;
 }) {
   return (
-    <div className="rounded-xl p-3 space-y-2" style={{ background: '#F9FAFB', border: '1px solid #E5E7EB' }}>
+    <div
+      className="rounded-xl p-3 space-y-2"
+      style={{ background: '#F9FAFB', border: '1px solid #E5E7EB' }}
+    >
       <p className="text-[12px] text-gray-700">{message}</p>
       <div className="flex gap-2">
         <Button
@@ -666,11 +714,7 @@ function ConfirmBox({
         >
           {confirmLabel}
         </Button>
-        <Button
-          variant="outline"
-          className="flex-1 rounded-lg text-[12px]"
-          onClick={onCancel}
-        >
+        <Button variant="outline" className="flex-1 rounded-lg text-[12px]" onClick={onCancel}>
           Cancel
         </Button>
       </div>

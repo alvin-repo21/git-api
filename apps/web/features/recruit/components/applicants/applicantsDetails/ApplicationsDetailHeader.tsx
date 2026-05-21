@@ -23,7 +23,6 @@ interface Props {
   candidateId: string;
 }
 
-
 export function ApplicationsDetailHeader({ candidateId }: Props) {
   const router = useRouter();
   const [pipelineStage, setPipelineStage] = useState('');
@@ -49,7 +48,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
         email: data.candidate.email,
         phone: data.candidate.phone ?? null,
         location_city: data.candidate.town ?? data.candidate.legacyLocation ?? null,
-        location_country: null as string | null,
+        location_country: data.candidate.postcode ?? null,
         pipeline_stage: pipelineStage || data.application.status.toLowerCase(),
         is_disqualified: (pipelineStage || data.application.status).toUpperCase() === 'REJECTED',
         source: data.candidate.source,

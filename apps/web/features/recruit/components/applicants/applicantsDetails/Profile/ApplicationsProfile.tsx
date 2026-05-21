@@ -33,9 +33,7 @@ export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
   }
 
   if (isError || !data) {
-    return (
-      <div className="p-6 text-[13px] text-red-500">Failed to load profile data.</div>
-    );
+    return <div className="p-6 text-[13px] text-red-500">Failed to load profile data.</div>;
   }
 
   const { candidate, application } = data;
@@ -46,7 +44,12 @@ export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
     last_name: candidate.lastName,
     email: candidate.email,
     phone: candidate.phone ?? null,
-    location: candidate.town ?? candidate.legacyLocation ?? null,
+    address_line_1: candidate.addressLine1 ?? null,
+    address_line_2: candidate.addressLine2 ?? null,
+    town: candidate.town ?? null,
+    county: candidate.county ?? null,
+    postcode: candidate.postcode ?? null,
+    legacy_location: candidate.legacyLocation ?? null,
     current_title: candidate.currentTitle ?? null,
     experience: candidate.experience ?? null,
     notice_period: candidate.noticePeriod ?? null,

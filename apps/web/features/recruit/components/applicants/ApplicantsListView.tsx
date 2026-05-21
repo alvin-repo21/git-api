@@ -9,6 +9,7 @@ import type { ApplicantListItem } from '../../api/applicants';
 import { candidateGradient } from '../../lib/format';
 
 import PaginatedFooter from '../shared/PaginatedFooter';
+import { Button } from '@payezy/ui';
 
 function initials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -63,14 +64,20 @@ export default function ApplicantsListView({
         <div className="overflow-x-auto">
           <table className="w-full table-fixed">
             <colgroup>
-              <col style={{ width: '28%' }} />
-              <col style={{ width: '28%' }} />
-              <col style={{ width: '24%' }} />
+              <col style={{ width: '22%' }} />
+              <col style={{ width: '26%' }} />
+              <col style={{ width: '23%' }} />
               <col style={{ width: '20%' }} />
+              <col style={{ width: '9%' }} />
             </colgroup>
             <tbody>
               {applicants.map((a) => (
-                <ApplicantRow key={a.applicationId} applicant={a} onEdit={onEdit} onDelete={onDelete} />
+                <ApplicantRow
+                  key={a.applicationId}
+                  applicant={a}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                />
               ))}
             </tbody>
           </table>
@@ -184,12 +191,17 @@ function ApplicantRow({
       </td>
 
       <td className="p-3">
-        {applicant.town && (
-          <div className="text-[14px] font-medium text-gray-700 leading-tight flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-blue-100 text-blue-500">
-              <MapPin size={15} />
+        {(applicant.addressLine1 || applicant.town || applicant.postcode) && (
+          <div className="text-[14px] font-medium text-gray-700 leading-tight flex items-start gap-2">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-blue-100 text-blue-500 mt-0.5">
+              <MapPin size={16} />
             </div>
-            <span className="truncate">{applicant.town}</span>
+            <div className="min-w-0">
+              <p className="truncate">{applicant.town}</p>
+              <p className="truncate text-[13px] text-gray-500 mt-1">
+                {[applicant.county, applicant.postcode].filter(Boolean).join(', ')}
+              </p>
+            </div>
           </div>
         )}
       </td>
@@ -206,24 +218,32 @@ function ApplicantRow({
               {relTime}
             </p>
           </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              title="Edit applicant"
-              onClick={(e) => { e.stopPropagation(); onEdit(applicant); }}
-              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-blue-50 transition-colors"
-            >
-              <Pencil size={13} className="text-gray-400 hover:text-blue-500" />
-            </button>
-            <button
-              type="button"
-              title="Delete applicant"
-              onClick={(e) => { e.stopPropagation(); onDelete(applicant.candidateId); }}
-              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 transition-colors"
-            >
-              <Trash2 size={13} className="text-gray-400 hover:text-red-500" />
-            </button>
-          </div>
+        </div>
+      </td>
+      <td className="p-3">
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="ghost"
+            title="Edit applicant"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(applicant);
+            }}
+            className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-gray-200 text-gray-500 hover:bg-gray-300"
+          >
+            <Pencil size={16} className="" />
+          </Button>
+          <Button
+            variant="danger"
+            title="Delete applicant"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(applicant.candidateId);
+            }}
+            className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-red-100 text-red-500 hover:bg-red-200"
+          >
+            <Trash2 size={16} className="" />
+          </Button>
         </div>
       </td>
     </tr>

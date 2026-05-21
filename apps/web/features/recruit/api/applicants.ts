@@ -6,12 +6,25 @@
  */
 
 import type {
-  ApplicantListItem,
-  ApplicantListResponse,
+  ApplicantListItem as BaseApplicantListItem,
+  ApplicantListResponse as BaseApplicantListResponse,
   ApplicantDetailResponse,
   CandidateForInterviewItem,
   TagResponse,
 } from '@payezy/contracts';
+
+// PE-299: contracts 0.0.62 added these three fields to ApplicantListItem.
+// TODO: remove this extension once @payezy/contracts is pinned to >= 0.0.62 in
+// package.json and the base type already includes these fields.
+export type ApplicantListItem = BaseApplicantListItem & {
+  addressLine1: string | null;
+  addressLine2: string | null;
+  county: string | null;
+};
+
+export type ApplicantListResponse = Omit<BaseApplicantListResponse, 'data'> & {
+  data: ApplicantListItem[];
+};
 
 import { apiClient } from './client';
 
@@ -135,5 +148,6 @@ export async function fetchCandidatesForInterview(
 }
 
 // ── Re-export contract types for feature code convenience ───────────────────
+// ApplicantListItem and ApplicantListResponse are declared above (PE-299 extension).
 
-export type { ApplicantListItem, ApplicantListResponse, ApplicantDetailResponse, CandidateForInterviewItem, TagResponse };
+export type { ApplicantDetailResponse, CandidateForInterviewItem, TagResponse };
