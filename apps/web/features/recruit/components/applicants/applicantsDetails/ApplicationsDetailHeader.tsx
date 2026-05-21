@@ -47,7 +47,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
         current_title: data.candidate.currentTitle ?? null,
         email: data.candidate.email,
         phone: data.candidate.phone ?? null,
-        location_city: data.candidate.town ?? null,
+        location_city: data.candidate.town ?? data.candidate.legacyLocation ?? null,
         location_country: data.candidate.postcode ?? null,
         pipeline_stage: pipelineStage || data.application.status.toLowerCase(),
         is_disqualified: (pipelineStage || data.application.status).toUpperCase() === 'REJECTED',

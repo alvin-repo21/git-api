@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
@@ -191,7 +191,7 @@ export default function AddApplicantSheet({
         source: (editDetail.source as AddApplicantFormValues['source']) ?? undefined,
         addressLine1: editDetail.addressLine1 ?? '',
         addressLine2: editDetail.addressLine2 ?? '',
-        town: editDetail.town ?? '',
+        town: editDetail.town ?? editDetail.legacyLocation ?? '',
         county: editDetail.county ?? '',
         postcode: editDetail.postcode ?? '',
         coverLetter: editDetail.coverLetterText ?? '',

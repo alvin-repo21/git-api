@@ -76,7 +76,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
           candidate.postcode,
         ]
           .filter(Boolean)
-          .join(', ') || null,
+          .join(', ') || candidate.legacyLocation || null,
     },
     {
       label: 'Right to Work',
@@ -192,7 +192,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
 
       {/* Contact row */}
       {(() => {
-        const addr = [candidate.town, candidate.postcode].filter(Boolean).join(', ');
+        const addr = [candidate.town, candidate.postcode].filter(Boolean).join(', ') || candidate.legacyLocation || '';
         return candidate.email || candidate.phone || addr ? (
           <div
             style={{

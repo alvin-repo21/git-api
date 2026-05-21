@@ -14,9 +14,8 @@ import type {
 } from '@payezy/contracts';
 
 // PE-299: contracts 0.0.62 added these three fields to ApplicantListItem.
-// This local extension keeps the frontend aligned until the published package
-// is updated in node_modules. Remove the extension once contracts >= 0.0.62
-// is installed and the base type already includes these fields.
+// TODO: remove this extension once @payezy/contracts is pinned to >= 0.0.62 in
+// package.json and the base type already includes these fields.
 export type ApplicantListItem = BaseApplicantListItem & {
   addressLine1: string | null;
   addressLine2: string | null;
