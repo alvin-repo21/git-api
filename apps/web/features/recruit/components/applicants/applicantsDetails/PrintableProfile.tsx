@@ -65,7 +65,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
       label: 'Source',
       value: candidate.source ? (SOURCE_LABELS[candidate.source] ?? candidate.source) : null,
     },
-    { label: 'Location', value: candidate.location ?? null },
+    { label: 'Location', value: candidate.town ?? candidate.legacyLocation ?? null },
     {
       label: 'Right to Work',
       value: candidate.rightToWork
@@ -179,7 +179,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
       </div>
 
       {/* Contact row */}
-      {(candidate.email || candidate.phone || candidate.location) && (
+      {(candidate.email || candidate.phone || candidate.town || candidate.legacyLocation) && (
         <div
           style={{
             fontSize: 12,
@@ -192,7 +192,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
         >
           {candidate.email && <span>✉ {candidate.email}</span>}
           {candidate.phone && <span>· {candidate.phone}</span>}
-          {candidate.location && <span>· {candidate.location}</span>}
+          {(candidate.town ?? candidate.legacyLocation) && <span>· {candidate.town ?? candidate.legacyLocation}</span>}
         </div>
       )}
 
