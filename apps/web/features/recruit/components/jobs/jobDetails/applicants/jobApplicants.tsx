@@ -114,7 +114,8 @@ export default function JobApplicants() {
     return {
       ...base,
       phone: candidateDetail.phone ?? null,
-      location_city: [candidateDetail.town, candidateDetail.postcode].filter(Boolean).join(', ') || null,
+      location_city:
+        [candidateDetail.town, candidateDetail.postcode].filter(Boolean).join(', ') || null,
       current_title: candidateDetail.currentTitle,
     };
   })();
@@ -184,9 +185,7 @@ export default function JobApplicants() {
         {/* Center: detail panel or empty state */}
         <div className="flex-1 overflow-hidden">
           {applicantDetail ? (
-            <ApplicantDetailPanel
-              applicant={applicantDetail}
-            />
+            <ApplicantDetailPanel applicant={applicantDetail} />
           ) : (
             <div className="flex items-center justify-center h-full text-slate-400 text-sm">
               {checkedIds.length > 0

@@ -33,9 +33,7 @@ export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
   }
 
   if (isError || !data) {
-    return (
-      <div className="p-6 text-[13px] text-red-500">Failed to load profile data.</div>
-    );
+    return <div className="p-6 text-[13px] text-red-500">Failed to load profile data.</div>;
   }
 
   const { candidate, application } = data;

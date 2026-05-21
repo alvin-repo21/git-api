@@ -2,7 +2,23 @@
  * Candidates API — all candidate endpoints
  */
 
-import type { DisqualifyCandidate } from '@payezy/contracts';
+import type { DisqualifyCandidate, UpdateCandidate } from '@payezy/contracts';
+
+export interface CandidateEmailLookupResult {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  source: string;
+  title: string | null;
+  location: string | null;
+  coverLetterText: string | null;
+}
+
+export interface CandidateEmailLookupResponse {
+  results: CandidateEmailLookupResult[];
+}
 
 import { apiClient } from './client';
 import type { Candidate, CandidateFilters, CandidateStatus, PaginatedResponse } from '../types';
@@ -186,6 +202,37 @@ export async function starCandidate(tenantId: string, candidateId: string): Prom
 
 export async function unstarCandidate(tenantId: string, candidateId: string): Promise<void> {
   await apiClient<unknown>(`/recruit/candidates/${candidateId}/star`, {
+    method: 'DELETE',
+    tenantId,
+  });
+}
+
+export async function lookupCandidatesByEmail(
+  tenantId: string,
+  q: string,
+  limit = 5,
+): Promise<CandidateEmailLookupResponse> {
+  const params = new URLSearchParams({ q, limit: String(limit) });
+  return apiClient<CandidateEmailLookupResponse>(
+    `/recruit/candidates/email-lookup?${params.toString()}`,
+    { tenantId },
+  );
+}
+
+export async function updateCandidate(
+  tenantId: string,
+  candidateId: string,
+  data: UpdateCandidate,
+): Promise<ApiCandidateDetail> {
+  return apiClient<ApiCandidateDetail>(`/recruit/candidates/${candidateId}`, {
+    method: 'PATCH',
+    body: data,
+    tenantId,
+  });
+}
+
+export async function gdprEraseCandidate(tenantId: string, candidateId: string): Promise<void> {
+  return apiClient<void>(`/recruit/candidates/${candidateId}/gdpr-erase`, {
     method: 'DELETE',
     tenantId,
   });

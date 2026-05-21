@@ -20,9 +20,12 @@ export function useStarApplicant() {
         : unstarCandidate(tenantId, candidateId);
     },
     onSuccess: (_data, { candidateId, starred }) => {
-      queryClient.setQueryData<ApplicantDetailResponse>(
-        ['applicant-detail', tenantId, candidateId],
-        (old) => old ? { ...old, candidate: { ...old.candidate, isStarred: starred } } : old,
+      queryClient.setQueriesData<ApplicantDetailResponse>(
+        { queryKey: ['applicant-detail'] },
+        (old) => {
+          if (!old || old.candidate.id !== candidateId) return old;
+          return { ...old, candidate: { ...old.candidate, isStarred: starred } };
+        },
       );
       queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId, candidateId] });
       queryClient.invalidateQueries({ queryKey: ['applicants'] });
