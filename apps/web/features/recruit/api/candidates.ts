@@ -28,6 +28,7 @@ export interface ApiCandidateDetail {
   branchId: string;
   firstName: string;
   lastName: string;
+  middleName?: string | null;
   email: string;
   source: string;
   phone?: string;
@@ -121,6 +122,7 @@ export async function moveCandidateToStage(
 export interface CreateCandidateInput {
   firstName: string;
   lastName: string;
+  middleName?: string;
   email: string;
   phone?: string;
   source?: string;

@@ -58,7 +58,7 @@ export function SendOfferModal({ open, onClose, applicant, mutations }: Props) {
   if (!open) return null;
 
   const candidateName = applicant
-    ? `${applicant.candidate.firstName} ${applicant.candidate.lastName}`
+    ? [applicant.candidate.firstName, applicant.candidate.middleName, applicant.candidate.lastName].filter(Boolean).join(' ')
     : '—';
   const candidateEmail = applicant?.candidate.email ?? '';
   const canSubmit = !!templateId && !!subject.trim() && !!expiresAt;

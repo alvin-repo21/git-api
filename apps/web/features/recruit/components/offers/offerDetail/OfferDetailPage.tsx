@@ -80,7 +80,7 @@ export function OfferDetailPage() {
   }
 
   const candidateName = applicant
-    ? `${applicant.candidate.firstName} ${applicant.candidate.lastName}`
+    ? [applicant.candidate.firstName, applicant.candidate.middleName, applicant.candidate.lastName].filter(Boolean).join(' ')
     : '—';
   const nameParts = candidateName.trim().split(/\s+/);
   const initials = (

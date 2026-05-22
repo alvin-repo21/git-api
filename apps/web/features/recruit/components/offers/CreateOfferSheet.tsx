@@ -209,7 +209,7 @@ export default function CreateOfferSheet({
   function handleCandidateSelect(candidate: CandidatePickerItem) {
     setSelectedCandidate(candidate);
     setValue('applicationId', candidate.applicationId, { shouldValidate: true });
-    setCandidateSearch(`${candidate.firstName} ${candidate.lastName}`);
+    setCandidateSearch([candidate.firstName, candidate.middleName, candidate.lastName].filter(Boolean).join(' '));
     setPickerOpen(false);
   }
 
@@ -390,7 +390,7 @@ export default function CreateOfferSheet({
                                 <div className="flex items-center justify-between gap-2">
                                   <div>
                                     <span className="text-[13px] font-medium text-slate-800">
-                                      {c.firstName} {c.lastName}
+                                      {[c.firstName, c.middleName, c.lastName].filter(Boolean).join(' ')}
                                     </span>
                                     <span className="text-[12px] text-slate-400 ml-2">
                                       {c.email}

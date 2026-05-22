@@ -33,6 +33,7 @@ const CANDIDATE: CandidatePickerItem = {
   candidateId: 'cand-uuid-001',
   firstName: 'Jane',
   lastName: 'Smith',
+  middleName: null,
   email: 'jane.smith@example.com',
   stage: 'OFFER',
   rightToWork: 'CONFIRMED',

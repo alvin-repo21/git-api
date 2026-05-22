@@ -34,6 +34,12 @@ export const addApplicantSchema = z.object({
     .min(2, 'First name must be at least 2 characters')
     .max(50, 'First name must be 50 characters or fewer')
     .regex(nameRegex, 'Letters, hyphens and apostrophes only'),
+  middleName: z
+    .string()
+    .max(50, 'Middle name must be 50 characters or fewer')
+    .regex(/^[A-Za-z\-'.]*$/, 'Letters, hyphens, apostrophes only')
+    .optional()
+    .or(z.literal('')),
   lastName: z
     .string()
     .min(2, 'Last name must be at least 2 characters')

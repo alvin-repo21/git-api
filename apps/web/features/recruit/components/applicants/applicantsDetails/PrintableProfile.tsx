@@ -41,7 +41,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
   useEffect(() => setMounted(true), []);
 
   const { candidate, application } = data;
-  const fullName = `${candidate.firstName} ${candidate.lastName}`;
+  const fullName = [candidate.firstName, candidate.middleName, candidate.lastName].filter(Boolean).join(' ');
   const [g1, g2] = candidateGradient(fullName);
   const ini = `${candidate.firstName[0] ?? ''}${candidate.lastName[0] ?? ''}`.toUpperCase();
   const printDate = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });

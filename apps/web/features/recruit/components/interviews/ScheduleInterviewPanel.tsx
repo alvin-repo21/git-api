@@ -129,6 +129,7 @@ export interface ScheduleInterviewPanelProps {
     id: string;
     applicationId: string;
     first_name: string;
+    middle_name?: string | null;
     last_name: string;
   } | null;
   /** Called after a successful schedule. */
@@ -276,9 +277,9 @@ export default function ScheduleInterviewPanel({
   }
 
   const resolvedName = applicant
-    ? `${applicant.first_name} ${applicant.last_name}`
+    ? [applicant.first_name, applicant.middle_name, applicant.last_name].filter(Boolean).join(' ')
     : selectedCandidate
-      ? `${selectedCandidate.firstName} ${selectedCandidate.lastName}`
+      ? [selectedCandidate.firstName, selectedCandidate.middleName, selectedCandidate.lastName].filter(Boolean).join(' ')
       : null;
 
   async function onSubmit(values: ScheduleInterviewFormValues) {
@@ -476,14 +477,14 @@ export default function ScheduleInterviewPanel({
                               <div
                                 className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[9px] font-black shrink-0"
                                 style={{
-                                  background: `linear-gradient(135deg,${nameToColor(`${item.firstName} ${item.lastName}`).join(',')})`,
+                                  background: `linear-gradient(135deg,${nameToColor([item.firstName, item.middleName, item.lastName].filter(Boolean).join(' ')).join(',')})`,
                                 }}
                               >
-                                {getInitials(`${item.firstName} ${item.lastName}`)}
+                                {getInitials([item.firstName, item.middleName, item.lastName].filter(Boolean).join(' '))}
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="text-[12px] font-semibold text-gray-800">
-                                  {item.firstName} {item.lastName}
+                                  {[item.firstName, item.middleName, item.lastName].filter(Boolean).join(' ')}
                                 </div>
                                 <div className="text-[11px] text-gray-400 truncate">
                                   {item.email}
@@ -1065,7 +1066,7 @@ function SelectedCandidateCard({
   onPickApplication: (applicationId: string) => void;
 }) {
   const { formatDate } = useDateTimeFormat();
-  const fullName = `${candidate.firstName} ${candidate.lastName}`;
+  const fullName = [candidate.firstName, candidate.middleName, candidate.lastName].filter(Boolean).join(' ');
   const initials = getInitials(fullName);
   const [g1, g2] = nameToColor(fullName);
   const onlyApp = candidate.applications.length === 1 ? candidate.applications[0] : null;

@@ -420,7 +420,8 @@ function InterviewRow({
   const r = item as Record<string, unknown>;
   const firstName = (r['candidateFirstName'] as string | undefined) ?? '';
   const lastName = (r['candidateLastName'] as string | undefined) ?? '';
-  const candidateName = firstName || lastName ? `${firstName} ${lastName}`.trim() : '—';
+  const middleName = (r['candidateMiddleName'] as string | null | undefined) ?? null;
+  const candidateName = firstName || lastName ? [firstName, middleName, lastName].filter(Boolean).join(' ') : '—';
   const initials =
     firstName || lastName ? `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase() : '?';
   const jobTitle = (r['jobTitle'] as string | undefined) ?? '—';

@@ -608,7 +608,7 @@ function CandidateCard({ applicant }: { applicant: ApplicantDetailResponse | und
   if (!applicant) return null;
 
   const { candidate } = applicant;
-  const name = `${candidate.firstName} ${candidate.lastName}`;
+  const name = [candidate.firstName, candidate.middleName, candidate.lastName].filter(Boolean).join(' ');
   const nameParts = name.trim().split(/\s+/);
   const initials = (
     (nameParts[0]?.[0] ?? '') +
