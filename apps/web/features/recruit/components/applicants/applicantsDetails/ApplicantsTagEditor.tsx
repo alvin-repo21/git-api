@@ -9,7 +9,6 @@ import { useTags } from '../../../hooks/useTags';
 import { useUiStore } from '../../../stores/uiStore';
 import type { CandidateTag, TagResponse } from '../../../api/applicants';
 
-
 interface ApplicantTagEditorProps {
   candidateId: string;
   tags: CandidateTag[];
