@@ -112,13 +112,6 @@ export async function removeCandidateTag(
   });
 }
 
-export async function deleteTag(tenantId: string, tagId: string): Promise<void> {
-  return apiClient<void>(`/recruit/tags/${tagId}`, {
-    method: 'DELETE',
-    tenantId,
-  });
-}
-
 export async function addCandidateTag(
   tenantId: string,
   candidateId: string,

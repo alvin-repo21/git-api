@@ -5,12 +5,10 @@ import { Plus, Search, X } from 'lucide-react';
 import { useCreateTag } from '../../../hooks/useCreateTag';
 import { useAddCandidateTag } from '../../../hooks/useAddCandidateTag';
 import { useRemoveCandidateTag } from '../../../hooks/useRemoveCandidateTag';
-import { useDeleteTag } from '../../../hooks/useDeleteTag';
 import { useTags } from '../../../hooks/useTags';
-import { useAuthStore } from '../../../stores/authStore';
 import { useUiStore } from '../../../stores/uiStore';
-import { fetchApplicants } from '../../../api/applicants';
 import type { CandidateTag, TagResponse } from '../../../api/applicants';
+
 
 interface ApplicantTagEditorProps {
   candidateId: string;
@@ -28,12 +26,10 @@ export default function ApplicantTagEditor({
   const pendingKeys = useRef(new Set<string>());
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const tenantId = useAuthStore((s) => s.activeTenantId) ?? '';
   const { data: globalTags = [] } = useTags();
   const { mutateAsync: createTag, isPending: isCreating } = useCreateTag();
   const { mutateAsync: addToCandidate, isPending: isAdding } = useAddCandidateTag(candidateId);
   const { mutateAsync: removeFromCandidate } = useRemoveCandidateTag(candidateId);
-  const { mutateAsync: hardDeleteTag } = useDeleteTag();
   const addToast = useUiStore((s) => s.addToast);
   const isPending = isCreating || isAdding;
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -97,24 +93,15 @@ export default function ApplicantTagEditor({
     if (removingId) return;
     setRemovingId(tag.id);
     try {
-      const usage = await fetchApplicants(tenantId, { tagIds: [tag.id], limit: 2 });
-      if ((usage.meta?.total ?? usage.data.length) > 1) {
-        // Tag is shared — unlink from this candidate only
-        await removeFromCandidate(tag.id);
-      } else {
-        // Tag belongs only to this candidate (or is orphaned) — hard delete globally
-        await hardDeleteTag(tag.id);
-      }
+      await removeFromCandidate(tag.id);
       onTagsChange(tags.filter((t) => t.id !== tag.id));
-    } catch {
-      addToast({ type: 'error', title: 'Failed to remove tag' });
     } finally {
       setRemovingId(null);
     }
   }
 
   return (
-    <div ref={containerRef} className="relative flex items-center gap-1.5 flex-wrap">
+    <div ref={containerRef} className="relative flex items-center gap-1.5 flex-wrap" aria-busy={removingId !== null}>
       {tags.map((t) => (
         <span
           key={t.id}
