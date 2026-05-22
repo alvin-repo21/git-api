@@ -5,8 +5,11 @@ import { Plus, Search, X } from 'lucide-react';
 import { useCreateTag } from '../../../hooks/useCreateTag';
 import { useAddCandidateTag } from '../../../hooks/useAddCandidateTag';
 import { useRemoveCandidateTag } from '../../../hooks/useRemoveCandidateTag';
+import { useDeleteTag } from '../../../hooks/useDeleteTag';
 import { useTags } from '../../../hooks/useTags';
+import { useAuthStore } from '../../../stores/authStore';
 import { useUiStore } from '../../../stores/uiStore';
+import { fetchApplicants } from '../../../api/applicants';
 import type { CandidateTag, TagResponse } from '../../../api/applicants';
 
 interface ApplicantTagEditorProps {
@@ -25,12 +28,15 @@ export default function ApplicantTagEditor({
   const pendingKeys = useRef(new Set<string>());
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const tenantId = useAuthStore((s) => s.activeTenantId) ?? '';
   const { data: globalTags = [] } = useTags();
   const { mutateAsync: createTag, isPending: isCreating } = useCreateTag();
   const { mutateAsync: addToCandidate, isPending: isAdding } = useAddCandidateTag(candidateId);
   const { mutateAsync: removeFromCandidate } = useRemoveCandidateTag(candidateId);
+  const { mutateAsync: hardDeleteTag } = useDeleteTag();
   const addToast = useUiStore((s) => s.addToast);
   const isPending = isCreating || isAdding;
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -88,11 +94,22 @@ export default function ApplicantTagEditor({
   }
 
   async function removeTag(tag: CandidateTag) {
+    if (removingId) return;
+    setRemovingId(tag.id);
     try {
-      await removeFromCandidate(tag.id);
+      const usage = await fetchApplicants(tenantId, { tagIds: [tag.id], limit: 2 });
+      if ((usage.meta?.total ?? usage.data.length) > 1) {
+        // Tag is shared — unlink from this candidate only
+        await removeFromCandidate(tag.id);
+      } else {
+        // Tag belongs only to this candidate (or is orphaned) — hard delete globally
+        await hardDeleteTag(tag.id);
+      }
       onTagsChange(tags.filter((t) => t.id !== tag.id));
     } catch {
-      // toast already shown by useRemoveCandidateTag onError
+      addToast({ type: 'error', title: 'Failed to remove tag' });
+    } finally {
+      setRemovingId(null);
     }
   }
 
@@ -105,14 +122,21 @@ export default function ApplicantTagEditor({
           style={{
             background: t.color ? `${t.color}18` : '#EEF2FF',
             color: t.color ?? '#3730A3',
+            opacity: removingId === t.id ? 0.5 : 1,
           }}
         >
           #{t.name}
           <button
             onClick={() => void removeTag(t)}
-            className="hover:opacity-60 transition-opacity"
+            disabled={removingId !== null}
+            className="hover:opacity-60 transition-opacity disabled:cursor-not-allowed"
+            aria-label={removingId === t.id ? 'Removing…' : `Remove tag ${t.name}`}
           >
-            <X size={9} />
+            {removingId === t.id ? (
+              <span className="text-[9px] leading-none">…</span>
+            ) : (
+              <X size={9} />
+            )}
           </button>
         </span>
       ))}
