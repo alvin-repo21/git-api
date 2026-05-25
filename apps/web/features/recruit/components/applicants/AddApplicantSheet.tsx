@@ -183,6 +183,7 @@ export default function AddApplicantSheet({
     reset(
       {
         firstName: editDetail.firstName,
+        middleName: editDetail.middleName ?? '',
         lastName: editDetail.lastName,
         email: editDetail.email,
         phone: editDetail.phone ?? '',
@@ -210,6 +211,7 @@ export default function AddApplicantSheet({
 
     setValue('email', c.email);
     setValue('firstName', c.firstName);
+    setValue('middleName', c.middleName ?? '');
     setValue('lastName', c.lastName);
     setValue('phone', c.phone ?? '');
     setValue('currentTitle', c.title ?? '');
@@ -218,6 +220,7 @@ export default function AddApplicantSheet({
     const locked = new Set<keyof AddApplicantFormValues>();
     locked.add('firstName');
     locked.add('lastName');
+    if (c.middleName != null) locked.add('middleName');
     if (c.phone != null) locked.add('phone');
     if (c.title != null) locked.add('currentTitle');
     setLockedFields(locked);
@@ -258,6 +261,7 @@ export default function AddApplicantSheet({
     if (isEditMode && candidateId) {
       await updateCandidate(tenantId, candidateId, {
         firstName: values.firstName,
+        ...(values.middleName ? { middleName: values.middleName } : {}),
         lastName: values.lastName,
         ...(values.phone ? { phone: values.phone } : {}),
         ...(values.currentTitle ? { title: values.currentTitle } : {}),
@@ -347,7 +351,7 @@ export default function AddApplicantSheet({
         >
           <div className="flex flex-col gap-4 px-6 py-5">
             {/* Name row */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <Field label="First Name" required error={errors.firstName?.message}>
                 <LockedInput locked={lockedFields.has('firstName')}>
                   <Input
@@ -357,6 +361,13 @@ export default function AddApplicantSheet({
                     className={`${lockedFields.has('firstName') ? lockedInputClass() : inputClass(!!errors.firstName)} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
+              </Field>
+              <Field label="Middle Name" error={errors.middleName?.message}>
+                <Input
+                  {...register('middleName')}
+                  placeholder="e.g. Michael"
+                  className={`${inputClass(!!errors.middleName)} h-9.5! rounded-xl`}
+                />
               </Field>
               <Field label="Last Name" required error={errors.lastName?.message}>
                 <LockedInput locked={lockedFields.has('lastName')}>

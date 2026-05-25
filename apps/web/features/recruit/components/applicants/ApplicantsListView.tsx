@@ -112,7 +112,7 @@ function ApplicantRow({
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
 
-  const fullName = `${applicant.firstName} ${applicant.lastName}`;
+  const fullName = [applicant.firstName, applicant.middleName, applicant.lastName].filter(Boolean).join(' ');
   const [g1, g2] = candidateGradient(fullName);
   const stageKey = applicant.stage ?? '';
   const stage = STAGE_STYLE[stageKey] ?? { color: '#6B7280', label: stageKey };

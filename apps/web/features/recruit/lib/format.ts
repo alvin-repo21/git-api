@@ -8,6 +8,18 @@ export function getInitials(title: string | undefined | null): string {
     .toUpperCase();
 }
 
+export function formatCandidateName(c: {
+  firstName: string;
+  middleName?: string | null;
+  lastName: string;
+}): string {
+  return [c.firstName, c.middleName, c.lastName].filter(Boolean).join(' ');
+}
+
+export function formatCandidateInitials(c: { firstName: string; lastName: string }): string {
+  return `${c.firstName[0] ?? ''}${c.lastName[0] ?? ''}`.toUpperCase();
+}
+
 const CANDIDATE_GRADIENTS: [string, string][] = [
   ['#818CF8', '#60A5FA'],
   ['#F472B6', '#F87171'],

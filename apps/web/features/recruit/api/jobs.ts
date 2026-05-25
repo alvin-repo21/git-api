@@ -320,6 +320,7 @@ export interface ApiApplicantItem {
   candidateId: string;
   firstName: string;
   lastName: string;
+  middleName?: string | null;
   currentTitle: string | null;
   email: string;
   stage: string;

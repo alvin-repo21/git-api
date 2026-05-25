@@ -27,6 +27,7 @@ function mapApplicant(a: ApiApplicantItem) {
   return {
     id: a.applicationId,
     first_name: a.firstName,
+    middle_name: a.middleName ?? null,
     last_name: a.lastName,
     email: a.email,
     current_title: a.currentTitle,

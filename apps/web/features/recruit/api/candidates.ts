@@ -7,6 +7,7 @@ import type { DisqualifyCandidate, UpdateCandidate } from '@payezy/contracts';
 export interface CandidateEmailLookupResult {
   id: string;
   firstName: string;
+  middleName: string | null;
   lastName: string;
   email: string;
   phone: string | null;
@@ -28,6 +29,7 @@ export interface ApiCandidateDetail {
   branchId: string;
   firstName: string;
   lastName: string;
+  middleName?: string | null;
   email: string;
   source: string;
   phone?: string;
@@ -121,6 +123,7 @@ export async function moveCandidateToStage(
 export interface CreateCandidateInput {
   firstName: string;
   lastName: string;
+  middleName?: string;
   email: string;
   phone?: string;
   source?: string;

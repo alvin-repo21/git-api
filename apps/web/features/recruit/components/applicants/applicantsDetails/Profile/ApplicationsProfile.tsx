@@ -37,10 +37,11 @@ export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
   }
 
   const { candidate, application } = data;
-  const displayName = `${candidate.firstName} ${candidate.lastName}`.trim();
+  const displayName = [candidate.firstName, candidate.middleName, candidate.lastName].filter(Boolean).join(' ');
 
   const detailApplicant = {
     first_name: candidate.firstName,
+    middle_name: candidate.middleName ?? null,
     last_name: candidate.lastName,
     email: candidate.email,
     phone: candidate.phone ?? null,

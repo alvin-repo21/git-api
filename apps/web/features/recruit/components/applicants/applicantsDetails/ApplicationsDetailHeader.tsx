@@ -43,6 +43,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
     ? {
         id: data.candidate.id,
         first_name: data.candidate.firstName,
+        middle_name: data.candidate.middleName ?? null,
         last_name: data.candidate.lastName,
         current_title: data.candidate.currentTitle ?? null,
         email: data.candidate.email,
@@ -134,6 +135,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
                 id: applicant.id,
                 applicationId: job.applicationId,
                 first_name: applicant.first_name,
+                middle_name: applicant.middle_name,
                 last_name: applicant.last_name,
               }
             : null

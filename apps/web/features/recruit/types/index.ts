@@ -93,6 +93,7 @@ export interface Candidate {
   jobId: string;
   firstName: string;
   lastName: string;
+  middleName?: string | null;
   email: string;
   phone?: string;
   avatarUrl?: string;

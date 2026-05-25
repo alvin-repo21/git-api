@@ -40,6 +40,7 @@ export function useAddApplicant() {
       const candidate = await createCandidate(tenantId, {
         firstName: values.firstName,
         lastName: values.lastName,
+        ...(values.middleName ? { middleName: values.middleName } : {}),
         email: values.email,
         ...(values.phone ? { phone: values.phone } : {}),
         ...(values.source ? { source: values.source } : {}),
