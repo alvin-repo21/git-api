@@ -135,6 +135,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
                 id: applicant.id,
                 applicationId: job.applicationId,
                 first_name: applicant.first_name,
+                middle_name: applicant.middle_name,
                 last_name: applicant.last_name,
               }
             : null

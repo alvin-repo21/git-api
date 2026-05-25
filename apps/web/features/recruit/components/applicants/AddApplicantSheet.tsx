@@ -211,6 +211,7 @@ export default function AddApplicantSheet({
 
     setValue('email', c.email);
     setValue('firstName', c.firstName);
+    setValue('middleName', c.middleName ?? '');
     setValue('lastName', c.lastName);
     setValue('phone', c.phone ?? '');
     setValue('currentTitle', c.title ?? '');
@@ -219,6 +220,7 @@ export default function AddApplicantSheet({
     const locked = new Set<keyof AddApplicantFormValues>();
     locked.add('firstName');
     locked.add('lastName');
+    if (c.middleName != null) locked.add('middleName');
     if (c.phone != null) locked.add('phone');
     if (c.title != null) locked.add('currentTitle');
     setLockedFields(locked);

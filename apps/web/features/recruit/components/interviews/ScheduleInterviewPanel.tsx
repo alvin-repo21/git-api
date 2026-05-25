@@ -22,6 +22,7 @@ import {
   Search,
 } from 'lucide-react';
 import type { CandidateForInterviewItem } from '@payezy/contracts';
+import { formatCandidateInitials } from '../../lib/format';
 import { useUiStore } from '../../stores/uiStore';
 import { useDateTimeFormat } from '../../hooks/useDateTimeFormat';
 import { useCandidatesForInterview } from '../../hooks/useCandidatesForInterview';
@@ -480,7 +481,7 @@ export default function ScheduleInterviewPanel({
                                   background: `linear-gradient(135deg,${nameToColor([item.firstName, item.middleName, item.lastName].filter(Boolean).join(' ')).join(',')})`,
                                 }}
                               >
-                                {getInitials([item.firstName, item.middleName, item.lastName].filter(Boolean).join(' '))}
+                                {formatCandidateInitials(item)}
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="text-[12px] font-semibold text-gray-800">
@@ -1067,7 +1068,7 @@ function SelectedCandidateCard({
 }) {
   const { formatDate } = useDateTimeFormat();
   const fullName = [candidate.firstName, candidate.middleName, candidate.lastName].filter(Boolean).join(' ');
-  const initials = getInitials(fullName);
+  const initials = formatCandidateInitials(candidate);
   const [g1, g2] = nameToColor(fullName);
   const onlyApp = candidate.applications.length === 1 ? candidate.applications[0] : null;
 

@@ -7,6 +7,7 @@ import type { DisqualifyCandidate, UpdateCandidate } from '@payezy/contracts';
 export interface CandidateEmailLookupResult {
   id: string;
   firstName: string;
+  middleName: string | null;
   lastName: string;
   email: string;
   phone: string | null;
