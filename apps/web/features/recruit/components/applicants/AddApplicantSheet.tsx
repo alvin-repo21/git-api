@@ -153,6 +153,17 @@ export default function AddApplicantSheet({
   });
 
   const selectedCv = watch('cv');
+  const watchedEmploymentPreference = watch('employmentPreference');
+  const watchedJobPostingId = watch('jobPostingId');
+
+  // PE-297 edge case: warn (non-blocking) when a "Both" candidate is applied to a
+  // permanent-only role (FULL_TIME or PART_TIME). Bonnie's healthcare flow: Both
+  // candidates are dual-track, recruiters should confirm they meant the perm channel.
+  const selectedJob = (jobsData?.data ?? []).find((j) => j.id === watchedJobPostingId);
+  const showBothPermOnlyWarning =
+    watchedEmploymentPreference === 'BOTH' &&
+    !!selectedJob &&
+    (selectedJob.type === 'FULL_TIME' || selectedJob.type === 'PART_TIME');
 
   const { mutateAsync, error: mutationError } = useAddApplicant();
 
@@ -727,6 +738,17 @@ export default function AddApplicantSheet({
               </div>
             )}
           </div>
+
+          {/* PE-297 — non-blocking warning: Both candidate ↔ Perm-only job */}
+          {showBothPermOnlyWarning && (
+            <div
+              className="mx-6 mb-2 rounded-[8px] px-3 py-2.5 text-[12px] text-amber-800"
+              style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
+            >
+              This candidate is open to both permanent and temporary work — confirm this
+              permanent role is the right fit.
+            </div>
+          )}
 
           {/* API error banner — hidden when duplicate email is shown inline */}
           {apiError && !errors.email && (
