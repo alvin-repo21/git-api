@@ -8,6 +8,7 @@ import {
 import { ApplicationStatusSchema } from '@payezy/contracts';
 
 import { useUiStore } from '../../../stores/uiStore';
+import { formatStageLabel } from '../../../lib/format';
 import { STAGE_COLORS } from './applicantUtils';
 import ApplicationsMoreMenu from './ApplicationsMoreMenu';
 
@@ -49,9 +50,7 @@ export default function ApplicationsActionToolbar({
     applicant?.pipeline_stage === 'hired' || applicant?.pipeline_stage === 'rejected';
   const currentIdx = STAGE_ORDER.indexOf(applicant?.pipeline_stage || 'applied');
   const nextStage = STAGE_ORDER[currentIdx + 1];
-  const nextStageLabel = nextStage
-    ? nextStage.charAt(0).toUpperCase() + nextStage.slice(1)
-    : null;
+  const nextStageLabel = nextStage ? formatStageLabel(nextStage) : null;
   const currentColor =
     STAGE_COLORS[(applicant?.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#4F46E5';
 
