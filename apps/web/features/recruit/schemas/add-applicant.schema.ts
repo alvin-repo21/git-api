@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EmploymentPreferenceSchema } from '@payezy/contracts';
 
 // Letters, hyphens, and apostrophes only — per PE-58 field spec
 const nameRegex = /^[A-Za-z\-']+$/;
@@ -56,6 +57,12 @@ export const addApplicantSchema = z.object({
   source: z
     .enum(['DIRECT', 'LINKEDIN', 'REED', 'INDEED', 'REFERRAL', 'CV_LIBRARY', 'AGENCY', 'OTHER'])
     .optional(),
+  // PE-297: Permanent / Temporary / Both — required at the form layer; the backend column is NULLable
+  // so legacy candidates predating this field can still exist (rendered as "Not set" in UI).
+  // Enum values mirror EmploymentPreferenceSchema in @payezy/contracts; the type is reused below.
+  employmentPreference: z.enum(EmploymentPreferenceSchema.options, {
+    errorMap: () => ({ message: 'Please select an employment type preference' }),
+  }),
   // PE-299: Structured UK address (replaces free-text location)
   addressLine1: z.string().min(1, 'Address line 1 is required').max(200, 'Address line 1 must be 200 characters or fewer'),
   addressLine2: z.string().max(200, 'Address line 2 must be 200 characters or fewer').optional().or(z.literal('')),

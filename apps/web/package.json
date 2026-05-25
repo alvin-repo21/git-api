@@ -14,7 +14,7 @@
     "@casl/react": "^5.0.1",
     "@hookform/resolvers": "^3.10.0",
     "@marsidev/react-turnstile": "^1.5.2",
-    "@payezy/contracts": "^0.0.67",
+    "@payezy/contracts": "^0.0.68",
     "@payezy/ui": "workspace:*",
     "@tanstack/react-query": "^5.64.1",
     "@tanstack/react-table": "^8.21.0",

@@ -38,6 +38,7 @@ import {
   type AddApplicantFormValues,
 } from '../../schemas/add-applicant.schema';
 import type { TagResponse } from '../../api/applicants';
+import EmploymentPreferenceSegmentedControl from './EmploymentPreferenceSegmentedControl';
 
 const SOURCE_OPTIONS = [
   { value: 'LINKEDIN', label: 'LinkedIn' },
@@ -152,6 +153,17 @@ export default function AddApplicantSheet({
   });
 
   const selectedCv = watch('cv');
+  const watchedEmploymentPreference = watch('employmentPreference');
+  const watchedJobPostingId = watch('jobPostingId');
+
+  // PE-297 edge case: warn (non-blocking) when a "Both" candidate is applied to a
+  // permanent-only role (FULL_TIME or PART_TIME). Bonnie's healthcare flow: Both
+  // candidates are dual-track, recruiters should confirm they meant the perm channel.
+  const selectedJob = (jobsData?.data ?? []).find((j) => j.id === watchedJobPostingId);
+  const showBothPermOnlyWarning =
+    watchedEmploymentPreference === 'BOTH' &&
+    !!selectedJob &&
+    (selectedJob.type === 'FULL_TIME' || selectedJob.type === 'PART_TIME');
 
   const { mutateAsync, error: mutationError } = useAddApplicant();
 
@@ -190,6 +202,8 @@ export default function AddApplicantSheet({
         currentTitle: editDetail.currentTitle ?? '',
         jobPostingId: (initialJobPostingId ?? '') as AddApplicantFormValues['jobPostingId'],
         source: (editDetail.source as AddApplicantFormValues['source']) ?? undefined,
+        employmentPreference: (editDetail.employmentPreference ??
+          undefined) as AddApplicantFormValues['employmentPreference'],
         addressLine1: editDetail.addressLine1 ?? '',
         addressLine2: editDetail.addressLine2 ?? '',
         town: editDetail.town ?? editDetail.legacyLocation ?? '',
@@ -271,6 +285,7 @@ export default function AddApplicantSheet({
         town: values.town,
         ...(values.county ? { county: values.county } : {}),
         postcode: values.postcode,
+        employmentPreference: values.employmentPreference,
         ...(values.coverLetter ? { coverLetterText: values.coverLetter } : {}),
       });
       if (values.cv instanceof File) {
@@ -559,6 +574,25 @@ export default function AddApplicantSheet({
               />
             </Field>
 
+            {/* Employment Type Preference — PE-297 */}
+            <Field
+              label="Employment Type Preference"
+              required
+              error={errors.employmentPreference?.message}
+            >
+              <Controller
+                name="employmentPreference"
+                control={control}
+                render={({ field }) => (
+                  <EmploymentPreferenceSegmentedControl
+                    value={field.value}
+                    onChange={field.onChange}
+                    invalid={!!errors.employmentPreference}
+                  />
+                )}
+              />
+            </Field>
+
             {/* Address — PE-299 */}
             <Field label="Address Line 1" required error={errors.addressLine1?.message}>
               <Input
@@ -704,6 +738,17 @@ export default function AddApplicantSheet({
               </div>
             )}
           </div>
+
+          {/* PE-297 — non-blocking warning: Both candidate ↔ Perm-only job */}
+          {showBothPermOnlyWarning && (
+            <div
+              className="mx-6 mb-2 rounded-[8px] px-3 py-2.5 text-[12px] text-amber-800"
+              style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
+            >
+              This candidate is open to both permanent and temporary work — confirm this
+              permanent role is the right fit.
+            </div>
+          )}
 
           {/* API error banner — hidden when duplicate email is shown inline */}
           {apiError && !errors.email && (
