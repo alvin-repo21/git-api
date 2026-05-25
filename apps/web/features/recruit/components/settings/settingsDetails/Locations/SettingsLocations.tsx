@@ -99,8 +99,6 @@ export default function SettingsLocations() {
       onSuccess: () => {
         addToast({ type: 'success', title: 'Location set to inactive' });
         setToDeactivate(null);
-        setStatusFilter('inactive');
-        setPage(1);
       },
       onError: (err) => {
         const isInUse = (err as { statusCode?: number }).statusCode === 409;
@@ -120,8 +118,6 @@ export default function SettingsLocations() {
       onSuccess: () => {
         addToast({ type: 'success', title: 'Location restored to active' });
         setToRevert(null);
-        setStatusFilter('active');
-        setPage(1);
       },
       onError: () => addToast({ type: 'error', title: 'Failed to update location' }),
     });
