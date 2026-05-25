@@ -15,6 +15,8 @@ const URGENCY = {
   urgent: { label: 'Urgent', color: '#DC2626', bg: '#FEF2F2' },
   review: { label: 'Review', color: '#1D4ED8', bg: '#EFF6FF' },
   draft: { label: 'Draft', color: '#6B7280', bg: '#F9FAFB' },
+  // PE-305: applied to TEMP_STAGE_2_COMPLIANCE rows at ≥72h (urgent before that).
+  overdue: { label: 'Overdue', color: '#EF4444', bg: '#FEF2F2' },
 };
 
 const TYPE_CONFIG: Record<
