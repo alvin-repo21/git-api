@@ -50,6 +50,7 @@ export function useAddApplicant() {
         town: values.town,
         ...(values.county ? { county: values.county } : {}),
         postcode: values.postcode,
+        employmentPreference: values.employmentPreference,
         ...(values.coverLetter ? { coverLetterText: values.coverLetter } : {}),
         gdprConsentAt: new Date().toISOString(),
       });

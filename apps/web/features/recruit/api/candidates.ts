@@ -2,7 +2,11 @@
  * Candidates API — all candidate endpoints
  */
 
-import type { DisqualifyCandidate, UpdateCandidate } from '@payezy/contracts';
+import type {
+  DisqualifyCandidate,
+  EmploymentPreference,
+  UpdateCandidate,
+} from '@payezy/contracts';
 
 export interface CandidateEmailLookupResult {
   id: string;
@@ -45,6 +49,8 @@ export interface ApiCandidateDetail {
   county: string | null;
   postcode: string | null;
   legacyLocation: string | null;
+  /** PE-297 — candidate's own Permanent/Temporary/Both preference. NULL for legacy rows. */
+  employmentPreference: EmploymentPreference | null;
   linkedInUrl: string | null;
   cvParseStatus?: string;
   createdAt: string;
@@ -135,6 +141,8 @@ export interface CreateCandidateInput {
   town: string;
   county?: string;
   postcode: string;
+  /** PE-297: Permanent / Temporary / Both — required at the form layer. */
+  employmentPreference?: EmploymentPreference;
   /** PE-191 — free-text cover letter, max 5000 chars. */
   coverLetterText?: string;
   gdprConsentAt: string;

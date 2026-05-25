@@ -38,6 +38,7 @@ import {
   type AddApplicantFormValues,
 } from '../../schemas/add-applicant.schema';
 import type { TagResponse } from '../../api/applicants';
+import EmploymentPreferenceSegmentedControl from './EmploymentPreferenceSegmentedControl';
 
 const SOURCE_OPTIONS = [
   { value: 'LINKEDIN', label: 'LinkedIn' },
@@ -190,6 +191,8 @@ export default function AddApplicantSheet({
         currentTitle: editDetail.currentTitle ?? '',
         jobPostingId: (initialJobPostingId ?? '') as AddApplicantFormValues['jobPostingId'],
         source: (editDetail.source as AddApplicantFormValues['source']) ?? undefined,
+        employmentPreference: (editDetail.employmentPreference ??
+          undefined) as AddApplicantFormValues['employmentPreference'],
         addressLine1: editDetail.addressLine1 ?? '',
         addressLine2: editDetail.addressLine2 ?? '',
         town: editDetail.town ?? editDetail.legacyLocation ?? '',
@@ -271,6 +274,7 @@ export default function AddApplicantSheet({
         town: values.town,
         ...(values.county ? { county: values.county } : {}),
         postcode: values.postcode,
+        employmentPreference: values.employmentPreference,
         ...(values.coverLetter ? { coverLetterText: values.coverLetter } : {}),
       });
       if (values.cv instanceof File) {
@@ -555,6 +559,25 @@ export default function AddApplicantSheet({
                       ))}
                     </SelectContent>
                   </Select>
+                )}
+              />
+            </Field>
+
+            {/* Employment Type Preference — PE-297 */}
+            <Field
+              label="Employment Type Preference"
+              required
+              error={errors.employmentPreference?.message}
+            >
+              <Controller
+                name="employmentPreference"
+                control={control}
+                render={({ field }) => (
+                  <EmploymentPreferenceSegmentedControl
+                    value={field.value}
+                    onChange={field.onChange}
+                    invalid={!!errors.employmentPreference}
+                  />
                 )}
               />
             </Field>
