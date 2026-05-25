@@ -16,6 +16,7 @@ interface Toast {
   type: 'success' | 'error' | 'warning' | 'info';
   title: string;
   description?: string;
+  action?: { label: string; onClick: () => void };
 }
 
 interface UiState {
