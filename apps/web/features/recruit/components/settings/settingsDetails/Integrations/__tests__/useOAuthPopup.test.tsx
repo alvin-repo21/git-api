@@ -35,6 +35,33 @@ describe('useOAuthPopup', () => {
     vi.unstubAllGlobals();
   });
 
+  it('resolves CONNECTED when the popup posts a cross-subdomain API-origin success message', async () => {
+    // PE-284 fix: popup lives at the API host (e.g. dev-recruit-api.payezypro.co.uk)
+    // and its postMessage carries the API origin, not window.location.origin.
+    // The listener must accept it because NEXT_PUBLIC_API_BASE_URL points to that host.
+    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'https://dev-recruit-api.payezypro.co.uk');
+    const { result } = renderHook(() => useOAuthPopup());
+    let resolved: unknown;
+    act(() => {
+      void result.current('https://prov.test/authorize?state=xyz').then((r) => {
+        resolved = r;
+      });
+    });
+    await waitFor(() => expect(openSpy).toHaveBeenCalledOnce());
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://dev-recruit-api.payezypro.co.uk',
+          data: { type: 'payezy-oauth-result', status: 'CONNECTED', providerKey: 'GOOGLE_CALENDAR' },
+        }),
+      );
+    });
+
+    await waitFor(() => expect(resolved).toBeDefined());
+    expect(resolved).toEqual({ status: 'CONNECTED', providerKey: 'GOOGLE_CALENDAR', error: null });
+  });
+
   it('resolves CONNECTED when the popup posts a same-origin success message', async () => {
     const { result } = renderHook(() => useOAuthPopup());
     let resolved: unknown;

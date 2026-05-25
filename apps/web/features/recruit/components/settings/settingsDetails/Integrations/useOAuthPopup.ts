@@ -4,10 +4,14 @@
  * Opens a centred popup at the provider's authorize URL and resolves a
  * promise when the backend's `/callback` page postMessages the result.
  *
- * Security: the `MessageEvent.origin` is checked against
- * `window.location.origin` — backend renders the callback HTML with
- * `targetOrigin = frontendUrl`, so messages from the popup will carry the
- * UI's own origin. Anything else is ignored. Never use `'*'`.
+ * Security: the `MessageEvent.origin` is checked against the **API origin**
+ * (derived from `NEXT_PUBLIC_API_BASE_URL`). The popup lives at the API
+ * host (e.g. `dev-recruit-api.payezypro.co.uk/.../callback`), so the
+ * sender's origin is the API origin — which is different from the UI's
+ * origin in any setup where the API and UI are on separate subdomains.
+ * (The previous implementation compared against `window.location.origin`
+ * and silently dropped every real message in dev/prod — see PE-284 dev
+ * verification.) Never use `'*'`.
  *
  * Failure modes:
  *   - Popup blocked (browser preference): rejects synchronously
@@ -40,6 +44,25 @@ function isPopupMessage(data: unknown): data is PopupMessage {
   return d['type'] === 'payezy-oauth-result' && (d['status'] === 'CONNECTED' || d['status'] === 'ERROR');
 }
 
+/**
+ * Derive the API origin from `NEXT_PUBLIC_API_BASE_URL` so we can verify
+ * the popup's postMessage came from the recruit-API host (where the OAuth
+ * callback HTML is rendered) — not from `window.location.origin`, which
+ * is the UI's host.
+ *
+ * Falls back to `window.location.origin` when the env is unset or holds a
+ * relative path (e.g. local dev with `/api/v1` proxied to localhost:3001).
+ */
+function getApiOrigin(): string {
+  const raw = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (!raw) return window.location.origin;
+  try {
+    return new URL(raw, window.location.origin).origin;
+  } catch {
+    return window.location.origin;
+  }
+}
+
 export function useOAuthPopup() {
   return useCallback(async (authorizeUrl: string): Promise<OAuthPopupResult> => {
     if (typeof window === 'undefined') {
@@ -58,13 +81,14 @@ export function useOAuthPopup() {
       throw new Error('Popup blocked — please allow popups for this site and try again.');
     }
 
+    const apiOrigin = getApiOrigin();
+
     return new Promise<OAuthPopupResult>((resolve, reject) => {
       const onMessage = (e: MessageEvent): void => {
-        // Strict origin check — the backend's callback HTML posts to
-        // frontendUrl's origin, which IS our window.origin in production
-        // (same UI domain). In dev with cross-origin setups, the backend
-        // must match the UI's NEXT_PUBLIC_API_BASE_URL config side.
-        if (e.origin !== window.location.origin) return;
+        // Strict origin check — accept messages from the API host (where
+        // the OAuth callback page is rendered) AND from window.origin
+        // (for setups where API and UI share the same host).
+        if (e.origin !== apiOrigin && e.origin !== window.location.origin) return;
         if (!isPopupMessage(e.data)) return;
         cleanup();
         resolve({
