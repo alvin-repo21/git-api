@@ -25,7 +25,7 @@ export const jobDetailsSchema = z.object({
   officeLocation: z.string().optional(),
   experienceLevel: ExperienceLevelSchema.optional(),
   hiringManagerId: z.string().optional(),
-  headcount: z.coerce.number({ invalid_type_error: 'Must be a number greater than 0' }).int().min(1, 'Must be a number greater than 0').default(1),
+  headcount: z.coerce.number({ invalid_type_error: 'Must be a number greater than 0' }).int('Must be a number greater than 0').min(1, 'Must be a number greater than 0').default(1),
   salaryMin: z.preprocess(
     (val) => (val === '' || (typeof val === 'number' && isNaN(val))) ? undefined : val,
     z.number().int().positive().optional(),
