@@ -10,6 +10,7 @@ import { candidateGradient } from '../../lib/format';
 
 import PaginatedFooter from '../shared/PaginatedFooter';
 import { Button } from '@payezy/ui';
+import EmploymentPreferenceBadge from './EmploymentPreferenceBadge';
 
 function initials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -155,9 +156,12 @@ function ApplicantRow({
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-foreground leading-tight truncate">
-              {fullName}
-            </p>
+            <div className="flex items-center gap-2 min-w-0">
+              <p className="text-[14px] font-semibold text-foreground leading-tight truncate">
+                {fullName}
+              </p>
+              <EmploymentPreferenceBadge value={applicant.employmentPreference} />
+            </div>
             {applicant.title && (
               <p className="text-[13px] text-foreground-muted mt-0.5 truncate">{applicant.title}</p>
             )}
