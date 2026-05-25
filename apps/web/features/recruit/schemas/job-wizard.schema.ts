@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   JobTypeSchema,
+  JobTitleStringSchema,
   WorkModelSchema,
   ExperienceLevelSchema,
   SalaryPeriodSchema,
@@ -11,14 +12,20 @@ import {
 // ── Step 1: Job Details ──────────────────────────────────────────────────
 
 export const jobDetailsSchema = z.object({
-  title: z.string({ required_error: 'Job Title is required' }).trim().min(1, 'Job Title is required').min(3, 'Minimum 3 characters').max(120, 'Maximum 120 characters').regex(/[a-zA-Z0-9]/, 'Must contain at least one letter or number'),
+  title: z.string({ required_error: 'Job Title is required' }).trim()
+    .min(1, 'Job Title is required')
+    .pipe(
+      JobTitleStringSchema
+        .min(3, 'Minimum 3 characters')
+        .max(120, 'Maximum 120 characters'),
+    ),
   departmentId: z.string().optional(),
   employmentType: z.string({ required_error: 'Please select an employment type' }).pipe(JobTypeSchema),
   workModel: WorkModelSchema,
   officeLocation: z.string().optional(),
   experienceLevel: ExperienceLevelSchema.optional(),
   hiringManagerId: z.string().optional(),
-  headcount: z.coerce.number().int().min(1, 'Must be at least 1').default(1),
+  headcount: z.coerce.number({ invalid_type_error: 'Must be a number greater than 0' }).int().min(1, 'Must be a number greater than 0').default(1),
   salaryMin: z.preprocess(
     (val) => (val === '' || (typeof val === 'number' && isNaN(val))) ? undefined : val,
     z.number().int().positive().optional(),

@@ -307,6 +307,7 @@ export function JobDetailsStep({ form }: Props) {
             type="number"
             min={1}
             {...register('headcount', { valueAsNumber: true, onChange: () => revalidateIfInvalid('headcount') })}
+            onKeyDown={(e) => ['e', 'E', '+', '-', '.'].includes(e.key) && e.preventDefault()}
             className="h-9.5! rounded-xl"
             aria-invalid={!!errors.headcount}
           />

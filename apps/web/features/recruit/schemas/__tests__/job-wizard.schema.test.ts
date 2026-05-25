@@ -58,6 +58,35 @@ describe('Job Title', () => {
     const { title: _t, ...rest } = VALID;
     expect(jobWizardSchema.safeParse(rest).success).toBe(false);
   });
+
+  // PE-268: whitelist validation
+  it('fails when title contains only special characters', () => {
+    const errors = fieldErrors({ ...VALID, title: '!!!@@@###' });
+    expect(errors.title?.length).toBeGreaterThan(0);
+  });
+
+  it('fails when title contains unapproved special characters', () => {
+    const errors = fieldErrors({ ...VALID, title: '<script>alert</script>' });
+    expect(errors.title?.length).toBeGreaterThan(0);
+  });
+
+  it('passes with approved special characters', () => {
+    expect(jobWizardSchema.safeParse({ ...VALID, title: 'VP - Operations' }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, title: 'Head of People & Culture' }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, title: 'Designer/Developer' }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, title: 'Sr. Analyst' }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, title: 'Lead Engineer (Mobile)' }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, title: 'Manager, Marketing' }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, title: "Director's Assistant" }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, title: "Children's Author" }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, title: 'C++ Developer' }).success).toBe(true);
+    expect(jobWizardSchema.safeParse({ ...VALID, title: 'C# Engineer' }).success).toBe(true);
+  });
+
+  it('fails when title contains only approved non-alphanumeric characters', () => {
+    const errors = fieldErrors({ ...VALID, title: '---' });
+    expect(errors.title).toContain('Must contain at least one letter or number');
+  });
 });
 
 // ── Job Description ───────────────────────────────────────────────────────
@@ -289,7 +318,8 @@ describe('Headcount', () => {
   });
 
   it('fails when headcount is 0', () => {
-    expect(jobWizardSchema.safeParse({ ...VALID, headcount: 0 }).success).toBe(false);
+    const errors = fieldErrors({ ...VALID, headcount: 0 });
+    expect(errors.headcount).toContain('Must be a number greater than 0');
   });
 
   it('fails when headcount is negative', () => {
