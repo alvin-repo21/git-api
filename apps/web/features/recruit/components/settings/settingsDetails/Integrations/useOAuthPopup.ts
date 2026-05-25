@@ -82,29 +82,14 @@ export function useOAuthPopup() {
     }
 
     const apiOrigin = getApiOrigin();
-    // PE-284 TEMP DIAG: surface what the listener is comparing so we can tell
-    // whether NEXT_PUBLIC_API_BASE_URL made it into the bundle on Vercel.
-    // Revert before merging the real fix verification.
-    // eslint-disable-next-line no-console
-    console.warn('[OAUTH POPUP DIAG] apiOrigin=', apiOrigin, 'windowOrigin=', window.location.origin, 'NEXT_PUBLIC_API_BASE_URL=', process.env.NEXT_PUBLIC_API_BASE_URL);
 
     return new Promise<OAuthPopupResult>((resolve, reject) => {
       const onMessage = (e: MessageEvent): void => {
-        // eslint-disable-next-line no-console
-        console.warn('[OAUTH POPUP DIAG] message received', { eOrigin: e.origin, eData: e.data, apiOrigin, windowOrigin: window.location.origin });
         // Strict origin check — accept messages from the API host (where
         // the OAuth callback page is rendered) AND from window.origin
         // (for setups where API and UI share the same host).
-        if (e.origin !== apiOrigin && e.origin !== window.location.origin) {
-          // eslint-disable-next-line no-console
-          console.warn('[OAUTH POPUP DIAG] REJECTED: origin mismatch');
-          return;
-        }
-        if (!isPopupMessage(e.data)) {
-          // eslint-disable-next-line no-console
-          console.warn('[OAUTH POPUP DIAG] REJECTED: shape mismatch');
-          return;
-        }
+        if (e.origin !== apiOrigin && e.origin !== window.location.origin) return;
+        if (!isPopupMessage(e.data)) return;
         cleanup();
         resolve({
           status: e.data.status,
