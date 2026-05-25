@@ -47,3 +47,31 @@ export function deptGradient(name: string | null | undefined): [string, string] 
   for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) & 0xffff;
   return palettes[h % palettes.length] ?? ['#6366f1', '#8b5cf6'];
 }
+
+// PE-305 — turn an ApplicationStatus enum value into a human label.
+// Special-cases multi-word Medsolve stages (e.g. STAGE_2_COMPLIANCE → "Stage 2
+// Compliance") that the previous naïve "uppercase first char" rule mangled.
+// Accepts either the upper-case enum form or the lower-case slug the toolbar
+// happens to use (`STAGE_2_COMPLIANCE` and `stage_2_compliance` both work).
+const STAGE_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
+  STAGE_2_COMPLIANCE: 'Stage 2 Compliance',
+  SENT_TO_CLIENT: 'Sent to Client',
+  CLIENT_INTERVIEW: 'Client Interview',
+  REFERENCE_CHECK: 'Reference Check',
+  PANEL_INTERVIEW: 'Panel Interview',
+  STAKEHOLDER_REVIEW: 'Stakeholder Review',
+  DBS: 'DBS',
+};
+
+export function formatStageLabel(stage: string | null | undefined): string {
+  if (!stage) return '';
+  const key = stage.toUpperCase();
+  const override = STAGE_LABEL_OVERRIDES[key];
+  if (override) return override;
+  // Default: replace underscores with spaces + Title Case each word.
+  return key
+    .toLowerCase()
+    .split('_')
+    .map((w) => (w.length === 0 ? '' : w[0]!.toUpperCase() + w.slice(1)))
+    .join(' ');
+}
