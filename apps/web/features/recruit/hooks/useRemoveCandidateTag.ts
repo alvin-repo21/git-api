@@ -16,8 +16,9 @@ export function useRemoveCandidateTag(candidateId: string) {
       return removeCandidateTag(tenantId, candidateId, tagId);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['applicant-detail'] });
+      void queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId] });
       void queryClient.invalidateQueries({ queryKey: ['tags', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: ['applicants', tenantId] });
     },
     onError: () => {
       addToast({ type: 'error', title: 'Failed to remove tag' });

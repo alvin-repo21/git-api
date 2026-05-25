@@ -32,6 +32,7 @@ const CANDIDATE: CandidatePickerItem = {
   applicationId: 'app-uuid-001',
   candidateId: 'cand-uuid-001',
   firstName: 'Jane',
+  middleName: null,
   lastName: 'Smith',
   middleName: null,
   email: 'jane.smith@example.com',

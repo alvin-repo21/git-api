@@ -31,6 +31,7 @@ export default function ApplicantTagEditor({
   const { mutateAsync: removeFromCandidate } = useRemoveCandidateTag(candidateId);
   const addToast = useUiStore((s) => s.addToast);
   const isPending = isCreating || isAdding;
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -88,16 +89,18 @@ export default function ApplicantTagEditor({
   }
 
   async function removeTag(tag: CandidateTag) {
+    if (removingId) return;
+    setRemovingId(tag.id);
     try {
       await removeFromCandidate(tag.id);
       onTagsChange(tags.filter((t) => t.id !== tag.id));
-    } catch {
-      // toast already shown by useRemoveCandidateTag onError
+    } finally {
+      setRemovingId(null);
     }
   }
 
   return (
-    <div ref={containerRef} className="relative flex items-center gap-1.5 flex-wrap">
+    <div ref={containerRef} className="relative flex items-center gap-1.5 flex-wrap" aria-busy={removingId !== null}>
       {tags.map((t) => (
         <span
           key={t.id}
@@ -105,14 +108,21 @@ export default function ApplicantTagEditor({
           style={{
             background: t.color ? `${t.color}18` : '#EEF2FF',
             color: t.color ?? '#3730A3',
+            opacity: removingId === t.id ? 0.5 : 1,
           }}
         >
           #{t.name}
           <button
             onClick={() => void removeTag(t)}
-            className="hover:opacity-60 transition-opacity"
+            disabled={removingId !== null}
+            className="hover:opacity-60 transition-opacity disabled:cursor-not-allowed"
+            aria-label={removingId === t.id ? 'Removing…' : `Remove tag ${t.name}`}
           >
-            <X size={9} />
+            {removingId === t.id ? (
+              <span className="text-[9px] leading-none">…</span>
+            ) : (
+              <X size={9} />
+            )}
           </button>
         </span>
       ))}
