@@ -8,7 +8,7 @@ import { useDeactivateLocation } from '@/features/recruit/hooks/useDeactivateLoc
 import { useActivateLocation } from '@/features/recruit/hooks/useActivateLocation';
 import { useDeleteLocation } from '@/features/recruit/hooks/useDeleteLocation';
 import type { Location } from '@/features/recruit/api/settings/locations';
-import { MapPin, Plus, Pencil, Trash2, X, CheckCircle2, Ban, RotateCcw } from 'lucide-react';
+import { MapPin, Plus, Pencil, Trash2, X, Ban, RotateCcw } from 'lucide-react';
 import { useUiStore } from '@/features/recruit/stores/uiStore';
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
 import { LocationForm, type LocationFormData, EMPTY_FORM } from './LocationForm';
@@ -264,14 +264,6 @@ export default function SettingsLocations() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-[14px] font-bold text-gray-900">{loc.name}</span>
-                        {!loc.isActive && (
-                          <span
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                            style={{ background: '#F3F4F6', color: '#6B7280' }}
-                          >
-                            Inactive
-                          </span>
-                        )}
                       </div>
                       <p className="text-[12px] text-gray-500 truncate mt-0.5">
                         {[loc.street, loc.postalCode].filter(Boolean).join(', ')}
@@ -280,9 +272,6 @@ export default function SettingsLocations() {
                         {[loc.city, loc.country].filter(Boolean).join(', ')}
                       </p>
                     </div>
-                    {loc.isActive && (
-                      <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
-                    )}
                     <div className="flex items-center gap-1 shrink-0">
                       <Button
                         variant="ghost"
@@ -315,14 +304,6 @@ export default function SettingsLocations() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-[14px] font-bold text-gray-900">{loc.name}</span>
-                      {!loc.isActive && (
-                        <span
-                          className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                          style={{ background: '#F3F4F6', color: '#6B7280' }}
-                        >
-                          Inactive
-                        </span>
-                      )}
                     </div>
                     <p className="text-[12px] text-gray-500 truncate mt-0.5">
                       {[loc.street, loc.postalCode].filter(Boolean).join(', ')}
@@ -331,7 +312,6 @@ export default function SettingsLocations() {
                       {[loc.city, loc.country].filter(Boolean).join(', ')}
                     </p>
                   </div>
-                  {loc.isActive && <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />}
                   <div className="flex items-center gap-1 shrink-0">
                     {loc.isActive ? (
                       <>
