@@ -270,15 +270,6 @@ export default function SettingsDepartments() {
                     <div className="flex-1 min-w-0">
                       <span className="text-[14px] font-bold text-gray-900">{dept.name}</span>
                     </div>
-                    {dept.isActive ? (
-                      <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-green-50 text-green-800">
-                        Active
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-gray-100 text-gray-500">
-                        Inactive
-                      </span>
-                    )}
                     <div className="flex items-center gap-1 shrink-0">
                       <Button
                         variant="ghost"
@@ -312,15 +303,6 @@ export default function SettingsDepartments() {
                   <div className="flex-1 min-w-0">
                     <span className="text-[14px] font-bold text-gray-900">{dept.name}</span>
                   </div>
-                  {dept.isActive ? (
-                    <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-green-50 text-green-800">
-                      Active
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-gray-100 text-gray-500">
-                      Inactive
-                    </span>
-                  )}
                   <div className="flex items-center gap-1 shrink-0">
                     {dept.isActive ? (
                       <>
