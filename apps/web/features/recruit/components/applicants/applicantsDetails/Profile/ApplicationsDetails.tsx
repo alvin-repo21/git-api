@@ -1,8 +1,10 @@
 'use client';
 
 import { ExternalLink, Clock } from 'lucide-react';
+import type { EmploymentPreference } from '@payezy/contracts';
 import { relativeTime, formatShortDate } from '../applicantUtils';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
+import EmploymentPreferenceBadge from '../../EmploymentPreferenceBadge';
 
 const RIGHT_TO_WORK_LABEL: Record<string, string> = {
   CONFIRMED: '✓ Confirmed',
@@ -26,6 +28,7 @@ interface ApplicationsDetailsProps {
     experience?: string | null;
     notice_period?: string | null;
     right_to_work?: string | null;
+    employment_preference?: EmploymentPreference | null;
     gdpr_consent_at?: string | null;
     applied_at?: string | null;
     linkedin_url?: string | null;
@@ -94,6 +97,14 @@ export default function ApplicationsDetails({ applicant }: ApplicationsDetailsPr
               <span className="text-[13px] text-gray-900 mt-0.5">{v}</span>
             </div>
           ))}
+          <div className="flex flex-col">
+            <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
+              Employment Preference
+            </span>
+            <span className="mt-0.5">
+              <EmploymentPreferenceBadge value={applicant.employment_preference} />
+            </span>
+          </div>
           {applicant.linkedin_url && (
             <div className="flex flex-col">
               <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
