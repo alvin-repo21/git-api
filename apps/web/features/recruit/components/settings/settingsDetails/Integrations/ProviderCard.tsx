@@ -21,6 +21,7 @@
 
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MoreHorizontal } from 'lucide-react';
 import {
@@ -33,6 +34,7 @@ import {
 } from '@payezy/ui';
 import type { ProviderListItem } from '@payezy/contracts';
 
+import ConfirmDialog from '../Team/ConfirmDialog';
 import { CATEGORY_LABELS } from './integration-feature-flags';
 
 interface ProviderCardProps {
@@ -53,6 +55,10 @@ export default function ProviderCard({
   onDisconnect,
 }: ProviderCardProps) {
   const router = useRouter();
+  // PE-284 follow-up: in-app confirm modal instead of native window.confirm() —
+  // matches the team-member deactivate pattern + the rest of the app's
+  // dialog styling.
+  const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false);
   const handleViewActivity = (): void => {
     // PE-262 — deep-link to the admin events page pre-filtered to this
     // provider. ProviderListItem doesn't carry the integration row id so
@@ -71,7 +77,11 @@ export default function ProviderCard({
 
   return (
     <div
-      className={`rounded-2xl border border-slate-100 ${accentClass} bg-white p-5 flex flex-col gap-3 hover:border-indigo-200 hover:shadow-sm transition-all`}
+      // PE-284 follow-up: `h-full` forces the card to stretch to the tallest
+      // sibling in the grid. Without it, Connected cards (which carry an extra
+      // stat-chip row and an overflow menu) ended up visibly taller than
+      // Not-Connected siblings in the same row.
+      className={`rounded-2xl border border-slate-100 ${accentClass} bg-white p-5 flex flex-col gap-3 h-full hover:border-indigo-200 hover:shadow-sm transition-all`}
       data-testid={`provider-card-${item.key}`}
     >
       <div className="flex items-start justify-between">
@@ -98,12 +108,26 @@ export default function ProviderCard({
           <CtaButton cta={cta} busy={busy} onConnect={onConnect} onConfigure={onConfigure} />
           {isConnected && (
             <OverflowMenu
-              onDisconnect={onDisconnect}
+              onDisconnect={() => setConfirmDisconnectOpen(true)}
               onViewActivity={handleViewActivity}
             />
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDisconnectOpen}
+        tone="danger"
+        title={`Disconnect ${item.displayName}?`}
+        description="You can reconnect any time. Existing synced events on the provider's side are not affected, but new interview events will stop syncing."
+        confirmLabel="Disconnect"
+        isPending={busy}
+        onConfirm={() => {
+          setConfirmDisconnectOpen(false);
+          onDisconnect();
+        }}
+        onClose={() => setConfirmDisconnectOpen(false)}
+      />
     </div>
   );
 }
@@ -190,6 +214,9 @@ function OverflowMenu({
   onDisconnect,
   onViewActivity,
 }: {
+  // PE-284 follow-up: onDisconnect now opens the in-app ConfirmDialog managed
+  // by ProviderCard rather than firing the native confirm prompt. The menu
+  // itself stays a pure dispatcher.
   onDisconnect: () => void;
   onViewActivity: () => void;
 }) {
@@ -203,14 +230,7 @@ function OverflowMenu({
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={onViewActivity}>View activity</DropdownMenuItem>
         <DropdownMenuItem
-          onSelect={() => {
-            // Confirm before sending — disconnect revokes server-side and
-            // clears local ciphertexts. Native confirm is sufficient for v1
-            // (existing settings pages use the same pattern).
-            if (window.confirm('Disconnect this integration? You can reconnect any time.')) {
-              onDisconnect();
-            }
-          }}
+          onSelect={onDisconnect}
           className="text-rose-600 focus:text-rose-700"
         >
           Disconnect
