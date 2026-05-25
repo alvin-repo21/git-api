@@ -97,10 +97,12 @@ export default function SettingsLocations() {
     if (!toDeactivate) return;
     deactivateLocation.mutate(toDeactivate.id, {
       onSuccess: () => {
-        addToast({ type: 'success', title: 'Location set to inactive' });
+        addToast({
+          type: 'success',
+          title: `${toDeactivate.name} set to inactive`,
+          action: { label: 'View', onClick: () => { setStatusFilter('inactive'); setPage(1); } },
+        });
         setToDeactivate(null);
-        setStatusFilter('inactive');
-        setPage(1);
       },
       onError: (err) => {
         const isInUse = (err as { statusCode?: number }).statusCode === 409;
@@ -118,10 +120,12 @@ export default function SettingsLocations() {
     if (!toRevert) return;
     activateLocation.mutate(toRevert.id, {
       onSuccess: () => {
-        addToast({ type: 'success', title: 'Location restored to active' });
+        addToast({
+          type: 'success',
+          title: `${toRevert.name} restored to active`,
+          action: { label: 'View', onClick: () => { setStatusFilter('active'); setPage(1); } },
+        });
         setToRevert(null);
-        setStatusFilter('active');
-        setPage(1);
       },
       onError: () => addToast({ type: 'error', title: 'Failed to update location' }),
     });

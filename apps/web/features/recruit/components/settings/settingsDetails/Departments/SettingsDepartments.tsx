@@ -118,10 +118,12 @@ export default function SettingsDepartments() {
     if (!toDeactivate) return;
     deactivateDepartment.mutate(toDeactivate.id, {
       onSuccess: () => {
-        addToast({ type: 'success', title: 'Department set to inactive' });
+        addToast({
+          type: 'success',
+          title: `${toDeactivate.name} set to inactive`,
+          action: { label: 'View', onClick: () => { setStatusFilter('inactive'); setPage(1); } },
+        });
         setToDeactivate(null);
-        setStatusFilter('inactive');
-        setPage(1);
       },
       onError: (err) => {
         const isInUse = (err as { statusCode?: number }).statusCode === 409;
@@ -139,10 +141,12 @@ export default function SettingsDepartments() {
     if (!toRevert) return;
     activateDepartment.mutate(toRevert.id, {
       onSuccess: () => {
-        addToast({ type: 'success', title: 'Department restored to active' });
+        addToast({
+          type: 'success',
+          title: `${toRevert.name} restored to active`,
+          action: { label: 'View', onClick: () => { setStatusFilter('active'); setPage(1); } },
+        });
         setToRevert(null);
-        setStatusFilter('active');
-        setPage(1);
       },
       onError: () => addToast({ type: 'error', title: 'Failed to update department' }),
     });
