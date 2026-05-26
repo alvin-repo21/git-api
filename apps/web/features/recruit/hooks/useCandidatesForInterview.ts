@@ -6,12 +6,12 @@ import { useAuthStore } from '../stores/authStore';
 import { fetchCandidatesForInterview } from '../api/applicants';
 
 /**
- * PE-207 — Searches candidates with applications in PANEL_INTERVIEW stage.
+ * PE-207 / PE-310 — Searches candidates with applications in the INTERVIEW stage.
  *
  * Powers the Interviews-tab Schedule Interview modal candidate picker. The
- * backend filters strictly to PANEL_INTERVIEW; candidates with no Panel-stage
+ * backend filters strictly to INTERVIEW; candidates with no Interview-stage
  * application are excluded entirely. Each result row carries the list of the
- * candidate's PANEL_INTERVIEW applications so the UI can auto-bind a single
+ * candidate's INTERVIEW applications so the UI can auto-bind a single
  * application or render a secondary job picker without a second round trip.
  */
 export function useCandidatesForInterview(search: string, enabled = true) {

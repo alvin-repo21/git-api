@@ -8,13 +8,11 @@ describe('formatStageLabel', () => {
     expect(formatStageLabel('')).toBe('');
   });
 
-  it('uses overrides for multi-word Medsolve stages', () => {
+  it('uses overrides for multi-word universal pipeline stages', () => {
     expect(formatStageLabel('STAGE_2_COMPLIANCE')).toBe('Stage 2 Compliance');
     expect(formatStageLabel('SENT_TO_CLIENT')).toBe('Sent to Client');
     expect(formatStageLabel('CLIENT_INTERVIEW')).toBe('Client Interview');
     expect(formatStageLabel('REFERENCE_CHECK')).toBe('Reference Check');
-    expect(formatStageLabel('PANEL_INTERVIEW')).toBe('Panel Interview');
-    expect(formatStageLabel('STAKEHOLDER_REVIEW')).toBe('Stakeholder Review');
     expect(formatStageLabel('DBS')).toBe('DBS');
   });
 
@@ -26,9 +24,11 @@ describe('formatStageLabel', () => {
   it('falls back to Title-Case-from-snake-case for stages without an override', () => {
     expect(formatStageLabel('APPLIED')).toBe('Applied');
     expect(formatStageLabel('SCREENING')).toBe('Screening');
+    expect(formatStageLabel('INTERVIEW')).toBe('Interview');
     expect(formatStageLabel('OFFER')).toBe('Offer');
     expect(formatStageLabel('HIRED')).toBe('Hired');
     expect(formatStageLabel('TRAINING')).toBe('Training');
+    expect(formatStageLabel('WITHDRAWN')).toBe('Withdrawn');
   });
 
   it('handles multi-segment unknown stages via the fallback', () => {

@@ -155,13 +155,17 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
 
   const { candidate, application, communications, interviews } = data;
 
+  // PE-310 universal 12-stage pipeline.
   const APPLICATION_STATUS_STAGE: Record<string, string> = {
     APPLIED: 'applied',
     SCREENING: 'screening',
-    ASSESSMENT: 'assessment',
-    PANEL_INTERVIEW: 'panel_interview',
-    STAKEHOLDER_REVIEW: 'stakeholder_review',
+    SENT_TO_CLIENT: 'sent_to_client',
+    INTERVIEW: 'interview',
     REFERENCE_CHECK: 'reference_check',
+    TRAINING: 'training',
+    DBS: 'dbs',
+    STAGE_2_COMPLIANCE: 'stage_2_compliance',
+    CLIENT_INTERVIEW: 'client_interview',
     OFFER: 'offer',
     HIRED: 'hired',
     REJECTED: 'rejected',

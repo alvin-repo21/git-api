@@ -7,6 +7,7 @@ import { fetchJobApplicants } from '../api/jobs';
 import type { PipelineStageCount } from '../types';
 
 // Display config for each pipeline stage (order matters for funnel)
+// PE-310 universal 12-stage pipeline.
 export const PIPELINE_STAGE_CONFIG: {
   key: string;
   label: string;
@@ -29,25 +30,18 @@ export const PIPELINE_STAGE_CONFIG: {
     bg: 'bg-[#f5f3ff]',
   },
   {
-    key: 'ASSESSMENT',
-    label: 'Assessment',
+    key: 'SENT_TO_CLIENT',
+    label: 'Sent to Client',
     hex: '#a78bfa',
     border: 'border-2 border-[#ede9fe]',
     bg: 'bg-[#faf5ff]',
   },
   {
-    key: 'PANEL_INTERVIEW',
-    label: 'Panel Interview',
+    key: 'INTERVIEW',
+    label: 'Interview',
     hex: '#f59e0b',
     border: 'border-2 border-[#fef3c7]',
     bg: 'bg-[#fffbeb]',
-  },
-  {
-    key: 'STAKEHOLDER_REVIEW',
-    label: 'Stakeholder Review',
-    hex: '#f97316',
-    border: 'border-2 border-[#ffedd5]',
-    bg: 'bg-[#fff7ed]',
   },
   {
     key: 'REFERENCE_CHECK',
@@ -55,6 +49,34 @@ export const PIPELINE_STAGE_CONFIG: {
     hex: '#06b6d4',
     border: 'border-2 border-[#cffafe]',
     bg: 'bg-[#ecfeff]',
+  },
+  {
+    key: 'TRAINING',
+    label: 'Training',
+    hex: '#0ea5e9',
+    border: 'border-2 border-[#e0f2fe]',
+    bg: 'bg-[#f0f9ff]',
+  },
+  {
+    key: 'DBS',
+    label: 'DBS',
+    hex: '#14b8a6',
+    border: 'border-2 border-[#ccfbf1]',
+    bg: 'bg-[#f0fdfa]',
+  },
+  {
+    key: 'STAGE_2_COMPLIANCE',
+    label: 'Stage 2 Compliance',
+    hex: '#0d9488',
+    border: 'border-2 border-[#ccfbf1]',
+    bg: 'bg-[#f0fdfa]',
+  },
+  {
+    key: 'CLIENT_INTERVIEW',
+    label: 'Client Interview',
+    hex: '#f97316',
+    border: 'border-2 border-[#ffedd5]',
+    bg: 'bg-[#fff7ed]',
   },
   {
     key: 'OFFER',
@@ -86,10 +108,13 @@ export function useJobPipeline(jobId: string) {
       const countMap: Record<string, number> = {
         APPLIED: sc.APPLIED,
         SCREENING: sc.SCREENING,
-        ASSESSMENT: sc.ASSESSMENT,
-        PANEL_INTERVIEW: sc.PANEL_INTERVIEW,
-        STAKEHOLDER_REVIEW: sc.STAKEHOLDER_REVIEW,
+        SENT_TO_CLIENT: sc.SENT_TO_CLIENT,
+        INTERVIEW: sc.INTERVIEW,
         REFERENCE_CHECK: sc.REFERENCE_CHECK,
+        TRAINING: sc.TRAINING,
+        DBS: sc.DBS,
+        STAGE_2_COMPLIANCE: sc.STAGE_2_COMPLIANCE,
+        CLIENT_INTERVIEW: sc.CLIENT_INTERVIEW,
         OFFER: sc.OFFER,
         HIRED: sc.HIRED,
       };

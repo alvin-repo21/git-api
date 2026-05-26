@@ -11,8 +11,8 @@ function toDisplayKey(stage: string): string {
   if (stage === 'HIRED') return 'hired';
   // PE-310 universal pipeline: middle stages all roll up into the "interview" card.
   // SENT_TO_CLIENT, INTERVIEW, REFERENCE_CHECK, TRAINING, DBS, STAGE_2_COMPLIANCE,
-  // CLIENT_INTERVIEW → interview. Legacy ASSESSMENT/PANEL_INTERVIEW/STAKEHOLDER_REVIEW
-  // (no longer in the default pipeline) also fall through here for `legacy_stage_code`.
+  // CLIENT_INTERVIEW → interview. Legacy ASSESSMENT / PANEL_INTERVIEW /
+  // STAKEHOLDER_REVIEW are no longer in the pipeline.
   return 'interview';
 }
 

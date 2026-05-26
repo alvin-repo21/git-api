@@ -54,10 +54,6 @@ export const STAGE_COLORS = {
   hired:              '#22C55E',
   rejected:           '#EF4444',
   withdrawn:          '#9CA3AF',
-  // Legacy fallbacks — kept for `legacy_stage_code` surfacing post-PE-310 migration.
-  assessment:         '#8B5CF6',
-  panel_interview:    '#6366F1',
-  stakeholder_review: '#0EA5E9',
 };
 
 export const EVENT_TYPE_LABELS = {

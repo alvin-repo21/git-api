@@ -58,8 +58,6 @@ const STAGE_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
   SENT_TO_CLIENT: 'Sent to Client',
   CLIENT_INTERVIEW: 'Client Interview',
   REFERENCE_CHECK: 'Reference Check',
-  PANEL_INTERVIEW: 'Panel Interview',
-  STAKEHOLDER_REVIEW: 'Stakeholder Review',
   DBS: 'DBS',
 };
 

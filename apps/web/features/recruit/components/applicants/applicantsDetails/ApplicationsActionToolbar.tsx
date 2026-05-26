@@ -47,17 +47,20 @@ export default function ApplicationsActionToolbar({
 }: Props) {
   const addToast = useUiStore((state) => state.addToast);
   const isTerminalOrFinal =
-    applicant?.pipeline_stage === 'hired' || applicant?.pipeline_stage === 'rejected';
+    applicant?.pipeline_stage === 'hired' ||
+    applicant?.pipeline_stage === 'rejected' ||
+    applicant?.pipeline_stage === 'withdrawn';
   const currentIdx = STAGE_ORDER.indexOf(applicant?.pipeline_stage || 'applied');
   const nextStage = STAGE_ORDER[currentIdx + 1];
   const nextStageLabel = nextStage ? formatStageLabel(nextStage) : null;
   const currentColor =
     STAGE_COLORS[(applicant?.pipeline_stage ?? '') as keyof typeof STAGE_COLORS] ?? '#4F46E5';
 
-  // PE-207: Schedule Interview is only available when the application is in
-  // PANEL_INTERVIEW. The Interviews-tab schedule modal stays universally
-  // available — this guard only governs the Applicants-tab entry point.
-  const canScheduleInterview = applicant?.pipeline_stage === 'panel_interview';
+  // PE-207 (PE-310): Schedule Interview is only available when the application
+  // is in the INTERVIEW stage of the universal pipeline (was PANEL_INTERVIEW
+  // pre-PE-310). The Interviews-tab schedule modal stays universally available
+  // — this guard only governs the Applicants-tab entry point.
+  const canScheduleInterview = applicant?.pipeline_stage === 'interview';
 
   const iconBtns = [
     { icon: Mail, tooltip: 'Send email', action: 'email', onClick: onEmail },
