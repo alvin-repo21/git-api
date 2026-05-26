@@ -41,9 +41,23 @@ export const SOURCE_COLORS = {
 };
 
 export const STAGE_COLORS = {
-  new: '#4F46E5', screening: '#F59E0B', interview: '#10B981',
-  assessment: '#8B5CF6', offer: '#EC4899', hired: '#22C55E',
-  rejected: '#EF4444', withdrawn: '#9CA3AF',
+  applied:            '#3B82F6',
+  screening:          '#F59E0B',
+  sent_to_client:     '#0EA5E9',
+  interview:          '#6366F1',
+  reference_check:    '#EC4899',
+  training:           '#A855F7',
+  dbs:                '#14B8A6',
+  stage_2_compliance: '#F97316',
+  client_interview:   '#8B5CF6',
+  offer:              '#10B981',
+  hired:              '#22C55E',
+  rejected:           '#EF4444',
+  withdrawn:          '#9CA3AF',
+  // Legacy fallbacks — kept for `legacy_stage_code` surfacing post-PE-310 migration.
+  assessment:         '#8B5CF6',
+  panel_interview:    '#6366F1',
+  stakeholder_review: '#0EA5E9',
 };
 
 export const EVENT_TYPE_LABELS = {

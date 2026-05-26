@@ -9,7 +9,10 @@ function toDisplayKey(stage: string): string {
   if (stage === 'SCREENING') return 'screening';
   if (stage === 'OFFER') return 'offer';
   if (stage === 'HIRED') return 'hired';
-  // ASSESSMENT, PANEL_INTERVIEW, STAKEHOLDER_REVIEW, REFERENCE_CHECK → interview
+  // PE-310 universal pipeline: middle stages all roll up into the "interview" card.
+  // SENT_TO_CLIENT, INTERVIEW, REFERENCE_CHECK, TRAINING, DBS, STAGE_2_COMPLIANCE,
+  // CLIENT_INTERVIEW → interview. Legacy ASSESSMENT/PANEL_INTERVIEW/STAKEHOLDER_REVIEW
+  // (no longer in the default pipeline) also fall through here for `legacy_stage_code`.
   return 'interview';
 }
 
