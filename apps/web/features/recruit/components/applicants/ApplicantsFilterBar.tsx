@@ -10,14 +10,19 @@ import type { RefDataItem } from '../../api/ref-data';
 import type { JobPosting } from '../../types';
 
 // ── Stage options ───────────────────────────────────────────────────────────
+// PE-310: canonical 12-stage pipeline (11 active + REJECTED). Mirrors
+// ApplicationStatusSchema.options minus terminals not shown in this filter.
 
 const STAGE_OPTIONS = [
   { value: 'APPLIED', label: 'Applied' },
   { value: 'SCREENING', label: 'Screening' },
-  { value: 'ASSESSMENT', label: 'Assessment' },
-  { value: 'PANEL_INTERVIEW', label: 'Panel Interview' },
-  { value: 'STAKEHOLDER_REVIEW', label: 'Stakeholder Review' },
+  { value: 'SENT_TO_CLIENT', label: 'Sent to Client' },
+  { value: 'INTERVIEW', label: 'Interview' },
   { value: 'REFERENCE_CHECK', label: 'Reference Check' },
+  { value: 'TRAINING', label: 'Training' },
+  { value: 'DBS', label: 'DBS' },
+  { value: 'STAGE_2_COMPLIANCE', label: 'Stage 2 Compliance' },
+  { value: 'CLIENT_INTERVIEW', label: 'Client Interview' },
   { value: 'OFFER', label: 'Offer' },
   { value: 'HIRED', label: 'Hired' },
   { value: 'REJECTED', label: 'Rejected' },

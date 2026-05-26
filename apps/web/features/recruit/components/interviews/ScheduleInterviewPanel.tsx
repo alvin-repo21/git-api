@@ -156,9 +156,9 @@ export default function ScheduleInterviewPanel({
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   // ── Candidate search (when no applicant pre-selected) ──
-  // PE-207: Picker now returns one entry per candidate carrying the list of
-  // their PANEL_INTERVIEW applications. Auto-bind when there is exactly one;
-  // require a secondary job pick when there are several.
+  // PE-207 / PE-310: Picker now returns one entry per candidate carrying the
+  // list of their INTERVIEW-stage applications. Auto-bind when there is exactly
+  // one; require a secondary job pick when there are several.
   const [candidateSearch, setCandidateSearch] = useState('');
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateForInterviewItem | null>(
     null,
@@ -247,7 +247,7 @@ export default function ScheduleInterviewPanel({
   }, [open, applicant?.applicationId, reset]);
 
   // When a candidate is selected from search, capture the row and auto-bind
-  // when there is a single PANEL_INTERVIEW application; otherwise force the
+  // when there is a single INTERVIEW-stage application; otherwise force the
   // recruiter to pick which job this interview is for via the sub-picker.
   function handleSelectCandidate(item: CandidateForInterviewItem) {
     setSelectedCandidate(item);
@@ -451,7 +451,7 @@ export default function ScheduleInterviewPanel({
                     <Input
                       value={candidateSearch}
                       onChange={(e) => setCandidateSearch(e.target.value)}
-                      placeholder="Search candidates in Panel Interview stage…"
+                      placeholder="Search candidates in Interview stage…"
                       className="w-full pl-8 pr-3 py-2.5 rounded-[10px] text-[13px] outline-none transition-all h-9.5"
                       style={{
                         border: `1.5px solid ${errors.applicationId ? '#F87171' : '#E5E7EB'}`,
@@ -490,7 +490,7 @@ export default function ScheduleInterviewPanel({
                                 <div className="text-[11px] text-gray-400 truncate">
                                   {item.email}
                                   {item.applications.length > 1
-                                    ? ` · ${item.applications.length} Panel-stage applications`
+                                    ? ` · ${item.applications.length} Interview-stage applications`
                                     : item.applications[0]
                                       ? ` · ${item.applications[0].jobTitle}`
                                       : ''}
@@ -506,7 +506,7 @@ export default function ScheduleInterviewPanel({
                         className="absolute left-0 right-0 top-full mt-1 z-10 rounded-[10px] bg-white shadow-lg px-4 py-3 text-[12px] text-gray-400 text-center"
                         style={{ border: '1.5px solid #E5E7EB' }}
                       >
-                        No candidates in Panel Interview stage
+                        No candidates in Interview stage
                       </div>
                     )}
                   </div>
@@ -1051,10 +1051,11 @@ export default function ScheduleInterviewPanel({
 
 // ── Shared sub-components ────────────────────────────────────────────────────
 
-// PE-207: Render the candidate chosen from the picker. When the candidate has
-// exactly one PANEL_INTERVIEW application we auto-bind it and display the job
-// title as a read-only chip; when there are several, we render a job picker so
-// the recruiter explicitly chooses which application this interview is for.
+// PE-207 / PE-310: Render the candidate chosen from the picker. When the
+// candidate has exactly one INTERVIEW-stage application we auto-bind it and
+// display the job title as a read-only chip; when there are several, we render
+// a job picker so the recruiter explicitly chooses which application this
+// interview is for.
 function SelectedCandidateCard({
   candidate,
   selectedApplicationId,

@@ -6,13 +6,17 @@ import { BarChart, Bar, XAxis, YAxis, Cell, ResponsiveContainer, Tooltip } from 
 
 import { useReportsOverview } from '@/features/recruit/hooks/useReportsOverview';
 
+// PE-310 universal 12-stage pipeline.
 const STAGE_COLOR: Record<string, string> = {
   APPLIED: '#6366f1',
   SCREENING: '#F59E0B',
-  PANEL_INTERVIEW: '#10B981',
-  ASSESSMENT: '#8B5CF6',
-  STAKEHOLDER_REVIEW: '#06B6D4',
-  REFERENCE_CHECK: '#9CA3AF',
+  SENT_TO_CLIENT: '#A78BFA',
+  INTERVIEW: '#10B981',
+  REFERENCE_CHECK: '#06B6D4',
+  TRAINING: '#0EA5E9',
+  DBS: '#14B8A6',
+  STAGE_2_COMPLIANCE: '#0D9488',
+  CLIENT_INTERVIEW: '#F97316',
   OFFER: '#EC4899',
   HIRED: '#059669',
   REJECTED: '#EF4444',
@@ -22,10 +26,13 @@ const STAGE_COLOR: Record<string, string> = {
 const STAGE_LABEL: Record<string, string> = {
   APPLIED: 'applied',
   SCREENING: 'screening',
-  PANEL_INTERVIEW: 'interview',
-  ASSESSMENT: 'assessment',
-  STAKEHOLDER_REVIEW: 'stakeholder review',
+  SENT_TO_CLIENT: 'sent to client',
+  INTERVIEW: 'interview',
   REFERENCE_CHECK: 'reference check',
+  TRAINING: 'training',
+  DBS: 'DBS',
+  STAGE_2_COMPLIANCE: 'stage 2 compliance',
+  CLIENT_INTERVIEW: 'client interview',
   OFFER: 'offer',
   HIRED: 'hired',
   REJECTED: 'rejected',

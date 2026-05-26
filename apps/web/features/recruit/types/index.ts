@@ -174,16 +174,21 @@ export interface RecruitmentKpis {
 
 // ── Pipeline ──────────────────────────────────────────────────────────────────
 
+// PE-310 universal 12-stage pipeline.
 export interface StageCounts {
   APPLIED: number;
   SCREENING: number;
-  ASSESSMENT: number;
-  PANEL_INTERVIEW: number;
-  STAKEHOLDER_REVIEW: number;
+  SENT_TO_CLIENT: number;
+  INTERVIEW: number;
   REFERENCE_CHECK: number;
+  TRAINING: number;
+  DBS: number;
+  STAGE_2_COMPLIANCE: number;
+  CLIENT_INTERVIEW: number;
   OFFER: number;
   HIRED: number;
   REJECTED: number;
+  WITHDRAWN: number;
 }
 
 export interface JobApplicantsResult {

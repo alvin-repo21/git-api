@@ -18,16 +18,21 @@ import { ConfirmDialog } from '../jobs/ConfirmDialog';
 
 // ── Stage labels for filter chips ───────────────────────────────────────────
 
+// PE-310 universal 12-stage pipeline.
 const STAGE_LABELS: Record<string, string> = {
   APPLIED: 'Applied',
   SCREENING: 'Screening',
-  ASSESSMENT: 'Assessment',
-  PANEL_INTERVIEW: 'Panel Interview',
-  STAKEHOLDER_REVIEW: 'Stakeholder Review',
+  SENT_TO_CLIENT: 'Sent to Client',
+  INTERVIEW: 'Interview',
   REFERENCE_CHECK: 'Reference Check',
+  TRAINING: 'Training',
+  DBS: 'DBS',
+  STAGE_2_COMPLIANCE: 'Stage 2 Compliance',
+  CLIENT_INTERVIEW: 'Client Interview',
   OFFER: 'Offer',
   HIRED: 'Hired',
   REJECTED: 'Rejected',
+  WITHDRAWN: 'Withdrawn',
 };
 
 const SOURCE_LABELS: Record<string, string> = {

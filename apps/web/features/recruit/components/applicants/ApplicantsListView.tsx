@@ -18,16 +18,21 @@ function initials(firstName: string, lastName: string): string {
 
 // ── Stage badge styles ──────────────────────────────────────────────────────
 
+// PE-310 universal 12-stage pipeline.
 const STAGE_STYLE: Record<string, { color: string; label: string }> = {
   APPLIED: { color: '#3B82F6', label: 'New' },
   SCREENING: { color: '#F59E0B', label: 'Screening' },
-  ASSESSMENT: { color: '#8B5CF6', label: 'Assessment' },
-  PANEL_INTERVIEW: { color: '#6366F1', label: 'Panel Interview' },
-  STAKEHOLDER_REVIEW: { color: '#8B5CF6', label: 'Stakeholder Review' },
-  REFERENCE_CHECK: { color: '#EC4899', label: 'Reference Check' },
+  SENT_TO_CLIENT: { color: '#A78BFA', label: 'Sent to Client' },
+  INTERVIEW: { color: '#6366F1', label: 'Interview' },
+  REFERENCE_CHECK: { color: '#06B6D4', label: 'Reference Check' },
+  TRAINING: { color: '#0EA5E9', label: 'Training' },
+  DBS: { color: '#14B8A6', label: 'DBS' },
+  STAGE_2_COMPLIANCE: { color: '#0D9488', label: 'Stage 2 Compliance' },
+  CLIENT_INTERVIEW: { color: '#F97316', label: 'Client Interview' },
   OFFER: { color: '#0EA5E9', label: 'Offer' },
   HIRED: { color: '#10B981', label: 'Hired' },
   REJECTED: { color: '#EF4444', label: 'Rejected' },
+  WITHDRAWN: { color: '#9CA3AF', label: 'Withdrawn' },
 };
 
 // ── Props ───────────────────────────────────────────────────────────────────
