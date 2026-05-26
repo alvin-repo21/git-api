@@ -16,6 +16,7 @@ import { INTEGRATION_PROVIDER_REGISTRY } from '@payezy/contracts';
 import DynamicConfigForm from '../DynamicConfigForm';
 
 const LINKEDIN_SCHEMA = INTEGRATION_PROVIDER_REGISTRY.LINKEDIN.configSchema;
+const GOOGLE_CALENDAR_SCHEMA = INTEGRATION_PROVIDER_REGISTRY.GOOGLE_CALENDAR.configSchema;
 
 describe('DynamicConfigForm — LinkedIn schema', () => {
   it('renders three labelled fields from the schema', () => {
@@ -101,5 +102,66 @@ describe('DynamicConfigForm — LinkedIn schema', () => {
       postOnBehalfOf: 'PUBLISHER',
       appendHashtags: ['Hiring', 'Remote', 'UK'],
     });
+  });
+});
+
+describe('DynamicConfigForm — Google Calendar schema (ZodDefault unwrap)', () => {
+  // Regression for the bug where `z.boolean().default(true)` rendered as a
+  // free-text JSON textarea instead of a Switch (introspector didn't unwrap
+  // ZodDefault). First surfaced when the Google Calendar Configure drawer
+  // shipped via PE-284.
+
+  it('renders the autoCreateMeetLink field as a Switch (role=switch)', () => {
+    render(
+      <DynamicConfigForm
+        schema={GOOGLE_CALENDAR_SCHEMA}
+        initialConfig={{}}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const toggle = screen.getByRole('switch', { name: /auto create meet link/i });
+    expect(toggle).toBeInTheDocument();
+  });
+
+  it('seeds the toggle ON from `.default(true)` when initialConfig is empty', () => {
+    render(
+      <DynamicConfigForm
+        schema={GOOGLE_CALENDAR_SCHEMA}
+        initialConfig={{}}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const toggle = screen.getByRole('switch', { name: /auto create meet link/i });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('honours explicit initialConfig value over schema default', () => {
+    render(
+      <DynamicConfigForm
+        schema={GOOGLE_CALENDAR_SCHEMA}
+        initialConfig={{ autoCreateMeetLink: false }}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const toggle = screen.getByRole('switch', { name: /auto create meet link/i });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('emits the boolean (not a string) on submit', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <DynamicConfigForm
+        schema={GOOGLE_CALENDAR_SCHEMA}
+        initialConfig={{ autoCreateMeetLink: true }}
+        onSubmit={onSubmit}
+        formId="g-form"
+      />,
+    );
+    const form = document.getElementById('g-form') as HTMLFormElement;
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledOnce();
+    });
+    expect(onSubmit.mock.calls[0]?.[0]).toEqual({ autoCreateMeetLink: true });
   });
 });
