@@ -12,6 +12,9 @@
  *   ZodBoolean                 → <Switch>
  *   ZodNumber                  → <Input type="number">
  *   ZodOptional<X>             → unwrap, render inner with "Optional" hint
+ *   ZodDefault<X>              → unwrap, render inner; the `.default(...)`
+ *                                value seeds the form when no value is in
+ *                                initialConfig (booleans, numbers, etc).
  *
  * Unsupported shapes fall back to a `<Textarea>` containing the JSON value,
  * which is parsed on submit. The only enabled provider's schema in v1
@@ -133,6 +136,8 @@ type FieldKind =
 interface Field {
   name: string;
   optional: boolean;
+  /** Value from `.default(...)` if the schema declared one, else undefined. */
+  defaultValue: unknown | undefined;
   type: FieldKind;
 }
 
@@ -148,6 +153,7 @@ type ZodInternal = ZodTypeAny & {
     type?: ZodTypeAny;
     checks?: ReadonlyArray<{ kind: string; value?: unknown }>;
     values?: readonly string[];
+    defaultValue?: () => unknown;
   };
   shape?: Record<string, ZodTypeAny>;
   options?: readonly string[];
@@ -159,16 +165,60 @@ function typeNameOf(schema: ZodTypeAny): string {
   return ((schema as ZodInternal)._def?.typeName as string) ?? '';
 }
 
+/**
+ * Strip ZodOptional + ZodDefault wrappers off a field schema and return the
+ * core type alongside the metadata we need to render the form correctly.
+ *
+ * Why this is non-trivial: a field like `z.boolean().default(true)` is a
+ * ZodDefault wrapping a ZodBoolean — calling `describeField` on the outer
+ * ZodDefault would fall through to the JSON-textarea fallback. We also need
+ * the `.default(...)` value to seed the form when no initialConfig was
+ * provided; without it a `boolean().default(true)` field starts OFF. Order
+ * matters: Zod allows `.optional().default(x)` and `.default(x).optional()`,
+ * so peel layers in a loop until we hit a bare type.
+ */
+function unwrapField(node: ZodTypeAny): {
+  core: ZodTypeAny;
+  optional: boolean;
+  defaultValue: unknown | undefined;
+} {
+  let current = node;
+  let optional = false;
+  let defaultValue: unknown | undefined;
+  // Bound the loop defensively in case of a pathological self-referential
+  // schema — three layers is more than any real registry schema uses.
+  for (let i = 0; i < 5; i++) {
+    const tn = typeNameOf(current);
+    if (tn === 'ZodOptional') {
+      optional = true;
+      current = (current as ZodInternal)._def.innerType ?? current;
+      continue;
+    }
+    if (tn === 'ZodDefault') {
+      const fn = (current as ZodInternal)._def.defaultValue;
+      if (typeof fn === 'function' && defaultValue === undefined) {
+        try {
+          defaultValue = fn();
+        } catch {
+          // Zod's defaultValue thunk should be pure but never throw — swallow
+          // defensively so a broken schema can't blow up the whole drawer.
+        }
+      }
+      current = (current as ZodInternal)._def.innerType ?? current;
+      continue;
+    }
+    break;
+  }
+  return { core: current, optional, defaultValue };
+}
+
 function describeSchema(schema: ZodTypeAny): Field[] {
   if (typeNameOf(schema) !== 'ZodObject') return [];
   const shape = (schema as ZodInternal).shape;
   if (!shape) return [];
   return Object.entries(shape).map(([name, inner]) => {
-    const optional = typeNameOf(inner) === 'ZodOptional';
-    const core = optional
-      ? ((inner as ZodInternal)._def.innerType ?? inner)
-      : inner;
-    return { name, optional, type: describeField(core) };
+    const { core, optional, defaultValue } = unwrapField(inner);
+    return { name, optional, defaultValue, type: describeField(core) };
   });
 }
 
@@ -203,6 +253,11 @@ function describeField(node: ZodTypeAny): FieldKind {
 }
 
 function defaultValueForField(field: Field): unknown {
+  // Prefer a schema-declared `.default(...)` so e.g. a boolean toggle that the
+  // contract marks `default(true)` starts ON instead of OFF when no existing
+  // config is loaded. Only fall back to the type-shape default when no
+  // schema-level default was set.
+  if (field.defaultValue !== undefined) return field.defaultValue;
   switch (field.type.kind) {
     case 'string':
     case 'enum':
@@ -288,7 +343,7 @@ function renderControl(
           name={field.name}
           control={control}
           render={({ field: f }) => (
-            <Switch checked={!!f.value} onCheckedChange={f.onChange} />
+            <Switch id={id} checked={!!f.value} onCheckedChange={f.onChange} />
           )}
         />
       );
