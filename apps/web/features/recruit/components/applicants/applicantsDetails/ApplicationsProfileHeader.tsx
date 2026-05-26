@@ -14,8 +14,11 @@ interface Applicant {
   education?: string | null;
   email?: string | null;
   phone?: string | null;
-  location_city?: string | null;
-  location_country?: string | null;
+  address_line_1?: string | null;
+  address_line_2?: string | null;
+  town?: string | null;
+  county?: string | null;
+  postcode?: string | null;
   pipeline_stage?: string | null;
   source?: string | null;
   rating?: number | null;
@@ -53,9 +56,20 @@ export default function ApplicationsProfileHeader({
     ? applicant.pipeline_stage.charAt(0).toUpperCase() + applicant.pipeline_stage.slice(1)
     : 'New';
 
-  const location = [applicant.location_city, applicant.location_country]
-    .filter(Boolean)
-    .join(', ');
+  const structuredParts = [
+    applicant.address_line_1,
+    applicant.address_line_2,
+    applicant.town,
+    applicant.county,
+    applicant.postcode,
+  ].filter(Boolean) as string[];
+  const fullAddress = structuredParts.join(', ');
+  const showAddress = fullAddress.length > 0;
+  const isTruncated = fullAddress.length > 120;
+  const displayAddress = isTruncated ? fullAddress.slice(0, 120) + '…' : fullAddress;
+  const mapsUrl = applicant.postcode
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(applicant.postcode)}`
+    : null;
   const sourceLabel = applicant.source
     ? (SOURCE_LABELS[applicant.source as keyof typeof SOURCE_LABELS] ?? applicant.source)
     : null;
@@ -106,10 +120,27 @@ export default function ApplicationsProfileHeader({
               {applicant.phone}
             </a>
           )}
-          {location && (
-            <span className="flex items-center gap-1.5 text-[12px] text-gray-600">
-              <MapPin size={12} className="text-gray-400 shrink-0" />
-              {location}
+          {showAddress && (
+            <span className="flex items-start gap-1.5 text-[12px] text-gray-600">
+              {mapsUrl ? (
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 mt-px hover:opacity-70 transition-opacity"
+                  aria-label="Open in Google Maps"
+                >
+                  <MapPin size={12} className="text-indigo-500" />
+                </a>
+              ) : (
+                <MapPin size={12} className="text-gray-400 shrink-0 mt-px" />
+              )}
+              <span
+                title={isTruncated ? fullAddress : undefined}
+                className="break-words"
+              >
+                {displayAddress}
+              </span>
             </span>
           )}
         </div>
