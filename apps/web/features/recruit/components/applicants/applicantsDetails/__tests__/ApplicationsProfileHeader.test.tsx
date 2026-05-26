@@ -14,7 +14,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import ApplicationsProfileHeader from './ApplicationsProfileHeader';
+import ApplicationsProfileHeader from '../ApplicationsProfileHeader';
 
 // ── Module mocks ──────────────────────────────────────────────────────────
 
@@ -29,17 +29,17 @@ vi.mock('lucide-react', () => ({
   Star: () => <svg data-testid="icon-star" />,
 }));
 
-vi.mock('./applicantUtils', () => ({
+vi.mock('../applicantUtils', () => ({
   initials: (first: string, last: string) => `${first[0] ?? ''}${last[0] ?? ''}`.toUpperCase(),
   SOURCE_LABELS: {} as Record<string, string>,
   STAGE_COLORS: {} as Record<string, string>,
 }));
 
-vi.mock('../../../lib/format', () => ({
+vi.mock('../../../../lib/format', () => ({
   candidateGradient: () => ['#000', '#fff'],
 }));
 
-vi.mock('./ApplicantsTagEditor', () => ({
+vi.mock('../ApplicantsTagEditor', () => ({
   default: () => <div data-testid="tag-editor" />,
 }));
 

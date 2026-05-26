@@ -127,13 +127,13 @@ export default function ApplicationsProfileHeader({
                   href={mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="shrink-0 mt-[1px] hover:opacity-70 transition-opacity"
+                  className="shrink-0 mt-px hover:opacity-70 transition-opacity"
                   aria-label="Open in Google Maps"
                 >
-                  <MapPin size={12} style={{ color: '#6366F1' }} />
+                  <MapPin size={12} className="text-indigo-500" />
                 </a>
               ) : (
-                <MapPin size={12} className="text-gray-400 shrink-0 mt-[1px]" />
+                <MapPin size={12} className="text-gray-400 shrink-0 mt-px" />
               )}
               <span
                 title={isTruncated ? fullAddress : undefined}
