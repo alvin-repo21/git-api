@@ -178,7 +178,7 @@ export default function ApplicationsOverviewSidebar({ applicantId }: { applicant
       APPLICATION_STATUS_STAGE[application.status] ?? application.status?.toLowerCase() ?? null,
     stage_changed_at: application.currentStageEnteredAt ?? null,
     source: application.source?.toLowerCase() ?? null,
-    location_city: [candidate.town, candidate.postcode].filter(Boolean).join(', ') || candidate.legacyLocation || null,
+    location_city: [candidate.town, candidate.postcode].filter(Boolean).join(', ') || null,
     right_to_work: candidate.rightToWork === 'CONFIRMED',
     rating: null,
   };

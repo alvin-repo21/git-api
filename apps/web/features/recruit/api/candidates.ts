@@ -48,7 +48,6 @@ export interface ApiCandidateDetail {
   town: string | null;
   county: string | null;
   postcode: string | null;
-  legacyLocation: string | null;
   /** PE-297 — candidate's own Permanent/Temporary/Both preference. NULL for legacy rows. */
   employmentPreference: EmploymentPreference | null;
   linkedInUrl: string | null;
