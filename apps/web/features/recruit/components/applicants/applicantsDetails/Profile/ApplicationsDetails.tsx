@@ -23,7 +23,6 @@ interface ApplicationsDetailsProps {
     town?: string | null;
     county?: string | null;
     postcode?: string | null;
-    legacy_location?: string | null;
     current_title?: string | null;
     experience?: string | null;
     notice_period?: string | null;
@@ -48,7 +47,7 @@ export default function ApplicationsDetails({ applicant }: ApplicationsDetailsPr
       'Address',
       [applicant.address_line_1, applicant.address_line_2, applicant.town, applicant.county, applicant.postcode]
         .filter(Boolean)
-        .join(', ') || applicant.legacy_location || null,
+        .join(', ') || null,
     ],
     ['Current Title', applicant.current_title],
     ['Experience', applicant.experience],

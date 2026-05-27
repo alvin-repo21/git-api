@@ -206,7 +206,7 @@ export default function AddApplicantSheet({
           undefined) as AddApplicantFormValues['employmentPreference'],
         addressLine1: editDetail.addressLine1 ?? '',
         addressLine2: editDetail.addressLine2 ?? '',
-        town: editDetail.town ?? editDetail.legacyLocation ?? '',
+        town: editDetail.town ?? '',
         county: editDetail.county ?? '',
         postcode: editDetail.postcode ?? '',
         coverLetter: editDetail.coverLetterText ?? '',

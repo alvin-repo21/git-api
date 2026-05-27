@@ -638,9 +638,9 @@ function CandidateCard({ applicant }: { applicant: ApplicantDetailResponse | und
           </div>
           <div>
             <p className="text-[14px] font-bold text-gray-900">{name}</p>
-            {(candidate.town || candidate.postcode || candidate.legacyLocation) && (
+            {(candidate.town || candidate.postcode) && (
               <p className="text-[12px] text-gray-400">
-                {[candidate.town, candidate.postcode].filter(Boolean).join(', ') || candidate.legacyLocation}
+                {[candidate.town, candidate.postcode].filter(Boolean).join(', ')}
               </p>
             )}
           </div>
