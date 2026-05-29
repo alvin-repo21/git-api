@@ -31,7 +31,11 @@ import { useTeamMembers } from '../../features/recruit/hooks/useScheduleIntervie
 import { useAuthStore } from '../../features/recruit/stores/authStore';
 import { useDashboardTeamMembersRef } from '../../features/recruit/hooks/useDashboardTeamMembersRef';
 import { useDashboardViewStore } from '../../features/recruit/stores/dashboardViewStore';
-import { buildAbility } from '../../features/recruit/lib/ability';
+import { useAbility } from '../../features/recruit/hooks/useAbility';
+import {
+  useSortedColleagues,
+  colleagueLabel,
+} from '../../features/recruit/hooks/useSortedColleagues';
 
 // Module-role → human-readable label. Mirrors the access-level labels in
 // `features/recruit/lib/access-level.ts` but keyed by the lowercase module-role
@@ -110,21 +114,14 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
   const { data: teamMembers } = useTeamMembers();
 
   // PE-303: "Viewing as" picker — only visible to admin / manager.
-  const canViewTeam = useMemo(
-    () => buildAbility({ activeRole, isCompanyAdmin }).can('view_team', 'Dashboard'),
-    [activeRole, isCompanyAdmin],
-  );
+  const ability = useAbility();
+  const canViewTeam = ability.can('view_team', 'Dashboard');
   const { data: refMembers } = useDashboardTeamMembersRef();
   const { scope, viewingUserId, setView } = useDashboardViewStore();
-
-  // PE-303 review: memoize sorted/filtered colleague list so we don't allocate
-  // a new array + re-sort on every render of the navbar.
-  const sortedColleagues = useMemo(() => {
-    if (!refMembers) return [];
-    return [...refMembers]
-      .filter((m) => m.id !== userId)
-      .sort((a, b) => (a.fullName ?? '').localeCompare(b.fullName ?? ''));
-  }, [refMembers, userId]);
+  // PE-303 follow-up: shared hook (also used by PersonalGreeting). Sorts
+  // colleagues A-Z, pushes nameless rows to the bottom, dedupes the fetch
+  // via TanStack Query.
+  const sortedColleagues = useSortedColleagues();
 
   const currentUser = useMemo(() => {
     const tm = teamMembers?.find((m) => m.id === userId);
@@ -245,8 +242,12 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                   )}
                 </div>
 
-                {/* PE-303: "Viewing as" picker — admin / manager only */}
-                {canViewTeam && (
+                {/* PE-303: "Viewing as" picker — admin / manager only.
+                    Gate on `refMembers` too so the section stays hidden until
+                    the colleague list has loaded, matching PersonalGreeting's
+                    mobile segmented control gate. Prevents a partial-flash
+                    where "Me / All Team" appear without colleagues mid-load. */}
+                {canViewTeam && refMembers && (
                   <div className="border-t border-border">
                     <div className="px-4 pt-2.5 pb-1 text-[11px] font-semibold text-muted uppercase tracking-wider">
                       Viewing as
@@ -263,22 +264,19 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                       )}
                     </button>
                     {/* Per-colleague options (sorted A-Z) */}
-                    {sortedColleagues.map((m) => {
-                      const label = m.fullName ?? m.email ?? 'Unnamed';
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => { setView('me', m.id, m.fullName ?? undefined); setUserMenuOpen(false); }}
-                          className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
-                        >
-                          <span className="truncate">{label}</span>
-                          {viewingUserId === m.id && (
-                            <Check size={14} className="text-primary shrink-0" />
-                          )}
-                        </button>
-                      );
-                    })}
+                    {sortedColleagues.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => { setView('me', m.id, m.fullName ?? undefined); setUserMenuOpen(false); }}
+                        className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
+                      >
+                        <span className="truncate">{colleagueLabel(m)}</span>
+                        {viewingUserId === m.id && (
+                          <Check size={14} className="text-primary shrink-0" />
+                        )}
+                      </button>
+                    ))}
                     {/* All Team option */}
                     <button
                       type="button"

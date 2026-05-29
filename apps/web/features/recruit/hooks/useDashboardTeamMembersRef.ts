@@ -10,24 +10,18 @@
  * 5-minute staleTime — the member list changes infrequently.
  */
 
-import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAuthStore } from '../stores/authStore';
-import { buildAbility } from '../lib/ability';
-import { fetchDashboardTeamMembersRef } from '../api/dashboard';
 import type { TeamMemberRefResponse } from '@payezy/contracts';
+
+import { useAuthStore } from '../stores/authStore';
+import { useAbility } from './useAbility';
+import { fetchDashboardTeamMembersRef } from '../api/dashboard';
 
 export function useDashboardTeamMembersRef() {
   const tenantId = useAuthStore((s) => s.activeTenantId);
-  const activeRole = useAuthStore((s) => s.activeRole);
-  const isCompanyAdmin = useAuthStore((s) => s.isCompanyAdmin);
-
-  // PE-303 review: memoize ability so the CASL builder doesn't reconstruct
-  // every render. Matches the pattern in Navbar.tsx + PersonalGreeting.tsx.
-  const canViewTeam = useMemo(
-    () => buildAbility({ activeRole, isCompanyAdmin }).can('view_team', 'Dashboard'),
-    [activeRole, isCompanyAdmin],
-  );
+  // PE-303 follow-up: single source of truth for ability resolution.
+  const ability = useAbility();
+  const canViewTeam = ability.can('view_team', 'Dashboard');
 
   return useQuery<TeamMemberRefResponse[]>({
     queryKey: ['dashboard-team-members-ref', tenantId],

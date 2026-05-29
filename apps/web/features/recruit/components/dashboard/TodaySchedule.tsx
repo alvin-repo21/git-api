@@ -2,20 +2,9 @@
 import { Video, Building2, Phone, Users, ExternalLink, Clock, CalendarX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { InterviewDashboardItem } from '@payezy/contracts';
+import { idToHslColor } from '@payezy/ui';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import { useDashboardViewStore } from '../../stores/dashboardViewStore';
-
-// PE-303: deterministic per-consultant colour coding in team view.
-// Hash is stable for the same userId — same border colour on every render.
-const CONSULTANT_COLORS = [
-  '#6366f1', '#f59e0b', '#10b981', '#3b82f6',
-  '#ef4444', '#8b5cf6', '#ec4899',
-] as const;
-
-function consultantColor(userId: string): string {
-  const hash = [...userId].reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  return CONSULTANT_COLORS[hash % CONSULTANT_COLORS.length] ?? '#6366f1';
-}
 
 const TYPE_CONFIG: Record<
   string,
@@ -171,7 +160,7 @@ export default function TodaySchedule({
                       background: past
                         ? '#E5E7EB'
                         : isTeamMode && iv.interviewerIds && iv.interviewerIds[0]
-                          ? consultantColor(iv.interviewerIds[0])
+                          ? idToHslColor(iv.interviewerIds[0])
                           : cfg.border,
                       minWidth: 4,
                     }}

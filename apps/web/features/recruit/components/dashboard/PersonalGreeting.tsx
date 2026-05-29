@@ -9,8 +9,8 @@ import RecentApplicants from './RecentApplicants';
 import { useDashboard } from '../../hooks/useDashboard';
 import { useDashboardViewStore } from '../../stores/dashboardViewStore';
 import { useDashboardTeamMembersRef } from '../../hooks/useDashboardTeamMembersRef';
-import { useAuthStore } from '../../stores/authStore';
-import { buildAbility } from '../../lib/ability';
+import { useAbility } from '../../hooks/useAbility';
+import { useSortedColleagues, colleagueLabel } from '../../hooks/useSortedColleagues';
 
 function timeGreeting() {
   const h = new Date().getHours();
@@ -19,28 +19,17 @@ function timeGreeting() {
 
 export function PersonalGreeting() {
   const { data, isLoading: loading, error } = useDashboard();
-  const activeRole = useAuthStore((s) => s.activeRole);
-  const isCompanyAdmin = useAuthStore((s) => s.isCompanyAdmin);
   const { scope, viewingUserId, viewingUserName, setView } = useDashboardViewStore();
   const { data: refMembers } = useDashboardTeamMembersRef();
-  const userId = useAuthStore((s) => s.userId);
 
-  const canViewTeam = useMemo(
-    () => buildAbility({ activeRole, isCompanyAdmin }).can('view_team', 'Dashboard'),
-    [activeRole, isCompanyAdmin],
-  );
-
-  // PE-303 review: memoize sorted colleague list so we don't re-allocate per render.
-  const sortedColleagues = useMemo(() => {
-    if (!refMembers) return [];
-    return [...refMembers]
-      .filter((m) => m.id !== userId)
-      .sort((a, b) => (a.fullName ?? '').localeCompare(b.fullName ?? ''));
-  }, [refMembers, userId]);
+  // PE-303 follow-up: shared hooks (also used by Navbar).
+  const ability = useAbility();
+  const canViewTeam = ability.can('view_team', 'Dashboard');
+  const sortedColleagues = useSortedColleagues();
 
   // Resolve the current viewer label for the "Viewing: X" badge.
-  // PE-303 review: fall back to refMembers lookup if viewingUserName is missing
-  // (race condition during refetch) so the pill never goes blank.
+  // Falls back to refMembers lookup if viewingUserName is missing (race
+  // condition during refetch) so the pill never goes blank.
   const viewingLabel = useMemo(() => {
     if (scope === 'team') return 'All Team';
     if (!viewingUserId) return null;
@@ -85,7 +74,9 @@ export function PersonalGreeting() {
         </div>
       </div>
 
-      {/* PE-303: Mobile segmented control — shown below md breakpoint when user has DASHBOARD_VIEW_TEAM */}
+      {/* PE-303: Mobile segmented control — shown below md breakpoint when
+          user has DASHBOARD_VIEW_TEAM. Gated on refMembers so it stays hidden
+          until the colleague list loads (matches Navbar dropdown gate). */}
       {canViewTeam && refMembers && (
         <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1 md:hidden">
           <button
@@ -99,23 +90,20 @@ export function PersonalGreeting() {
           >
             Me
           </button>
-          {sortedColleagues.map((m) => {
-            const label = m.fullName ?? m.email ?? 'Unnamed';
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setView('me', m.id, m.fullName ?? undefined)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
-                  viewingUserId === m.id
-                    ? 'bg-primary text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
+          {sortedColleagues.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setView('me', m.id, m.fullName ?? undefined)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                viewingUserId === m.id
+                  ? 'bg-primary text-white'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              {colleagueLabel(m)}
+            </button>
+          ))}
           <button
             type="button"
             onClick={() => setView('team')}
