@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import type { DashboardActionItem, DashboardActionItemRow } from '@payezy/contracts';
 
 import { useDismissAction } from '../../hooks/useDismissAction';
+import { useDashboardViewStore } from '../../stores/dashboardViewStore';
 
 const URGENCY = {
   urgent: { label: 'Urgent', color: '#DC2626', bg: '#FEF2F2' },
@@ -76,6 +77,7 @@ export default function YourActions({
 }) {
   const router = useRouter();
   const { mutate: dismiss } = useDismissAction();
+  const isTeamMode = useDashboardViewStore((s) => s.scope === 'team');
   // PE-305: optimistically hide rows the user just dismissed. The server-side
   // 24h snooze + dashboard cache invalidation handles the durable disappearance;
   // this gives instant feedback before the next fetch lands.
@@ -171,8 +173,12 @@ export default function YourActions({
             >
               <CheckCircle size={20} style={{ color: '#16A34A' }} />
             </div>
-            <p className="text-[13px] font-semibold text-gray-600">All caught up!</p>
-            <p className="text-[12px] text-gray-400 mt-0.5">No actions needed right now</p>
+            <p className="text-[13px] font-semibold text-gray-600">
+              {isTeamMode ? 'No outstanding team actions' : 'All caught up!'}
+            </p>
+            <p className="text-[12px] text-gray-400 mt-0.5">
+              {isTeamMode ? 'Well done — the team is on track' : 'No actions needed right now'}
+            </p>
           </div>
         ) : (
           renderedRows.map((row) => {
@@ -212,8 +218,19 @@ export default function YourActions({
                     <div className="text-[13px] font-semibold text-gray-900 truncate">
                       {row.item.candidateName} — Send to Stage 2 Compliance
                     </div>
-                    <div className="text-[11px] text-gray-500 truncate">
-                      At DBS for {row.item.ageInStageHours}h
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-[11px] text-gray-500 truncate">
+                        At DBS for {row.item.ageInStageHours}h
+                      </span>
+                      {/* PE-303: assignee chip — only visible in team view */}
+                      {isTeamMode && row.item.assigneeName && (
+                        <span
+                          className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                          style={{ background: '#F0F9FF', color: '#0369A1' }}
+                        >
+                          {row.item.assigneeName}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -223,18 +240,21 @@ export default function YourActions({
                     >
                       {urg.label}
                     </span>
-                    <button
-                      type="button"
-                      aria-label="Dismiss for 24 hours"
-                      title="Dismiss for 24 hours"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDismiss('TEMP_STAGE_2_COMPLIANCE', row.item.applicationId);
-                      }}
-                      className="w-5 h-5 rounded flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-                    >
-                      <X size={12} />
-                    </button>
+                    {/* Dismiss is user-scoped — hide in team view so managers don't snooze for colleagues */}
+                    {!isTeamMode && (
+                      <button
+                        type="button"
+                        aria-label="Dismiss for 24 hours"
+                        title="Dismiss for 24 hours"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDismiss('TEMP_STAGE_2_COMPLIANCE', row.item.applicationId);
+                        }}
+                        className="w-5 h-5 rounded flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
                   </div>
                 </button>
               );

@@ -23,12 +23,19 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, LogOut, Settings as SettingsIcon } from 'lucide-react';
+import { Menu, X, LogOut, Settings as SettingsIcon, Check } from 'lucide-react';
 
 import { NotificationDropdown } from '../../features/recruit/components/notifications/NotificationDropdown';
 import { useLogout } from '../../features/recruit/hooks/useLogout';
 import { useTeamMembers } from '../../features/recruit/hooks/useScheduleInterview';
 import { useAuthStore } from '../../features/recruit/stores/authStore';
+import { useDashboardTeamMembersRef } from '../../features/recruit/hooks/useDashboardTeamMembersRef';
+import { useDashboardViewStore } from '../../features/recruit/stores/dashboardViewStore';
+import { useAbility } from '../../features/recruit/hooks/useAbility';
+import {
+  useSortedColleagues,
+  colleagueLabel,
+} from '../../features/recruit/hooks/useSortedColleagues';
 
 // Module-role → human-readable label. Mirrors the access-level labels in
 // `features/recruit/lib/access-level.ts` but keyed by the lowercase module-role
@@ -105,6 +112,16 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
   const activeRole = useAuthStore((s) => s.activeRole);
   const isCompanyAdmin = useAuthStore((s) => s.isCompanyAdmin);
   const { data: teamMembers } = useTeamMembers();
+
+  // PE-303: "Viewing as" picker — only visible to admin / manager.
+  const ability = useAbility();
+  const canViewTeam = ability.can('view_team', 'Dashboard');
+  const { data: refMembers } = useDashboardTeamMembersRef();
+  const { scope, viewingUserId, setView } = useDashboardViewStore();
+  // PE-303 follow-up: shared hook (also used by PersonalGreeting). Sorts
+  // colleagues A-Z, pushes nameless rows to the bottom, dedupes the fetch
+  // via TanStack Query.
+  const sortedColleagues = useSortedColleagues();
 
   const currentUser = useMemo(() => {
     const tm = teamMembers?.find((m) => m.id === userId);
@@ -225,11 +242,60 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                   )}
                 </div>
 
+                {/* PE-303: "Viewing as" picker — admin / manager only.
+                    Gate on `refMembers` too so the section stays hidden until
+                    the colleague list has loaded, matching PersonalGreeting's
+                    mobile segmented control gate. Prevents a partial-flash
+                    where "Me / All Team" appear without colleagues mid-load. */}
+                {canViewTeam && refMembers && (
+                  <div className="border-t border-border">
+                    <div className="px-4 pt-2.5 pb-1 text-[11px] font-semibold text-muted uppercase tracking-wider">
+                      Viewing as
+                    </div>
+                    {/* Me option */}
+                    <button
+                      type="button"
+                      onClick={() => { setView('me'); setUserMenuOpen(false); }}
+                      className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
+                    >
+                      <span>Me</span>
+                      {scope === 'me' && !viewingUserId && (
+                        <Check size={14} className="text-primary shrink-0" />
+                      )}
+                    </button>
+                    {/* Per-colleague options (sorted A-Z) */}
+                    {sortedColleagues.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => { setView('me', m.id, m.fullName ?? undefined); setUserMenuOpen(false); }}
+                        className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
+                      >
+                        <span className="truncate">{colleagueLabel(m)}</span>
+                        {viewingUserId === m.id && (
+                          <Check size={14} className="text-primary shrink-0" />
+                        )}
+                      </button>
+                    ))}
+                    {/* All Team option */}
+                    <button
+                      type="button"
+                      onClick={() => { setView('team'); setUserMenuOpen(false); }}
+                      className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
+                    >
+                      <span>All Team</span>
+                      {scope === 'team' && (
+                        <Check size={14} className="text-primary shrink-0" />
+                      )}
+                    </button>
+                  </div>
+                )}
+
                 {/* Settings link */}
                 <Link
                   href="/recruit/settings"
                   onClick={() => setUserMenuOpen(false)}
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
+                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-subtle transition-colors border-t border-border"
                 >
                   <SettingsIcon size={16} strokeWidth={1.8} />
                   Settings
