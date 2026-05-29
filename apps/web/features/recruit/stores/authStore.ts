@@ -18,6 +18,7 @@ import { devtools } from 'zustand/middleware';
 import type { JwtPayload } from '@payezy/contracts';
 
 import { decodeJwtPayload } from '../../../lib/auth/token';
+import { useDashboardViewStore } from './dashboardViewStore';
 
 export interface AuthState {
   // In-memory access token — never persisted
@@ -57,11 +58,22 @@ const INITIAL_STATE = {
 
 export const useAuthStore = create<AuthState>()(
   devtools(
-    (set) => ({
+    (set, get) => ({
       ...INITIAL_STATE,
 
       setFromToken: (accessToken: string) => {
         const payload: JwtPayload = decodeJwtPayload(accessToken);
+        // PE-303: reset the dashboard "Viewing as" picker when tenant or branch
+        // changes so a colleague UUID from the previous context doesn't leak
+        // into the next dashboard request → backend would 404 it as not a
+        // branch member.
+        const prev = get();
+        if (
+          prev.activeTenantId !== payload.activeTenantId ||
+          prev.activeBranchId !== payload.activeBranchId
+        ) {
+          useDashboardViewStore.getState().reset();
+        }
         set(
           {
             accessToken,

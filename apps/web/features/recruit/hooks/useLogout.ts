@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 
 import { useAuthStore } from '../stores/authStore';
+import { useDashboardViewStore } from '../stores/dashboardViewStore';
 import * as authApi from '../../../lib/auth/auth-api';
 
 export function useLogout() {
@@ -29,6 +30,9 @@ export function useLogout() {
     }
 
     useAuthStore.getState().clearUser();
+    // PE-303: reset viewer picker so a manager doesn't leak `viewing_user_id`
+    // from the previous session across logout / next login.
+    useDashboardViewStore.getState().reset();
 
     // Delete has_session cookie client-side so middleware blocks protected routes
     // even on client-side navigations before the API Set-Cookie header propagates.

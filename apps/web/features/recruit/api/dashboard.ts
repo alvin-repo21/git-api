@@ -1,10 +1,33 @@
-import type { DashboardHomeResponse, DismissActionRequest } from '@payezy/contracts';
+import type {
+  DashboardHomeResponse,
+  DismissActionRequest,
+  TeamMemberRefResponse,
+} from '@payezy/contracts';
 import { apiClient } from './client';
 
 export type { DashboardHomeResponse };
 
-export async function fetchDashboard(tenantId: string): Promise<DashboardHomeResponse> {
-  return apiClient<DashboardHomeResponse>('/recruit/dashboard', { tenantId });
+export async function fetchDashboard(
+  tenantId: string,
+  /** PE-303: viewer picker opts — only sent for manager / admin with DASHBOARD_VIEW_TEAM. */
+  opts?: { viewingUserId?: string; scope?: 'me' | 'team' },
+): Promise<DashboardHomeResponse> {
+  const params: Record<string, string> = {};
+  if (opts?.scope && opts.scope !== 'me') params['scope'] = opts.scope;
+  if (opts?.viewingUserId) params['viewing_user_id'] = opts.viewingUserId;
+  const query =
+    Object.keys(params).length > 0 ? `?${new URLSearchParams(params).toString()}` : '';
+  return apiClient<DashboardHomeResponse>(`/recruit/dashboard${query}`, { tenantId });
+}
+
+/**
+ * PE-303: slim member list for the "Viewing as" picker.
+ * Requires DASHBOARD_VIEW_TEAM permission — hook is conditionally enabled.
+ */
+export async function fetchDashboardTeamMembersRef(
+  tenantId: string,
+): Promise<TeamMemberRefResponse[]> {
+  return apiClient<TeamMemberRefResponse[]>('/recruit/team-members/ref', { tenantId });
 }
 
 // PE-305: record a 24h snooze on a per-row action target. Backend returns 204
