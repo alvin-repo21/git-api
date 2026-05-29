@@ -1,0 +1,2 @@
+# Force LF for shell scripts so Husky hooks stay executable on all platforms
+.husky/* text eol=lf

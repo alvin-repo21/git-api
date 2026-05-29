@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { LocationForm, Checkbox, EMPTY_FORM, type LocationFormData } from '../LocationForm';
+import { LocationForm, Checkbox, EMPTY_FORM, normalizeField, getFieldError, type LocationFormData } from '../LocationForm';
 
 vi.mock('@payezy/ui', () => ({
   Button: ({
@@ -165,5 +165,66 @@ describe('Checkbox', () => {
     render(<Checkbox checked={true} onChange={onChange} label="HQ" />);
     await user.click(screen.getByRole('button'));
     expect(onChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('normalizeField', () => {
+  it('title-cases a location name', () => {
+    expect(normalizeField('name', 'london hq')).toBe('London Hq');
+  });
+
+  it('title-cases a city', () => {
+    expect(normalizeField('city', 'new york')).toBe('New York');
+  });
+
+  it('title-cases a street address', () => {
+    expect(normalizeField('street', '42 baker street')).toBe('42 Baker Street');
+  });
+
+  it('returns empty string for empty input', () => {
+    expect(normalizeField('name', '')).toBe('');
+    expect(normalizeField('postalCode', '')).toBe('');
+  });
+
+  it('formats a spaceless valid postcode into canonical "AA9 9AA" form', () => {
+    expect(normalizeField('postalCode', 'ol36bd')).toBe('OL3 6BD');
+  });
+
+  it('leaves an already-canonical postcode unchanged', () => {
+    expect(normalizeField('postalCode', 'OL3 6BD')).toBe('OL3 6BD');
+  });
+
+  it('falls back to uppercase for an invalid postcode', () => {
+    expect(normalizeField('postalCode', 'notvalid')).toBe('NOTVALID');
+  });
+});
+
+describe('getFieldError', () => {
+  it('returns "Location name is required" when name is empty', () => {
+    expect(getFieldError('name', '')).toBe('Location name is required');
+  });
+
+  it('returns no error when name has letters', () => {
+    expect(getFieldError('name', 'London HQ')).toBe('');
+  });
+
+  it('returns letter error when street has only digits', () => {
+    expect(getFieldError('street', '123')).toBe('Must contain at least one letter');
+  });
+
+  it('returns no error when street is empty (optional field)', () => {
+    expect(getFieldError('street', '')).toBe('');
+  });
+
+  it('returns postcode error for an invalid postcode', () => {
+    expect(getFieldError('postalCode', 'NOTAPOSTCODE')).toBe('Please enter a valid UK postcode (e.g. OL3 6BD)');
+  });
+
+  it('returns no error for a valid postcode', () => {
+    expect(getFieldError('postalCode', 'OL3 6BD')).toBe('');
+  });
+
+  it('returns no error when postcode is empty (optional field)', () => {
+    expect(getFieldError('postalCode', '')).toBe('');
   });
 });

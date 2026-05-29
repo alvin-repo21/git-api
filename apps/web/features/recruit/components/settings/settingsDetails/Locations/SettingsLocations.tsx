@@ -11,7 +11,7 @@ import type { Location } from '@/features/recruit/api/settings/locations';
 import { MapPin, Plus, Pencil, Trash2, X, Ban, RotateCcw } from 'lucide-react';
 import { useUiStore } from '@/features/recruit/stores/uiStore';
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@payezy/ui';
-import { LocationForm, type LocationFormData, EMPTY_FORM } from './LocationForm';
+import { LocationForm, normalizeField, type LocationFormData, EMPTY_FORM } from './LocationForm';
 import {
   DeleteLocationModal,
   DeactivateLocationModal,
@@ -46,10 +46,10 @@ export default function SettingsLocations() {
   function startEdit(loc: Location) {
     setEditingId(loc.id);
     setEditForm({
-      name: loc.name,
-      street: loc.street ?? '',
-      city: loc.city ?? '',
-      postalCode: loc.postalCode ?? '',
+      name: normalizeField('name', loc.name),
+      street: normalizeField('street', loc.street ?? ''),
+      city: normalizeField('city', loc.city ?? ''),
+      postalCode: normalizeField('postalCode', loc.postalCode ?? ''),
       country: loc.country ?? 'United Kingdom',
     });
     setShowAdd(false);
@@ -59,17 +59,17 @@ export default function SettingsLocations() {
     setEditingId(null);
   }
 
-  function handleSave() {
+  function handleSave(data: LocationFormData) {
     if (!editingId) return;
     updateLocation.mutate(
       {
         id: editingId,
         payload: {
-          name: editForm.name,
-          street: editForm.street || null,
-          city: editForm.city || null,
-          postalCode: editForm.postalCode || null,
-          country: editForm.country || null,
+          name: data.name,
+          street: data.street || null,
+          city: data.city || null,
+          postalCode: data.postalCode || null,
+          country: data.country || null,
         },
       },
       {
@@ -131,15 +131,14 @@ export default function SettingsLocations() {
     });
   }
 
-  function handleAdd() {
-    if (!addForm.name.trim()) return;
+  function handleAdd(data: LocationFormData) {
     createLocation.mutate(
       {
-        name: addForm.name,
-        street: addForm.street || null,
-        city: addForm.city || null,
-        postalCode: addForm.postalCode || null,
-        country: addForm.country || null,
+        name: data.name,
+        street: data.street || null,
+        city: data.city || null,
+        postalCode: data.postalCode || null,
+        country: data.country || null,
       },
       {
         onSuccess: () => {
@@ -266,10 +265,10 @@ export default function SettingsLocations() {
                         <span className="text-[14px] font-bold text-gray-900">{loc.name}</span>
                       </div>
                       <p className="text-[12px] text-gray-500 truncate mt-0.5">
-                        {[loc.street, loc.postalCode].filter(Boolean).join(', ')}
+                        {[loc.street && normalizeField('street', loc.street), loc.postalCode && normalizeField('postalCode', loc.postalCode)].filter(Boolean).join(', ')}
                       </p>
                       <p className="text-[12px] text-gray-500 truncate mt-0.5">
-                        {[loc.city, loc.country].filter(Boolean).join(', ')}
+                        {[loc.city && normalizeField('city', loc.city), loc.country].filter(Boolean).join(', ')}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -306,10 +305,10 @@ export default function SettingsLocations() {
                       <span className="text-[14px] font-bold text-gray-900">{loc.name}</span>
                     </div>
                     <p className="text-[12px] text-gray-500 truncate mt-0.5">
-                      {[loc.street, loc.postalCode].filter(Boolean).join(', ')}
+                      {[loc.street && normalizeField('street', loc.street), loc.postalCode && normalizeField('postalCode', loc.postalCode)].filter(Boolean).join(', ')}
                     </p>
                     <p className="text-[12px] text-gray-500 truncate mt-0.5">
-                      {[loc.city, loc.country].filter(Boolean).join(', ')}
+                      {[loc.city && normalizeField('city', loc.city), loc.country].filter(Boolean).join(', ')}
                     </p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">

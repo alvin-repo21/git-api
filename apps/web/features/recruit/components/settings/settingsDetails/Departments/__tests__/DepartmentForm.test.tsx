@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { DepartmentForm, EMPTY_FORM, type DepartmentFormData } from '../DepartmentForm';
+import { DepartmentForm, normalizeDeptName, EMPTY_FORM, type DepartmentFormData } from '../DepartmentForm';
 
 vi.mock('@payezy/ui', () => ({
   Button: ({
@@ -111,5 +111,23 @@ describe('DepartmentForm', () => {
       await user.click(screen.getByText('Cancel'));
       expect(onCancel).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('normalizeDeptName', () => {
+  it('title-cases a department name', () => {
+    expect(normalizeDeptName('research and development')).toBe('Research And Development');
+  });
+
+  it('handles names with special characters', () => {
+    expect(normalizeDeptName('r&d')).toBe('R&D');
+  });
+
+  it('returns empty string for empty input', () => {
+    expect(normalizeDeptName('')).toBe('');
+  });
+
+  it('trims leading and trailing whitespace', () => {
+    expect(normalizeDeptName('  engineering  ')).toBe('Engineering');
   });
 });
