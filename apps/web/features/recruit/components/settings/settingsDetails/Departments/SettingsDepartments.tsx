@@ -11,7 +11,7 @@ import { useDeactivateDepartment } from '@/features/recruit/hooks/useDeactivateD
 import { useActivateDepartment } from '@/features/recruit/hooks/useActivateDepartment';
 import { useDeleteDepartment } from '@/features/recruit/hooks/useDeleteDepartment';
 import type { Department } from '@/features/recruit/api/settings/departments';
-import { DepartmentForm, EMPTY_FORM, type DepartmentFormData } from './DepartmentForm';
+import { DepartmentForm, normalizeDeptName, EMPTY_FORM, type DepartmentFormData } from './DepartmentForm';
 import {
   DeleteDepartmentModal,
   DeactivateDepartmentModal,
@@ -46,7 +46,7 @@ export default function SettingsDepartments() {
 
   function startEdit(dept: Department) {
     setEditingId(dept.id);
-    setEditForm({ name: dept.name, headName: dept.headName ?? '', isActive: dept.isActive });
+    setEditForm({ name: normalizeDeptName(dept.name), headName: dept.headName ?? '', isActive: dept.isActive });
     setShowAdd(false);
   }
 
@@ -54,12 +54,10 @@ export default function SettingsDepartments() {
     setEditingId(null);
   }
 
-  function handleSave() {
+  function handleSave(data: DepartmentFormData) {
     if (!editingId) return;
-    const trimmed = editForm.name.trim();
-    if (!trimmed) return;
     updateDepartment.mutate(
-      { id: editingId, payload: { name: trimmed, headName: editForm.headName || null } },
+      { id: editingId, payload: { name: data.name, headName: data.headName || null } },
       {
         onSuccess: () => {
           addToast({ type: 'success', title: 'Department updated' });
@@ -78,11 +76,9 @@ export default function SettingsDepartments() {
     );
   }
 
-  function handleAdd() {
-    const trimmed = addForm.name.trim();
-    if (!trimmed) return;
+  function handleAdd(data: DepartmentFormData) {
     createDepartment.mutate(
-      { name: trimmed, headName: addForm.headName || null },
+      { name: data.name, headName: data.headName || null },
       {
         onSuccess: () => {
           addToast({ type: 'success', title: 'Department added' });
@@ -272,7 +268,7 @@ export default function SettingsDepartments() {
                       <Building2 size={16} style={{ color: '#4F46E5' }} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <span className="text-[14px] font-bold text-gray-900">{dept.name}</span>
+                      <span className="text-[14px] font-bold text-gray-900">{normalizeDeptName(dept.name)}</span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <Button
@@ -292,7 +288,6 @@ export default function SettingsDepartments() {
                       onCancel={closeEdit}
                       saving={updateDepartment.isPending}
                       submitLabel="Update"
-                      showActiveToggle
                     />
                   </div>
                 </>
@@ -305,7 +300,7 @@ export default function SettingsDepartments() {
                     <Building2 size={16} style={{ color: '#4F46E5' }} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <span className="text-[14px] font-bold text-gray-900">{dept.name}</span>
+                    <span className="text-[14px] font-bold text-gray-900">{normalizeDeptName(dept.name)}</span>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     {dept.isActive ? (
