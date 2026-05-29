@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { UkPostcodeSchema } from '@payezy/contracts';
 import {
   Button,
   Input,
@@ -58,21 +59,23 @@ export const EMPTY_FORM: LocationFormData = {
 type TextField = 'name' | 'street' | 'city' | 'postalCode';
 type FieldErrors = Partial<Record<TextField, string>>;
 
-const UK_POSTCODE_RE = /^[A-Z]{1,2}\d[0-9A-Z]?\s?\d[A-Z]{2}$/i;
-
 export function normalizeField(key: TextField, value: string): string {
   const v = value.trim();
   if (!v) return v;
-  if (key === 'postalCode') return v.toUpperCase();
+  if (key === 'postalCode') {
+    const result = UkPostcodeSchema.safeParse(v);
+    return result.success ? result.data : v.toUpperCase();
+  }
   return v.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function getFieldError(key: TextField, value: string): string {
+export function getFieldError(key: TextField, value: string): string {
   const v = value.trim();
   if (key === 'name' && !v) return 'Location name is required';
   if (key === 'postalCode') {
-    if (v && !UK_POSTCODE_RE.test(v)) return 'Enter a valid postcode (e.g. OL3 6BD)';
-    return '';
+    if (!v) return '';
+    const result = UkPostcodeSchema.safeParse(v);
+    return result.success ? '' : (result.error.issues[0]?.message ?? 'Invalid postcode');
   }
   if (v && !/[a-zA-Z]/.test(v)) return 'Must contain at least one letter';
   return '';
