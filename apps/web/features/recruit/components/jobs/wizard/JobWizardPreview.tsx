@@ -2,7 +2,7 @@
 
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { Badge, Progress, Separator } from '@payezy/ui';
-import { Check, Circle, Eye, Link2 } from 'lucide-react';
+import { Check, Circle } from 'lucide-react';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import type { JobWizardFormData } from '../../../schemas/job-wizard.schema';
 
@@ -127,25 +127,6 @@ export function JobWizardPreview({ form }: JobWizardPreviewProps) {
               ? formatDate(values.closingDate)
               : '\u2014'}
           </span>
-        </div>
-
-        <Separator className="bg-gray-100" />
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            <Eye className="h-3 w-3" />
-            Preview
-          </button>
-          <button
-            type="button"
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            <Link2 className="h-3 w-3" />
-            Copy Link
-          </button>
         </div>
       </div>
     </div>
