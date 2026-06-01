@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { UkPostcodeSchema } from '@payezy/contracts';
 import {
   Button,
   Input,
@@ -55,6 +56,36 @@ export const EMPTY_FORM: LocationFormData = {
   country: 'United Kingdom',
 };
 
+type TextField = 'name' | 'street' | 'city' | 'postalCode';
+type FieldErrors = Partial<Record<TextField, string>>;
+
+export function normalizeField(key: TextField, value: string): string {
+  const v = value.trim();
+  if (!v) return v;
+  if (key === 'postalCode') {
+    const result = UkPostcodeSchema.safeParse(v);
+    return result.success ? result.data : v.toUpperCase();
+  }
+  return v.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function getFieldError(key: TextField, value: string): string {
+  const v = value.trim();
+  if (key === 'name' && !v) return 'Location name is required';
+  if (key === 'postalCode') {
+    if (!v) return '';
+    const result = UkPostcodeSchema.safeParse(v);
+    return result.success ? '' : (result.error.issues[0]?.message ?? 'Invalid postcode');
+  }
+  if (v && !/[a-zA-Z]/.test(v)) return 'Must contain at least one letter';
+  return '';
+}
+
+function canFormSubmit(form: LocationFormData): boolean {
+  const fields: TextField[] = ['name', 'street', 'city', 'postalCode'];
+  return fields.every((k) => !getFieldError(k, normalizeField(k, form[k])));
+}
+
 export function Checkbox({
   checked,
   onChange,
@@ -100,12 +131,44 @@ export function LocationForm({
 }: {
   form: LocationFormData;
   onChange: (k: keyof LocationFormData, v: string) => void;
-  onSubmit: () => void;
+  onSubmit: (data: LocationFormData) => void;
   onCancel: () => void;
   saving: boolean;
   submitLabel: string;
 }) {
   const [isHeadquarters, setIsHeadquarters] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  function handleBlur(key: TextField) {
+    const normalized = normalizeField(key, form[key]);
+    onChange(key, normalized);
+    setErrors((prev) => ({ ...prev, [key]: getFieldError(key, normalized) }));
+  }
+
+  function handleSubmit() {
+    const fields: TextField[] = ['name', 'street', 'city', 'postalCode'];
+    const normalized: LocationFormData = {
+      name: normalizeField('name', form.name),
+      street: normalizeField('street', form.street),
+      city: normalizeField('city', form.city),
+      postalCode: normalizeField('postalCode', form.postalCode),
+      country: form.country,
+    };
+    const newErrors: FieldErrors = {};
+    for (const k of fields) {
+      const msg = getFieldError(k, normalized[k]);
+      if (msg) newErrors[k] = msg;
+    }
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+    onSubmit(normalized);
+  }
+
+  function borderColor(key: TextField, focused: boolean) {
+    if (errors[key]) return '#F87171';
+    return focused ? '#6366F1' : '#E5E7EB';
+  }
+
   return (
     <div className="space-y-3">
       <div>
@@ -113,46 +176,68 @@ export function LocationForm({
           Location Name <span className="text-red-500">*</span>
         </Label>
         <Input
-          style={inputStyle}
+          style={{ ...inputStyle, borderColor: errors.name ? '#F87171' : '#E5E7EB' }}
           value={form.name}
           onChange={(e) => onChange('name', e.target.value)}
           placeholder="e.g. Edinburgh Office"
-          onFocus={(e) => (e.currentTarget.style.borderColor = '#6366F1')}
-          onBlur={(e) => (e.currentTarget.style.borderColor = '#E5E7EB')}
+          onFocus={(e) => (e.currentTarget.style.borderColor = borderColor('name', true))}
+          onBlur={(e) => {
+            handleBlur('name');
+            e.currentTarget.style.borderColor = borderColor('name', false);
+          }}
         />
+        {errors.name && <p className="mt-1 text-[11px] text-red-500">{errors.name}</p>}
       </div>
+
       <div>
         <Label className="block text-[12px] font-semibold text-gray-600 mb-1">Address</Label>
         <Input
-          style={inputStyle}
+          style={{ ...inputStyle, borderColor: errors.street ? '#F87171' : '#E5E7EB' }}
           value={form.street}
           onChange={(e) => onChange('street', e.target.value)}
           placeholder="Street address"
-          onFocus={(e) => (e.currentTarget.style.borderColor = '#6366F1')}
-          onBlur={(e) => (e.currentTarget.style.borderColor = '#E5E7EB')}
+          onFocus={(e) => (e.currentTarget.style.borderColor = borderColor('street', true))}
+          onBlur={(e) => {
+            handleBlur('street');
+            e.currentTarget.style.borderColor = borderColor('street', false);
+          }}
         />
+        {errors.street && <p className="mt-1 text-[11px] text-red-500">{errors.street}</p>}
       </div>
+
       <div className="grid grid-cols-3 gap-3">
         <div>
           <Label className="block text-[12px] font-semibold text-gray-600 mb-1">City</Label>
           <Input
-            style={inputStyle}
+            style={{ ...inputStyle, borderColor: errors.city ? '#F87171' : '#E5E7EB' }}
             value={form.city}
             onChange={(e) => onChange('city', e.target.value)}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#6366F1')}
-            onBlur={(e) => (e.currentTarget.style.borderColor = '#E5E7EB')}
+            onFocus={(e) => (e.currentTarget.style.borderColor = borderColor('city', true))}
+            onBlur={(e) => {
+              handleBlur('city');
+              e.currentTarget.style.borderColor = borderColor('city', false);
+            }}
           />
+          {errors.city && <p className="mt-1 text-[11px] text-red-500">{errors.city}</p>}
         </div>
+
         <div>
           <Label className="block text-[12px] font-semibold text-gray-600 mb-1">Postcode</Label>
           <Input
-            style={inputStyle}
+            style={{ ...inputStyle, borderColor: errors.postalCode ? '#F87171' : '#E5E7EB' }}
             value={form.postalCode}
             onChange={(e) => onChange('postalCode', e.target.value)}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#6366F1')}
-            onBlur={(e) => (e.currentTarget.style.borderColor = '#E5E7EB')}
+            onFocus={(e) => (e.currentTarget.style.borderColor = borderColor('postalCode', true))}
+            onBlur={(e) => {
+              handleBlur('postalCode');
+              e.currentTarget.style.borderColor = borderColor('postalCode', false);
+            }}
           />
+          {errors.postalCode && (
+            <p className="mt-1 text-[11px] text-red-500">{errors.postalCode}</p>
+          )}
         </div>
+
         <div>
           <Label className="block text-[12px] font-semibold text-gray-600 mb-1.5">Country</Label>
           <Select value={form.country} onValueChange={(v) => onChange('country', v)}>
@@ -169,9 +254,15 @@ export function LocationForm({
           </Select>
         </div>
       </div>
+
       <div className="flex items-center gap-6">
-        <Checkbox checked={isHeadquarters} onChange={setIsHeadquarters} label="This is the company headquarters" />
+        <Checkbox
+          checked={isHeadquarters}
+          onChange={setIsHeadquarters}
+          label="This is the company headquarters"
+        />
       </div>
+
       <div className="flex items-center justify-end gap-2 pt-1">
         <Button
           variant="outline"
@@ -182,8 +273,8 @@ export function LocationForm({
         </Button>
         <Button
           variant="primary"
-          onClick={onSubmit}
-          disabled={saving || !form.name.trim()}
+          onClick={handleSubmit}
+          disabled={saving || !canFormSubmit(form)}
           className="px-4 py-1.5 rounded-full text-[12px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-50 h-8"
         >
           {saving ? 'Saving…' : submitLabel}

@@ -2,7 +2,9 @@
 import { Video, Building2, Phone, Users, ExternalLink, Clock, CalendarX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { InterviewDashboardItem } from '@payezy/contracts';
+import { idToHslColor } from '@payezy/ui';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
+import { useDashboardViewStore } from '../../stores/dashboardViewStore';
 
 const TYPE_CONFIG: Record<
   string,
@@ -55,6 +57,7 @@ export default function TodaySchedule({
 }) {
   const router = useRouter();
   const { formatTime } = useDateTimeFormat();
+  const isTeamMode = useDashboardViewStore((s) => s.scope === 'team');
 
   return (
     <div
@@ -106,8 +109,14 @@ export default function TodaySchedule({
             >
               <CalendarX size={22} style={{ color: '#93C5FD' }} />
             </div>
-            <p className="text-[13px] font-semibold text-gray-500">No interviews today</p>
-            <p className="text-[11px] text-gray-400 mt-0.5">Your schedule is clear for today</p>
+            <p className="text-[13px] font-semibold text-gray-500">
+              {isTeamMode ? 'No team interviews today' : 'No interviews today'}
+            </p>
+            <p className="text-[11px] text-gray-400 mt-0.5">
+              {isTeamMode
+                ? 'No interviews scheduled for the team today'
+                : 'Your schedule is clear for today'}
+            </p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -143,9 +152,18 @@ export default function TodaySchedule({
                     e.currentTarget.style.transform = 'none';
                   }}
                 >
+                  {/* PE-303: in team mode, left border uses per-consultant colour so
+                      the manager can visually identify whose interview it is at a glance. */}
                   <div
                     className="w-1 self-stretch shrink-0 rounded-l-xl"
-                    style={{ background: past ? '#E5E7EB' : cfg.border, minWidth: 4 }}
+                    style={{
+                      background: past
+                        ? '#E5E7EB'
+                        : isTeamMode && iv.interviewerIds && iv.interviewerIds[0]
+                          ? idToHslColor(iv.interviewerIds[0])
+                          : cfg.border,
+                      minWidth: 4,
+                    }}
                   />
                   <div className="shrink-0 text-right py-3" style={{ minWidth: 40 }}>
                     <div
