@@ -220,7 +220,9 @@ function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps
                 item={p}
                 canManage={canManage}
                 busy={disconnectMutation.isPending}
-                onConnect={() => handleConnect(p.key)}
+                // PE-287: a derived provider (Google Meet) shares its source's
+                // OAuth grant — Connect routes to the source provider's flow.
+                onConnect={() => handleConnect(p.derivedFrom ?? p.key)}
                 onConfigure={() => handleConfigure(p.key)}
                 onDisconnect={() => disconnectMutation.mutate(p.key)}
               />
