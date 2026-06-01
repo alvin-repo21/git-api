@@ -67,6 +67,9 @@ export default function ProviderCard({
   };
   const cta = pickCta(item);
   const isConnected = item.status === 'CONNECTED';
+  // PE-287: derived providers (Google Meet ← Google Calendar) render a
+  // simplified footer — no Configure, no Disconnect; Connect routes to source.
+  const isDerived = Boolean(item.derivedFrom);
   const accentClass = isConnected
     ? 'border-l-4 border-l-emerald-500'
     : item.status === 'EXPIRED'
@@ -103,7 +106,24 @@ export default function ProviderCard({
         </div>
       )}
 
-      {canManage && (
+      {canManage && isDerived && (
+        // PE-287: Google Meet is a derived provider — it shares Google
+        // Calendar's OAuth grant. When connected it has no Configure (no
+        // settings of its own) and no Disconnect (you disconnect via the
+        // Google Calendar card). When not connected, Connect routes to the
+        // source provider's flow (wired by the parent via derivedFrom).
+        <div className="flex items-center justify-between gap-2 mt-auto pt-2">
+          {isConnected ? (
+            <span className="text-[12px] text-slate-500">
+              {item.accountLabel ?? 'Connected via Google Calendar'}
+            </span>
+          ) : (
+            <CtaButton cta="CONNECT" busy={busy} onConnect={onConnect} onConfigure={onConfigure} />
+          )}
+        </div>
+      )}
+
+      {canManage && !isDerived && (
         <div className="flex items-center justify-between gap-2 mt-auto pt-2">
           <CtaButton cta={cta} busy={busy} onConnect={onConnect} onConfigure={onConfigure} />
           {isConnected && (

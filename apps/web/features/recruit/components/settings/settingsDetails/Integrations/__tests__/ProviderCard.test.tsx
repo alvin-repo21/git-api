@@ -12,6 +12,13 @@ import type { ProviderListItem } from '@payezy/contracts';
 
 import ProviderCard from '../ProviderCard';
 
+// ProviderCard calls useRouter() for the "View activity" deep-link. jsdom has
+// no Next App Router mounted, so stub next/navigation (otherwise every render
+// throws "invariant expected app router to be mounted").
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+}));
+
 function makeItem(overrides: Partial<ProviderListItem> = {}): ProviderListItem {
   return {
     key: 'LINKEDIN',
@@ -150,5 +157,49 @@ describe('ProviderCard CTA logic', () => {
     );
     expect(screen.getByText('3 jobs posted')).toBeInTheDocument();
     expect(screen.getByText(/25 feb/i)).toBeInTheDocument();
+  });
+});
+
+describe('ProviderCard — derived provider (PE-287 Google Meet)', () => {
+  function meetItem(overrides: Partial<ProviderListItem> = {}): ProviderListItem {
+    return makeItem({
+      key: 'GOOGLE_MEET',
+      category: 'VIDEO',
+      displayName: 'Google Meet',
+      derivedFrom: 'GOOGLE_CALENDAR',
+      ...overrides,
+    });
+  }
+
+  it('NOT_CONNECTED → shows Connect (routes to source via parent), no overflow', () => {
+    const onConnect = vi.fn();
+    render(
+      <ProviderCard
+        item={meetItem({ status: 'NOT_CONNECTED' })}
+        canManage={true}
+        onConnect={onConnect}
+        onConfigure={NOOP}
+        onDisconnect={NOOP}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^connect$/i }));
+    expect(onConnect).toHaveBeenCalledOnce();
+    // Derived cards never offer the overflow/disconnect menu.
+    expect(screen.queryByRole('button', { name: /more actions/i })).toBeNull();
+  });
+
+  it('CONNECTED → shows "via Google Calendar" label, no Configure, no Disconnect', () => {
+    render(
+      <ProviderCard
+        item={meetItem({ status: 'CONNECTED', accountLabel: 'via Google Calendar' })}
+        canManage={true}
+        onConnect={NOOP}
+        onConfigure={NOOP}
+        onDisconnect={NOOP}
+      />,
+    );
+    expect(screen.getByText('via Google Calendar')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /configure/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /more actions/i })).toBeNull();
   });
 });
