@@ -429,7 +429,7 @@ describe('PE-368 — special-character-only notes validation', () => {
     expect(mockSubmitScorecard).not.toHaveBeenCalled();
   });
 
-  it('blocks submission when a criterion note contains only special characters', async () => {
+  it('blocks submission when a criterion note contains only special characters and names the criterion', async () => {
     const user = userEvent.setup();
     renderPanel({ interview: PHONE_INTERVIEW });
 
@@ -439,7 +439,10 @@ describe('PE-368 — special-character-only notes validation', () => {
 
     await waitFor(() => {
       expect(mockAddToast).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'error', title: expect.stringContaining('letter or number') }),
+        expect.objectContaining({
+          type: 'error',
+          title: 'Communication notes must contain at least one letter or number',
+        }),
       );
     });
     expect(mockSubmitScorecard).not.toHaveBeenCalled();
