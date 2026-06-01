@@ -147,6 +147,36 @@ export async function completeInterview(
   });
 }
 
+// PE-369: Reschedule a SCHEDULED interview. Sends only the timing fields the
+// dialog edits; the backend cascades the new time to every CONNECTED calendar
+// and video integration that previously synced this interview.
+export interface RescheduleInterviewBody {
+  scheduledAt: string;
+  durationMinutes: number;
+}
+
+export async function rescheduleInterview(
+  tenantId: string,
+  interviewId: string,
+  body: RescheduleInterviewBody,
+): Promise<InterviewScheduleResponse> {
+  return apiClient<InterviewScheduleResponse>(`/recruit/interviews/${interviewId}`, {
+    method: 'PUT',
+    body,
+    tenantId,
+  });
+}
+
+// PE-369: Soft-cancel an interview (status -> CANCELLED, never hard-deleted).
+// Returns 204 No Content. No body — apiClient omits Content-Type when body is
+// undefined, which the backend requires for empty requests.
+export async function cancelInterview(tenantId: string, interviewId: string): Promise<void> {
+  return apiClient<void>(`/recruit/interviews/${interviewId}`, {
+    method: 'DELETE',
+    tenantId,
+  });
+}
+
 export async function submitScorecard(
   tenantId: string,
   interviewId: string,
