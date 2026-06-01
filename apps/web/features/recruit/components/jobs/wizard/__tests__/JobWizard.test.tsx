@@ -44,6 +44,14 @@ vi.mock('../../../../stores/authStore', () => ({
   ),
 }));
 
+// UI store — spy on addToast so we can assert the publish success toast (PE-365)
+const mockAddToast = vi.hoisted(() => vi.fn());
+vi.mock('../../../../stores/uiStore', () => ({
+  useUiStore: vi.fn((selector: (s: { addToast: typeof mockAddToast }) => unknown) =>
+    selector({ addToast: mockAddToast }),
+  ),
+}));
+
 // Mutation hooks
 const mockCreateJob = vi.hoisted(() => vi.fn());
 const mockUpdateJob = vi.hoisted(() => vi.fn());
@@ -214,6 +222,18 @@ function makeQueryClient() {
 // by a missing employment type selection (PE-270 removed the FULL_TIME default).
 const WIZARD_INITIAL_DATA = { type: 'FULL_TIME' } as unknown as JobPosting;
 
+// Fully valid job so handlePublish passes full-form validation and reaches the
+// success path: title ≥3, employmentType, REMOTE work model (no office location
+// needed), description ≥100 plaintext chars, and at least one job board.
+const PUBLISH_READY_DATA = {
+  type: 'FULL_TIME',
+  workModel: 'REMOTE',
+  title: 'Senior Software Engineer',
+  description:
+    'This is a detailed job description that comfortably exceeds the one hundred character minimum required to publish a role.',
+  jobBoards: ['linkedin'],
+} as unknown as JobPosting;
+
 function renderWizard() {
   return render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -352,6 +372,28 @@ describe('AC3 — Publish requires at least one job board', () => {
 
     expect(mockPublishJob).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
+// ── AC1 + PE-365: Publish success path ────────────────────────────────────
+describe('AC1 — Publish success', () => {
+  it('creates, publishes, shows a success toast, then redirects', async () => {
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="create" initialData={PUBLISH_READY_DATA} />
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /publish job/i }));
+
+    await waitFor(() => expect(mockCreateJob).toHaveBeenCalledTimes(1));
+    expect(mockPublishJob).toHaveBeenCalledWith('created-job-id');
+    expect(mockAddToast).toHaveBeenCalledWith({
+      type: 'success',
+      title: 'Job published successfully',
+    });
+    expect(mockPush).toHaveBeenCalledWith('/recruit/jobs');
   });
 });
 

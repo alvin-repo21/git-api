@@ -422,9 +422,14 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         setSavedJobId(jobId);
       }
 
-      if (!initialData?.status || initialData.status === 'DRAFT') {
+      const didPublish = !initialData?.status || initialData.status === 'DRAFT';
+      if (didPublish) {
         await publishJob.mutateAsync(jobId!);
       }
+      addToast({
+        type: 'success',
+        title: didPublish ? 'Job published successfully' : 'Job updated',
+      });
       router.push('/recruit/jobs');
     } catch (error) {
       console.error('Failed to publish:', error);
@@ -439,7 +444,7 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     } finally {
       setIsSaving(false);
     }
-  }, [form, savedJobId, createJob, updateJob, publishJob, router, enforceCrossFieldErrors]);
+  }, [form, savedJobId, createJob, updateJob, publishJob, router, addToast, enforceCrossFieldErrors]);
 
   const StepComponent = STEP_COMPONENTS[activeStep];
 
