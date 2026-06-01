@@ -60,7 +60,7 @@ function SubjectInput({
 
 export interface TemplateForm {
   name: string;
-  type: TemplateType;
+  type: TemplateType | '';
   subject: string;
   body: string;
 }
@@ -173,11 +173,10 @@ export default function TemplateEditorDrawer({
               </Label>
               <Select
                 value={form.type}
-                defaultValue="INTERVIEW"
                 onValueChange={(value) => onChange({ type: value as TemplateType })}
               >
                 <SelectTrigger className="w-full h-10! text-[14px] font-medium rounded-[10px] border border-gray-200">
-                  <SelectValue placeholder="Select type" />
+                  <SelectValue placeholder="Select template type" />
                 </SelectTrigger>
                 <SelectContent>
                   {TYPE_OPTIONS.map((t) => (
@@ -295,7 +294,7 @@ export default function TemplateEditorDrawer({
             <button
               type="button"
               onClick={handleSave}
-              disabled={saving || !form.name.trim() || !form.subject.trim()}
+              disabled={saving || !form.name.trim() || !form.subject.trim() || !form.type}
               className="flex items-center gap-2 px-5 py-2 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
               style={{ background: 'linear-gradient(135deg, #4F46E5, #6366F1)' }}
             >

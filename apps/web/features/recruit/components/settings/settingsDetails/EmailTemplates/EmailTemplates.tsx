@@ -26,6 +26,7 @@ import {
 } from '@/features/recruit/hooks/useEmailTemplates';
 import type {
   EmailTemplate,
+  EmailTemplatePayload,
   EmailTemplateType as TemplateType,
 } from '@/features/recruit/api/settings/emailTemplates';
 import TemplateEditorDrawer from './TemplateEditorDrawer';
@@ -134,7 +135,7 @@ function MoreMenu({
   );
 }
 
-const EMPTY_FORM = { name: '', type: 'INTERVIEW' as TemplateType, subject: '', body: '' };
+const EMPTY_FORM: TemplateForm = { name: '', type: '', subject: '', body: '' };
 const CATEGORIES: Array<'All' | TemplateType> = ['All', 'INTERVIEW', 'OFFER', 'CUSTOM'];
 
 export default function EmailTemplates() {
@@ -181,10 +182,16 @@ export default function EmailTemplates() {
   }
 
   function handleSave() {
-    if (!form.name.trim() || !form.subject.trim()) return;
+    if (!form.name.trim() || !form.subject.trim() || !form.type) return;
+    const payload: EmailTemplatePayload = {
+      name: form.name,
+      type: form.type,
+      subject: form.subject,
+      body: form.body,
+    };
     if (editingTemplate) {
       updateTemplate.mutate(
-        { id: editingTemplate.id, payload: form },
+        { id: editingTemplate.id, payload },
         {
           onSuccess: () => {
             addToast({ type: 'success', title: 'Template updated' });
@@ -200,7 +207,7 @@ export default function EmailTemplates() {
         },
       );
     } else {
-      createTemplate.mutate(form, {
+      createTemplate.mutate(payload, {
         onSuccess: () => {
           addToast({ type: 'success', title: 'Template created' });
           closeEditor();
