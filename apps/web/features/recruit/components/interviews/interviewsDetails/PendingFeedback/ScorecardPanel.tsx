@@ -7,6 +7,7 @@ import { useUiStore } from '@/features/recruit/stores/uiStore';
 import { useAuthStore } from '@/features/recruit/stores/authStore';
 import {
   getScorecardTemplate,
+  SubmitScorecardSchema,
   type InterviewType,
   type ScorecardSectionDefinition,
   type SubmitScorecard,
@@ -58,10 +59,6 @@ const SUGGESTED_QUESTIONS: { id: string; question: string }[] = [
   { id: 'q7', question: 'Tell me about a time you failed and what you learned.' },
   { id: 'q8', question: 'How do you stay current with industry trends and developments?' },
 ];
-
-function hasAlphanumeric(str: string): boolean {
-  return /[a-zA-Z0-9]/.test(str);
-}
 
 function StarRating({
   value,
@@ -207,19 +204,6 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
       return;
     }
 
-    if (notes.trim() && !hasAlphanumeric(notes)) {
-      addToast({ type: 'error', title: 'Notes must contain at least one letter or number' });
-      return;
-    }
-
-    for (const c of criteria) {
-      const note = criteriaNotes[c.key] ?? '';
-      if (note.trim() && !hasAlphanumeric(note)) {
-        addToast({ type: 'error', title: `${c.label} notes must contain at least one letter or number` });
-        return;
-      }
-    }
-
     const sections: Record<string, { rating?: number; notes?: string }> = {};
     criteria.forEach((c) => {
       const rating = criteriaScores[c.key];
@@ -232,12 +216,20 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
       }
     });
 
-    mutation.mutate({
+    const payload = {
       overallRating,
       recommendation,
       ...(Object.keys(sections).length > 0 ? { sections } : {}),
       ...(notes.trim() ? { notes: notes.trim() } : {}),
-    });
+    };
+
+    const result = SubmitScorecardSchema.safeParse(payload);
+    if (!result.success) {
+      addToast({ type: 'error', title: result.error.issues[0]?.message ?? 'Please review your input' });
+      return;
+    }
+
+    mutation.mutate(result.data);
   }
 
   const applicant = interview.applicants;
