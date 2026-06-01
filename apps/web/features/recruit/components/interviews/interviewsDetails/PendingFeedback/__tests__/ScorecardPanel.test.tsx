@@ -410,3 +410,63 @@ describe('Private review checkbox', () => {
     expect(checkbox).toBeChecked();
   });
 });
+
+// ── PE-368: special-character-only notes validation ───────────────────────
+describe('PE-368 — special-character-only notes validation', () => {
+  it('blocks submission and shows an error toast when main notes contains only special characters', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.type(screen.getByPlaceholderText(/overall impression/i), '!@#$%^&*()');
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error', title: expect.stringContaining('letter or number') }),
+      );
+    });
+    expect(mockSubmitScorecard).not.toHaveBeenCalled();
+  });
+
+  it('blocks submission when a criterion note contains only special characters', async () => {
+    const user = userEvent.setup();
+    renderPanel({ interview: PHONE_INTERVIEW });
+
+    await user.type(screen.getByPlaceholderText(/notes on communication/i), '!!!###$$$%%%^^^');
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error', title: expect.stringContaining('letter or number') }),
+      );
+    });
+    expect(mockSubmitScorecard).not.toHaveBeenCalled();
+  });
+
+  it('allows submission when main notes contains alphanumeric characters mixed with special chars', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.type(screen.getByPlaceholderText(/overall impression/i), 'Great! 100% recommended.');
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockSubmitScorecard).toHaveBeenCalled();
+    });
+  });
+
+  it('allows submission when all notes fields are left empty', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Neutral' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockSubmitScorecard).toHaveBeenCalled();
+    });
+  });
+});

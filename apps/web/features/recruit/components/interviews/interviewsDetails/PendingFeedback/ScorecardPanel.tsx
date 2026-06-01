@@ -59,6 +59,10 @@ const SUGGESTED_QUESTIONS: { id: string; question: string }[] = [
   { id: 'q8', question: 'How do you stay current with industry trends and developments?' },
 ];
 
+function hasAlphanumeric(str: string): boolean {
+  return /[a-zA-Z0-9]/.test(str);
+}
+
 function StarRating({
   value,
   onChange,
@@ -201,6 +205,19 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
     if (!recommendation) {
       addToast({ type: 'error', title: 'Recommendation is required' });
       return;
+    }
+
+    if (notes.trim() && !hasAlphanumeric(notes)) {
+      addToast({ type: 'error', title: 'Notes must contain at least one letter or number' });
+      return;
+    }
+
+    for (const c of criteria) {
+      const note = criteriaNotes[c.key] ?? '';
+      if (note.trim() && !hasAlphanumeric(note)) {
+        addToast({ type: 'error', title: `${c.label} notes must contain at least one letter or number` });
+        return;
+      }
     }
 
     const sections: Record<string, { rating?: number; notes?: string }> = {};

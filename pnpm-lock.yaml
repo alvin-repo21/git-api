@@ -42,8 +42,8 @@ importers:
         specifier: ^1.5.2
         version: 1.5.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@payezy/contracts':
-        specifier: ^0.0.79
-        version: 0.0.79
+        specifier: ^0.0.81
+        version: 0.0.81
       '@payezy/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -695,8 +695,8 @@ packages:
   '@oxc-project/types@0.122.0':
     resolution: {integrity: sha512-oLAl5kBpV4w69UtFZ9xqcmTi+GENWOcPF7FCrczTiBbmC0ibXxCwyvZGbO39rCVEuLGAZM84DH0pUIyyv/YJzA==}
 
-  '@payezy/contracts@0.0.79':
-    resolution: {integrity: sha512-CSUTVi95fSjylwRNnwgIrCX8+AgsPBAhJ/oZHQgsvcj3NMXdH+HJzrKdkp6BTfb8xbD8cq0b3tLWuwz5EkLl4A==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.79/a241d991cf7ec92afa1563fcc026ec5fd0068c6d}
+  '@payezy/contracts@0.0.81':
+    resolution: {integrity: sha512-fZn2EaXAKwFSoxPnVv+cEyy2uQrgboSdvjnbBAUoZU6dkSKWNQF2BwomMj5BpyI09J07I6s6qq1AtQVEfkzhYw==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.81/c8abd3cea8de307a0ebf3af473ab5afda46dcc4d}
 
   '@radix-ui/number@1.1.1':
     resolution: {integrity: sha512-MkKCwxlXTgz6CFoJx3pCwn07GKp36+aZyu/u2Ln2VrA5DcdyCZkASEDBTd8x5whTQQL5CiYf4prXKLcgQdv29g==}
@@ -3852,8 +3852,8 @@ packages:
     resolution: {integrity: sha512-j2Zq4NyQYG5XMST4cbs02Ak8iJUdxRM0XI5QyxXuZOzKOINmWurp3smXu3y5wDcJrptwpSjgXHzIQxR0omXljQ==}
     engines: {node: '>=12.0.0'}
 
-  tinyglobby@0.2.16:
-    resolution: {integrity: sha512-pn99VhoACYR8nFHhxqix+uvsbXineAasWm5ojXoN8xEwK5Kd3/TrhNn1wByuD52UxWRLy8pu+kRMniEi6Eq9Zg==}
+  tinyglobby@0.2.17:
+    resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
 
   tinyrainbow@3.1.0:
@@ -4623,7 +4623,7 @@ snapshots:
 
   '@oxc-project/types@0.122.0': {}
 
-  '@payezy/contracts@0.0.79':
+  '@payezy/contracts@0.0.81':
     dependencies:
       '@casl/ability': 6.8.0
       zod: 3.25.76
@@ -8072,7 +8072,7 @@ snapshots:
       fdir: 6.5.0(picomatch@4.0.4)
       picomatch: 4.0.4
 
-  tinyglobby@0.2.16:
+  tinyglobby@0.2.17:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.4)
       picomatch: 4.0.4
@@ -8241,7 +8241,7 @@ snapshots:
       picomatch: 4.0.4
       postcss: 8.5.15
       rolldown: 1.0.0-rc.12(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)
-      tinyglobby: 0.2.16
+      tinyglobby: 0.2.17
     optionalDependencies:
       '@types/node': 22.19.15
       fsevents: 2.3.3
