@@ -56,6 +56,12 @@ export function replaceMergeFields(html: string): string {
     );
 }
 
+// PE-339: a name/subject made up of only special characters is invalid.
+// Mirrors the backend rule (must contain at least one Unicode letter or number).
+export function hasAlphanumeric(value: string): boolean {
+  return /[\p{L}\p{N}]/u.test(value);
+}
+
 export function relativeTime(dateStr: string | null | undefined): string {
   if (!dateStr) return 'Never';
   const diff = Date.now() - new Date(dateStr).getTime();

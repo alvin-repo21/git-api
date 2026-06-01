@@ -4,7 +4,10 @@ import { X, Mail, Pencil } from 'lucide-react';
 import { replaceMergeFields, TYPE_ICON_CONFIG } from './templateUtils';
 import type { TemplateForm } from './TemplateEditorDrawer';
 
-const TYPE_TO_CONFIG_KEY: Record<TemplateForm['type'], keyof typeof TYPE_ICON_CONFIG> = {
+const TYPE_TO_CONFIG_KEY: Record<
+  Exclude<TemplateForm['type'], ''>,
+  keyof typeof TYPE_ICON_CONFIG
+> = {
   INTERVIEW: 'interview_invite',
   OFFER: 'offer_letter',
   CUSTOM: 'custom',
@@ -21,13 +24,13 @@ export default function TemplatePreviewModal({
   onClose,
   onEdit,
 }: TemplatePreviewModalProps) {
-  const cfg = TYPE_ICON_CONFIG[TYPE_TO_CONFIG_KEY[template.type]];
+  const cfg = TYPE_ICON_CONFIG[template.type ? TYPE_TO_CONFIG_KEY[template.type] : 'custom'];
   const previewSubject = replaceMergeFields(template.subject);
   const previewBody = replaceMergeFields(template.body);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-70 flex items-center justify-center p-4"
       style={{
         background: 'rgba(15,23,42,0.5)',
         backdropFilter: 'blur(6px)',
