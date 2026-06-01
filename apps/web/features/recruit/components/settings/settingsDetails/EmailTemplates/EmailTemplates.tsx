@@ -33,7 +33,7 @@ import TemplateEditorDrawer from './TemplateEditorDrawer';
 import TemplatePreviewModal from './TemplatePreviewModal';
 import SendTestEmailModal from './SendTestEmailModal';
 import type { TemplateForm } from './TemplateEditorDrawer';
-import { relativeTime } from './templateUtils';
+import { hasAlphanumeric, relativeTime } from './templateUtils';
 
 const TYPE_LABELS: Record<TemplateType, string> = {
   INTERVIEW: 'Interview',
@@ -183,6 +183,7 @@ export default function EmailTemplates() {
 
   function handleSave() {
     if (!form.name.trim() || !form.subject.trim() || !form.type) return;
+    if (!hasAlphanumeric(form.name) || !hasAlphanumeric(form.subject)) return;
     const payload: EmailTemplatePayload = {
       name: form.name,
       type: form.type,

@@ -14,6 +14,7 @@ import {
 } from '@payezy/ui';
 import TemplatePreviewModal from './TemplatePreviewModal';
 import MergeFieldChips from './MergeFieldChips';
+import { hasAlphanumeric } from './templateUtils';
 import TemplateRichEditor, { RichEditorHandle } from './TemplateRichEditor';
 
 type TemplateType = 'INTERVIEW' | 'OFFER' | 'CUSTOM';
@@ -88,6 +89,9 @@ export default function TemplateEditorDrawer({
   const handleClose = onClose;
   const handleSave = onSave;
   const isNew = !isEditing;
+
+  const nameInvalid = !!form.name.trim() && !hasAlphanumeric(form.name);
+  const subjectInvalid = !!form.subject.trim() && !hasAlphanumeric(form.subject);
 
   const VISIBLE_COUNT = 4;
   const displayFields = showAll ? MERGE_FIELDS : MERGE_FIELDS.slice(0, VISIBLE_COUNT);
@@ -166,6 +170,11 @@ export default function TemplateEditorDrawer({
                 placeholder="e.g. Thank You Email"
                 className="h-10 text-[14px] font-medium rounded-[10px] border border-gray-200"
               />
+              {nameInvalid && (
+                <p className="mt-1 text-[11px] font-medium text-red-500">
+                  Must contain at least one letter or number.
+                </p>
+              )}
             </div>
             <div>
               <Label className="block text-[12px] font-semibold text-gray-600 mb-1.5">
@@ -199,6 +208,11 @@ export default function TemplateEditorDrawer({
               mergeFields={MERGE_FIELDS}
               className="h-10 text-[14px] font-medium rounded-[10px] border border-gray-200"
             />
+            {subjectInvalid && (
+              <p className="mt-1 text-[11px] font-medium text-red-500">
+                Must contain at least one letter or number.
+              </p>
+            )}
             <div className="mt-2 flex items-center gap-1.5 flex-wrap">
               <span className="text-[11px] text-gray-400 font-medium">Insert:</span>
               {displayFields.map((f) => (
@@ -294,7 +308,14 @@ export default function TemplateEditorDrawer({
             <button
               type="button"
               onClick={handleSave}
-              disabled={saving || !form.name.trim() || !form.subject.trim() || !form.type}
+              disabled={
+                saving ||
+                !form.name.trim() ||
+                !form.subject.trim() ||
+                !form.type ||
+                nameInvalid ||
+                subjectInvalid
+              }
               className="flex items-center gap-2 px-5 py-2 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
               style={{ background: 'linear-gradient(135deg, #4F46E5, #6366F1)' }}
             >
