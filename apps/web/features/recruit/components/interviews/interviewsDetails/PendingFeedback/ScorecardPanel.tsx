@@ -7,6 +7,7 @@ import { useUiStore } from '@/features/recruit/stores/uiStore';
 import { useAuthStore } from '@/features/recruit/stores/authStore';
 import {
   getScorecardTemplate,
+  SubmitScorecardSchema,
   type InterviewType,
   type ScorecardSectionDefinition,
   type SubmitScorecard,
@@ -215,12 +216,27 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
       }
     });
 
-    mutation.mutate({
+    const payload = {
       overallRating,
       recommendation,
       ...(Object.keys(sections).length > 0 ? { sections } : {}),
       ...(notes.trim() ? { notes: notes.trim() } : {}),
-    });
+    };
+
+    const result = SubmitScorecardSchema.safeParse(payload);
+    if (!result.success) {
+      const issue = result.error.issues[0];
+      const path = issue?.path ?? [];
+      const criterionKey = path[0] === 'sections' && typeof path[1] === 'string' ? path[1] : null;
+      const label = criterionKey ? (criteria.find((c) => c.key === criterionKey)?.label ?? null) : null;
+      const title = label
+        ? `${label} notes must contain at least one letter or number`
+        : (issue?.message ?? 'Please review your input');
+      addToast({ type: 'error', title });
+      return;
+    }
+
+    mutation.mutate(result.data);
   }
 
   const applicant = interview.applicants;
