@@ -27,6 +27,7 @@ import { Button } from '@payezy/ui';
 import type { InterviewScheduleResponse } from '@payezy/contracts';
 import ScorecardPanel from '../PendingFeedback/ScorecardPanel';
 import ConfirmDialog from '../../../settings/settingsDetails/Team/ConfirmDialog';
+import VideoSyncBadge from './VideoSyncBadge';
 import { useCompleteInterview } from '../../../../hooks/useCompleteInterview';
 
 // PE-206: Calendar entries (TASK / REMINDER) cannot be marked completed.
@@ -263,6 +264,8 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                     </a>
                   </div>
                 )}
+                {/* PE-288 — attribution chip(s) showing which provider created the meeting. */}
+                <VideoSyncBadge videoSync={interview.videoSync} />
               </div>
             </SectionCard>
 
