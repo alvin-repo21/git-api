@@ -28,7 +28,9 @@ import type { InterviewScheduleResponse } from '@payezy/contracts';
 import ScorecardPanel from '../PendingFeedback/ScorecardPanel';
 import ConfirmDialog from '../../../settings/settingsDetails/Team/ConfirmDialog';
 import VideoSyncBadge from './VideoSyncBadge';
+import RescheduleInterviewDialog from './RescheduleInterviewDialog';
 import { useCompleteInterview } from '../../../../hooks/useCompleteInterview';
+import { useCancelInterview } from '../../../../hooks/useCancelInterview';
 
 // PE-206: Calendar entries (TASK / REMINDER) cannot be marked completed.
 const NON_INTERVIEW_TYPES: ReadonlySet<string> = new Set(['TASK', 'REMINDER']);
@@ -103,7 +105,10 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
   const [scorecardOpen, setScorecardOpen] = useState(false);
   const [scorecardSubmitted, setScorecardSubmitted] = useState(false);
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const completeMutation = useCompleteInterview();
+  const cancelMutation = useCancelInterview();
   const { formatTime, formatLongDate } = useDateTimeFormat();
 
   if (!interview) return null;
@@ -434,6 +439,7 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                     variant="outline"
                     size="sm"
                     className="rounded-full text-[12px] font-semibold flex-1"
+                    onClick={() => setRescheduleOpen(true)}
                   >
                     Reschedule
                   </Button>
@@ -442,6 +448,7 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
                     size="sm"
                     className="rounded-full text-[12px] font-semibold flex-1"
                     style={{ borderColor: '#DC2626', color: '#DC2626' }}
+                    onClick={() => setCancelConfirmOpen(true)}
                   >
                     Cancel Interview
                   </Button>
@@ -489,6 +496,32 @@ export function InterviewDetailPanel({ interview, onClose }: Props) {
           })
         }
         onClose={() => setCompleteConfirmOpen(false)}
+      />
+
+      <RescheduleInterviewDialog
+        open={rescheduleOpen}
+        interview={interview}
+        onClose={() => setRescheduleOpen(false)}
+        onRescheduled={onClose}
+      />
+
+      <ConfirmDialog
+        open={cancelConfirmOpen}
+        tone="danger"
+        title="Cancel this interview?"
+        description="The interview will be marked cancelled and any connected calendar events and meetings will be removed. This cannot be undone."
+        confirmLabel="Cancel Interview"
+        cancelLabel="Keep Interview"
+        isPending={cancelMutation.isPending}
+        onConfirm={() =>
+          cancelMutation.mutate(interview.id, {
+            onSuccess: () => {
+              setCancelConfirmOpen(false);
+              onClose();
+            },
+          })
+        }
+        onClose={() => setCancelConfirmOpen(false)}
       />
     </>
   );
