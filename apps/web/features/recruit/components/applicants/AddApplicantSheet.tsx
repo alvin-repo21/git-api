@@ -596,47 +596,46 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
                     <X size={13} />
                   </button>
                 </div>
-              ) : isEditMode && editDetail?.candidate.cvS3Key ? (
-                // Edit mode with a CV already on file. We don't store the original
-                // filename, so show a generic label + a Replace affordance. Uploading
-                // a new file re-triggers parse + autofill.
-                <div
-                  className="flex items-center justify-between rounded-[8px] px-3"
-                  style={{ height: 38, background: '#F8FAFC', border: '1.5px solid #E5E7EB' }}
-                >
-                  <div className="flex items-center gap-2 text-[12px] font-medium text-slate-600 truncate">
-                    <FileText size={13} className="text-slate-400 shrink-0" />
-                    {existingCvUrl?.url ? (
-                      <a
-                        href={existingCvUrl.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="truncate text-indigo-600 hover:underline"
+              ) : (isEditMode ? !!editDetail?.candidate.cvS3Key : !!prefillCandidateId) ? (
+                // Edit mode: existing CV on file with Replace affordance.
+                // Prefill mode (existing candidate selected via email suggestion): locked "Current CV" display.
+                <LockedInput locked={!isEditMode && !!prefillCandidateId}>
+                  <div
+                    className="flex items-center justify-between rounded-[8px] px-3"
+                    style={{ height: 38, background: '#F8FAFC', border: '1.5px solid #E5E7EB' }}
+                  >
+                    <div className="flex items-center gap-2 text-[12px] font-medium text-slate-600 truncate">
+                      <FileText size={13} className="text-slate-400 shrink-0" />
+                      {existingCvUrl?.url ? (
+                        <a
+                          href={existingCvUrl.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="truncate text-indigo-600 hover:underline"
+                        >
+                          {isEditMode
+                            ? `CV on file${(() => { const ext = editDetail!.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1]; return ext ? ` (.${ext.toLowerCase()})` : ''; })()}`
+                            : 'Current CV'}
+                        </a>
+                      ) : (
+                        <span className="truncate">
+                          {isEditMode
+                            ? `CV on file${(() => { const ext = editDetail!.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1]; return ext ? ` (.${ext.toLowerCase()})` : ''; })()}`
+                            : 'Current CV'}
+                        </span>
+                      )}
+                    </div>
+                    {isEditMode && (
+                      <button
+                        type="button"
+                        onClick={() => cvInputRef.current?.click()}
+                        className="ml-2 text-[12px] font-semibold text-indigo-600 hover:text-indigo-700 shrink-0"
                       >
-                        CV on file
-                        {(() => {
-                          const ext = editDetail.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1];
-                          return ext ? ` (.${ext.toLowerCase()})` : '';
-                        })()}
-                      </a>
-                    ) : (
-                      <span className="truncate">
-                        CV on file
-                        {(() => {
-                          const ext = editDetail.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1];
-                          return ext ? ` (.${ext.toLowerCase()})` : '';
-                        })()}
-                      </span>
+                        Replace
+                      </button>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => cvInputRef.current?.click()}
-                    className="ml-2 text-[12px] font-semibold text-indigo-600 hover:text-indigo-700 shrink-0"
-                  >
-                    Replace
-                  </button>
-                </div>
+                </LockedInput>
               ) : (
                 <button
                   type="button"
