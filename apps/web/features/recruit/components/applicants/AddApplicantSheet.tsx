@@ -28,12 +28,15 @@ import {
   fetchCandidateDetail,
   updateCandidate,
   uploadCandidateCv,
+  parseCvForFields,
   type CandidateEmailLookupResult,
+  type ParsedCvFields,
 } from '../../api/candidates';
 import { fetchApplicants } from '../../api/applicants';
 import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
+  MAX_CV_SIZE_BYTES,
   addApplicantSchema,
   type AddApplicantFormValues,
 } from '../../schemas/add-applicant.schema';
@@ -87,6 +90,11 @@ export default function AddApplicantSheet({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [appliedJobIds, setAppliedJobIds] = useState<Set<string>>(new Set());
   const [lockedFields, setLockedFields] = useState<Set<keyof AddApplicantFormValues>>(new Set());
+
+  // ── PE-336: CV parse-preview state ────────────────────────────────────────
+  const [cvParseStatus, setCvParseStatus] = useState<'idle' | 'parsing' | 'done' | 'error'>(
+    'idle',
+  );
 
   // ── Edit-mode: fetch candidate detail ────────────────────────────────────
   const { data: editDetail } = useQuery({
@@ -175,6 +183,7 @@ export default function AddApplicantSheet({
       setAppliedJobIds(new Set());
       setShowSuggestions(false);
       setLockedFields(new Set());
+      setCvParseStatus('idle');
     }
   }, [open, reset]);
 
@@ -255,6 +264,49 @@ export default function AddApplicantSheet({
         }
       })
       .catch(() => {});
+  }
+
+  // ── PE-336: parse an uploaded CV and pre-fill the form ────────────────────
+  // Only fields the CV yields are set; the backend already drops anything that
+  // would fail this form's rules, so autofill can't push the form into an error
+  // state. Email is skipped in edit mode (it's non-editable there). GDPR consent,
+  // job, source and employment preference are never auto-set.
+  function applyParsedFields(fields: ParsedCvFields) {
+    if (!isEditMode && fields.email) setValue('email', fields.email, { shouldValidate: true });
+    if (fields.firstName) setValue('firstName', fields.firstName, { shouldValidate: true });
+    if (fields.middleName) setValue('middleName', fields.middleName, { shouldValidate: true });
+    if (fields.lastName) setValue('lastName', fields.lastName, { shouldValidate: true });
+    if (fields.phone) setValue('phone', fields.phone, { shouldValidate: true });
+    if (fields.currentTitle) setValue('currentTitle', fields.currentTitle, { shouldValidate: true });
+    if (fields.addressLine1) setValue('addressLine1', fields.addressLine1, { shouldValidate: true });
+    if (fields.addressLine2) setValue('addressLine2', fields.addressLine2, { shouldValidate: true });
+    if (fields.town) setValue('town', fields.town, { shouldValidate: true });
+    if (fields.county) setValue('county', fields.county, { shouldValidate: true });
+    if (fields.postcode) setValue('postcode', fields.postcode, { shouldValidate: true });
+  }
+
+  async function handleCvSelected(file: File | null) {
+    setValue('cv', file ?? undefined, { shouldValidate: true });
+    if (cvInputRef.current && !file) cvInputRef.current.value = '';
+    if (!file) {
+      setCvParseStatus('idle');
+      return;
+    }
+    // Only parse files that pass the client-side rules — otherwise the field's
+    // own validation shows the AC error and we don't burn a request.
+    const validType = (ACCEPTED_CV_MIME_TYPES as readonly string[]).includes(file.type);
+    if (!validType || file.size > MAX_CV_SIZE_BYTES) {
+      setCvParseStatus('idle');
+      return;
+    }
+    setCvParseStatus('parsing');
+    try {
+      const { fields } = await parseCvForFields(tenantId, file);
+      applyParsedFields(fields);
+      setCvParseStatus('done');
+    } catch {
+      setCvParseStatus('error');
+    }
   }
 
   const apiError = (() => {
@@ -365,6 +417,73 @@ export default function AddApplicantSheet({
           noValidate
         >
           <div className="flex flex-col gap-4 px-6 py-5">
+            {/* CV Upload (PE-191 / PE-336) — first field; on select it parses the
+                CV and auto-fills the fields below. */}
+            <Field
+              label="CV"
+              error={errors.cv?.message as string | undefined}
+              hint="Accepted formats: PDF, DOC, DOCX. Max size: 10MB"
+            >
+              <Input
+                ref={cvInputRef}
+                type="file"
+                accept={`${ACCEPTED_CV_EXTENSIONS},${ACCEPTED_CV_MIME_TYPES.join(',')}`}
+                className="hidden"
+                onChange={(e) => void handleCvSelected(e.target.files?.[0] ?? null)}
+              />
+              {selectedCv instanceof File ? (
+                <div
+                  className="flex items-center justify-between rounded-[8px] px-3"
+                  style={{
+                    height: 38,
+                    background: '#F5F3FF',
+                    border: '1.5px solid #DDD6FE',
+                  }}
+                >
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-slate-700 truncate">
+                    <FileText size={13} className="text-indigo-500 shrink-0" />
+                    <span className="truncate">{selectedCv.name}</span>
+                    <span className="text-slate-400 shrink-0">
+                      ({Math.max(1, Math.round(selectedCv.size / 1024))} KB)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleCvSelected(null)}
+                    className="ml-2 text-slate-400 hover:text-slate-600 shrink-0"
+                    aria-label="Remove CV"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => cvInputRef.current?.click()}
+                  className={`${inputClass(!!errors.cv)} flex items-center gap-2 text-left`}
+                >
+                  <Upload size={13} className="text-slate-400 shrink-0" />
+                  <span className="text-slate-400">Choose a file…</span>
+                </button>
+              )}
+              {cvParseStatus === 'parsing' && (
+                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-indigo-500">
+                  <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-indigo-300 border-t-indigo-500" />
+                  Reading CV…
+                </p>
+              )}
+              {cvParseStatus === 'done' && (
+                <p className="mt-1.5 text-[11px] font-medium text-emerald-600">
+                  ✓ CV read — review the details below
+                </p>
+              )}
+              {cvParseStatus === 'error' && (
+                <p className="mt-1.5 text-[11px] text-amber-600">
+                  Couldn’t read the CV automatically — please fill the fields manually.
+                </p>
+              )}
+            </Field>
+
             {/* Name row */}
             <div className="grid grid-cols-3 gap-3">
               <Field label="First Name" required error={errors.firstName?.message}>
@@ -642,62 +761,6 @@ export default function AddApplicantSheet({
                   <FormTagPicker value={field.value} onChange={field.onChange} />
                 )}
               />
-            </Field>
-
-            {/* CV Upload (PE-191) */}
-            <Field
-              label="CV"
-              error={errors.cv?.message as string | undefined}
-              hint="Accepted formats: PDF, DOC, DOCX. Max size: 10MB"
-            >
-              <Input
-                ref={cvInputRef}
-                type="file"
-                accept={`${ACCEPTED_CV_EXTENSIONS},${ACCEPTED_CV_MIME_TYPES.join(',')}`}
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  setValue('cv', file ?? undefined, { shouldValidate: true });
-                }}
-              />
-              {selectedCv instanceof File ? (
-                <div
-                  className="flex items-center justify-between rounded-[8px] px-3"
-                  style={{
-                    height: 38,
-                    background: '#F5F3FF',
-                    border: '1.5px solid #DDD6FE',
-                  }}
-                >
-                  <div className="flex items-center gap-2 text-[12px] font-medium text-slate-700 truncate">
-                    <FileText size={13} className="text-indigo-500 shrink-0" />
-                    <span className="truncate">{selectedCv.name}</span>
-                    <span className="text-slate-400 shrink-0">
-                      ({Math.max(1, Math.round(selectedCv.size / 1024))} KB)
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setValue('cv', undefined, { shouldValidate: true });
-                      if (cvInputRef.current) cvInputRef.current.value = '';
-                    }}
-                    className="ml-2 text-slate-400 hover:text-slate-600 shrink-0"
-                    aria-label="Remove CV"
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => cvInputRef.current?.click()}
-                  className={`${inputClass(!!errors.cv)} flex items-center gap-2 text-left`}
-                >
-                  <Upload size={13} className="text-slate-400 shrink-0" />
-                  <span className="text-slate-400">Choose a file…</span>
-                </button>
-              )}
             </Field>
 
             {/* Cover Letter */}
