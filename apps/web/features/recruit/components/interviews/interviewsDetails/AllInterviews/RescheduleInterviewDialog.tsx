@@ -61,16 +61,25 @@ export default function RescheduleInterviewDialog({
   const [time, setTime] = useState('');
   const [durationMinutes, setDurationMinutes] = useState(60);
 
-  // Pre-fill from the interview's current schedule each time the dialog opens.
+  // Pre-fill from the interview's current schedule each time the dialog opens,
+  // and clear any prior conflict error so a stale banner doesn't linger.
   useEffect(() => {
     if (!open || !interview) return;
     const d = new Date(interview.scheduledAt);
     setDate(format(d, 'yyyy-MM-dd'));
     setTime(format(d, 'HH:mm'));
     setDurationMinutes(interview.durationMinutes);
+    mutation.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, interview]);
 
   if (!open || !interview) return null;
+
+  // PE-341: the backend returns 409 with a specific message when the candidate or
+  // an interviewer already has an overlapping interview. Show it inline.
+  const err = mutation.error as { statusCode?: number; message?: string } | null;
+  const conflictMessage =
+    err && err.statusCode === 409 && typeof err.message === 'string' ? err.message : null;
 
   const canSubmit = Boolean(date && time) && !mutation.isPending;
 
@@ -119,6 +128,14 @@ export default function RescheduleInterviewDialog({
         </div>
 
         <div className="px-6 py-5 space-y-4">
+          {conflictMessage && (
+            <div
+              className="rounded-[8px] px-3 py-2.5 text-[12px] text-red-700"
+              style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}
+            >
+              {conflictMessage}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date" icon={<Calendar size={11} />}>
               <DatePicker

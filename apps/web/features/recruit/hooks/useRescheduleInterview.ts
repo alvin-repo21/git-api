@@ -53,6 +53,9 @@ export function useRescheduleInterview() {
     },
     onError: (error) => {
       const { statusCode, code } = asApiError(error);
+      // PE-341: time-slot conflicts (409) carry a specific backend message and are
+      // shown inline in the reschedule dialog, not as a toast — skip the toast here.
+      if (statusCode === 409) return;
       const title =
         statusCode === 403
           ? "You don't have permission to reschedule interviews"
