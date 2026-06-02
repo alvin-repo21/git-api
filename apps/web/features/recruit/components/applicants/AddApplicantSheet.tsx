@@ -28,12 +28,15 @@ import {
   updateCandidate,
   uploadCandidateCv,
   fetchCandidateCvUrl,
+  parseCvForFields,
   type CandidateEmailLookupResult,
+  type ParsedCvFields,
 } from '../../api/candidates';
 import { fetchApplicants } from '../../api/applicants';
 import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
+  MAX_CV_SIZE_BYTES,
   addApplicantSchema,
   type AddApplicantFormValues,
 } from '../../schemas/add-applicant.schema';
@@ -107,6 +110,14 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
   const [appliedJobIds, setAppliedJobIds] = useState<Set<string>>(new Set());
   const [lockedFields, setLockedFields] = useState<Set<keyof AddApplicantFormValues>>(new Set());
   const [prefillCandidateId, setPrefillCandidateId] = useState<string | null>(null);
+
+  // ── PE-336: CV parse-preview state ────────────────────────────────────────
+  const [cvParseStatus, setCvParseStatus] = useState<'idle' | 'parsing' | 'done' | 'error'>('idle');
+  // Fields most recently auto-filled from the CV — drives the "from CV" marker.
+  // A field is removed from the set as soon as the user edits it.
+  const [cvFilledFields, setCvFilledFields] = useState<Set<keyof AddApplicantFormValues>>(
+    new Set(),
+  );
 
   // ── Edit-mode: fetch full applicant detail (candidate + application + tags) ──
   const { data: editDetail } = useApplicantDetail(
@@ -240,6 +251,8 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
       setShowSuggestions(false);
       setLockedFields(new Set());
       setPrefillCandidateId(null);
+      setCvParseStatus('idle');
+      setCvFilledFields(new Set());
     }
   }, [open, reset]);
 
@@ -318,7 +331,10 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
     if (c.county != null) locked.add('county');
     if (c.postcode != null) locked.add('postcode');
     if (c.employmentPreference != null) {
-      setValue('employmentPreference', c.employmentPreference as AddApplicantFormValues['employmentPreference']);
+      setValue(
+        'employmentPreference',
+        c.employmentPreference as AddApplicantFormValues['employmentPreference'],
+      );
       locked.add('employmentPreference');
     }
     if (c.coverLetterText != null) {
@@ -344,6 +360,80 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
         }
       })
       .catch(() => {});
+  }
+
+  // ── PE-336: parse an uploaded CV and pre-fill the form ────────────────────
+  // Only fields the CV yields are set; the backend already drops anything that
+  // would fail this form's rules, so autofill can't push the form into an error
+  // state. Email is skipped in edit mode (it's non-editable there). GDPR consent,
+  // job, source and employment preference are never auto-set.
+  function applyParsedFields(fields: ParsedCvFields) {
+    const filled = new Set<keyof AddApplicantFormValues>();
+    const fill = (key: keyof AddApplicantFormValues, value: string | undefined) => {
+      if (!value) return;
+      setValue(key, value, { shouldValidate: true });
+      filled.add(key);
+    };
+    // Email is non-editable in edit mode, so never overwrite it there.
+    if (!isEditMode) fill('email', fields.email);
+    fill('firstName', fields.firstName);
+    fill('middleName', fields.middleName);
+    fill('lastName', fields.lastName);
+    fill('phone', fields.phone);
+    fill('currentTitle', fields.currentTitle);
+    fill('addressLine1', fields.addressLine1);
+    fill('addressLine2', fields.addressLine2);
+    fill('town', fields.town);
+    fill('county', fields.county);
+    fill('postcode', fields.postcode);
+    setCvFilledFields(filled);
+  }
+
+  // Drop the "from CV" marker for a field once the recruiter edits it.
+  function clearCvMark(name: keyof AddApplicantFormValues) {
+    setCvFilledFields((prev) => {
+      if (!prev.has(name)) return prev;
+      const next = new Set(prev);
+      next.delete(name);
+      return next;
+    });
+  }
+
+  // register() wrapper that clears the field's "from CV" marker on first edit.
+  function cvAwareRegister(name: keyof AddApplicantFormValues) {
+    const reg = register(name);
+    return {
+      ...reg,
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+        clearCvMark(name);
+        return reg.onChange(e);
+      },
+    };
+  }
+
+  async function handleCvSelected(file: File | null) {
+    setValue('cv', file ?? undefined, { shouldValidate: true });
+    if (cvInputRef.current && !file) cvInputRef.current.value = '';
+    if (!file) {
+      setCvParseStatus('idle');
+      setCvFilledFields(new Set());
+      return;
+    }
+    // Only parse files that pass the client-side rules — otherwise the field's
+    // own validation shows the AC error and we don't burn a request.
+    const validType = (ACCEPTED_CV_MIME_TYPES as readonly string[]).includes(file.type);
+    if (!validType || file.size > MAX_CV_SIZE_BYTES) {
+      setCvParseStatus('idle');
+      return;
+    }
+    setCvParseStatus('parsing');
+    try {
+      const { fields } = await parseCvForFields(tenantId, file);
+      applyParsedFields(fields);
+      setCvParseStatus('done');
+    } catch {
+      setCvParseStatus('error');
+    }
   }
 
   const apiError = (() => {
@@ -380,7 +470,9 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
       });
       if (values.cv instanceof File) {
         await uploadCandidateCv(tenantId, candidateId, values.cv);
-        void queryClient.invalidateQueries({ queryKey: ['candidate-cv-url', tenantId, candidateId] });
+        void queryClient.invalidateQueries({
+          queryKey: ['candidate-cv-url', tenantId, candidateId],
+        });
         void queryClient.invalidateQueries({ queryKey: ['candidate-cv', tenantId, candidateId] });
       }
       void queryClient.invalidateQueries({ queryKey: ['applicants'] });
@@ -457,35 +549,139 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
           noValidate
         >
           <div className="flex flex-col gap-4 px-6 py-5">
+            {/* CV Upload (PE-191 / PE-336) — first field; on select it parses the
+                CV and auto-fills the fields below. */}
+            <Field
+              label="CV"
+              error={errors.cv?.message as string | undefined}
+              hint={
+                selectedCv instanceof File
+                  ? undefined
+                  : 'Accepted formats: PDF, DOC, DOCX. Max size: 10MB'
+              }
+            >
+              <Input
+                ref={cvInputRef}
+                type="file"
+                accept={`${ACCEPTED_CV_EXTENSIONS},${ACCEPTED_CV_MIME_TYPES.join(',')}`}
+                className="hidden"
+                onChange={(e) => void handleCvSelected(e.target.files?.[0] ?? null)}
+              />
+              {selectedCv instanceof File ? (
+                <div
+                  className="flex items-center justify-between rounded-[8px] px-3"
+                  style={{
+                    height: 38,
+                    background: '#F5F3FF',
+                    border: '1.5px solid #DDD6FE',
+                  }}
+                >
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-slate-700 truncate">
+                    <FileText size={13} className="text-indigo-500 shrink-0" />
+                    <span className="truncate">{selectedCv.name}</span>
+                    <span className="text-slate-400 shrink-0">
+                      ({Math.max(1, Math.round(selectedCv.size / 1024))} KB)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleCvSelected(null)}
+                    className="ml-2 text-slate-400 hover:text-slate-600 shrink-0"
+                    aria-label="Remove CV"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ) : isEditMode && editDetail?.candidate.cvS3Key ? (
+                // Edit mode with a CV already on file. We don't store the original
+                // filename, so show a generic label + a Replace affordance. Uploading
+                // a new file re-triggers parse + autofill.
+                <div
+                  className="flex items-center justify-between rounded-[8px] px-3"
+                  style={{ height: 38, background: '#F8FAFC', border: '1.5px solid #E5E7EB' }}
+                >
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-slate-600 truncate">
+                    <FileText size={13} className="text-slate-400 shrink-0" />
+                    <span className="truncate">
+                      CV on file
+                      {(() => {
+                        const ext = editDetail.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1];
+                        return ext ? ` (.${ext.toLowerCase()})` : '';
+                      })()}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => cvInputRef.current?.click()}
+                    className="ml-2 text-[12px] font-semibold text-indigo-600 hover:text-indigo-700 shrink-0"
+                  >
+                    Replace
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => cvInputRef.current?.click()}
+                  className={`${inputClass(!!errors.cv)} flex items-center gap-2 text-left`}
+                >
+                  <Upload size={13} className="text-slate-400 shrink-0" />
+                  <span className="text-slate-400">Choose a file…</span>
+                </button>
+              )}
+              {cvParseStatus === 'parsing' && (
+                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-indigo-500">
+                  <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-indigo-300 border-t-indigo-500" />
+                  Reading CV…
+                </p>
+              )}
+              {cvParseStatus === 'done' &&
+                (cvFilledFields.size > 0 ? (
+                  <p className="mt-1.5 text-[11px] font-medium text-emerald-600">
+                    ✓ CV read — {cvFilledFields.size} field
+                    {cvFilledFields.size === 1 ? '' : 's'} filled below (highlighted). Please
+                    review.
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-[11px] text-amber-600">
+                    CV read, but no details could be auto-filled — please fill the fields manually.
+                  </p>
+                ))}
+              {cvParseStatus === 'error' && (
+                <p className="mt-1.5 text-[11px] text-amber-600">
+                  Couldn’t read the CV automatically — please fill the fields manually.
+                </p>
+              )}
+            </Field>
+
             {/* Name row */}
             <div className="grid grid-cols-3 gap-3">
               <Field label="First Name" required error={errors.firstName?.message}>
                 <LockedInput locked={lockedFields.has('firstName')}>
                   <Input
-                    {...register('firstName')}
+                    {...cvAwareRegister('firstName')}
                     placeholder="e.g. Jane"
                     readOnly={lockedFields.has('firstName')}
-                    className={`${lockedFields.has('firstName') ? lockedInputClass() : inputClass(!!errors.firstName)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('firstName') ? lockedInputClass() : inputClass(!!errors.firstName, cvFilledFields.has('firstName'))} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
               </Field>
               <Field label="Middle Name" error={errors.middleName?.message}>
                 <LockedInput locked={lockedFields.has('middleName')}>
                   <Input
-                    {...register('middleName')}
+                    {...cvAwareRegister('middleName')}
                     placeholder="e.g. Michael"
                     readOnly={lockedFields.has('middleName')}
-                    className={`${lockedFields.has('middleName') ? lockedInputClass() : inputClass(!!errors.middleName)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('middleName') ? lockedInputClass() : inputClass(!!errors.middleName, cvFilledFields.has('middleName'))} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
               </Field>
               <Field label="Last Name" required error={errors.lastName?.message}>
                 <LockedInput locked={lockedFields.has('lastName')}>
                   <Input
-                    {...register('lastName')}
+                    {...cvAwareRegister('lastName')}
                     placeholder="e.g. Smith"
                     readOnly={lockedFields.has('lastName')}
-                    className={`${lockedFields.has('lastName') ? lockedInputClass() : inputClass(!!errors.lastName)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('lastName') ? lockedInputClass() : inputClass(!!errors.lastName, cvFilledFields.has('lastName'))} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
               </Field>
@@ -500,10 +696,11 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
                     type="email"
                     placeholder="jane.smith@example.com"
                     readOnly={lockedFields.has('email')}
-                    className={`${lockedFields.has('email') ? lockedInputClass() : inputClass(!!errors.email)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('email') ? lockedInputClass() : inputClass(!!errors.email, cvFilledFields.has('email'))} h-9.5! rounded-xl`}
                     autoComplete="off"
                     onChange={(e) => {
                       void emailRegistration.onChange(e);
+                      clearCvMark('email');
                       if (lockedFields.size > 0) {
                         setValue('firstName', '');
                         setValue('lastName', '');
@@ -515,7 +712,10 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
                         setValue('town', '');
                         setValue('county', '');
                         setValue('postcode', '');
-                        setValue('employmentPreference', '' as AddApplicantFormValues['employmentPreference']);
+                        setValue(
+                          'employmentPreference',
+                          '' as AddApplicantFormValues['employmentPreference'],
+                        );
                         setValue('coverLetter', '');
                         setPrefillCandidateId(null);
                         setLockedFields(new Set());
@@ -605,11 +805,11 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
               <Field label="Phone Number" error={errors.phone?.message}>
                 <LockedInput locked={lockedFields.has('phone')}>
                   <Input
-                    {...register('phone')}
+                    {...cvAwareRegister('phone')}
                     type="tel"
                     placeholder="+447700900000"
                     readOnly={lockedFields.has('phone')}
-                    className={`${lockedFields.has('phone') ? lockedInputClass() : inputClass(!!errors.phone)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('phone') ? lockedInputClass() : inputClass(!!errors.phone, cvFilledFields.has('phone'))} h-9.5! rounded-xl`}
                     onKeyDown={(e) => {
                       if (lockedFields.has('phone')) {
                         e.preventDefault();
@@ -630,10 +830,10 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
               <Field label="Current Title" error={errors.currentTitle?.message}>
                 <LockedInput locked={lockedFields.has('currentTitle')}>
                   <Input
-                    {...register('currentTitle')}
+                    {...cvAwareRegister('currentTitle')}
                     placeholder="e.g. Senior HR Advisor"
                     readOnly={lockedFields.has('currentTitle')}
-                    className={`${lockedFields.has('currentTitle') ? lockedInputClass() : inputClass(!!errors.currentTitle)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('currentTitle') ? lockedInputClass() : inputClass(!!errors.currentTitle, cvFilledFields.has('currentTitle'))} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
               </Field>
@@ -755,20 +955,20 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
             <Field label="Address Line 1" required error={errors.addressLine1?.message}>
               <LockedInput locked={lockedFields.has('addressLine1')}>
                 <Input
-                  {...register('addressLine1')}
+                  {...cvAwareRegister('addressLine1')}
                   placeholder="e.g. 10 Whitechapel High Street"
                   readOnly={lockedFields.has('addressLine1')}
-                  className={`${lockedFields.has('addressLine1') ? lockedInputClass() : inputClass(!!errors.addressLine1)} h-9.5! rounded-xl`}
+                  className={`${lockedFields.has('addressLine1') ? lockedInputClass() : inputClass(!!errors.addressLine1, cvFilledFields.has('addressLine1'))} h-9.5! rounded-xl`}
                 />
               </LockedInput>
             </Field>
             <Field label="Address Line 2" error={errors.addressLine2?.message}>
               <LockedInput locked={lockedFields.has('addressLine2')}>
                 <Input
-                  {...register('addressLine2')}
+                  {...cvAwareRegister('addressLine2')}
                   placeholder="Apartment, suite, unit, etc. (optional)"
                   readOnly={lockedFields.has('addressLine2')}
-                  className={`${lockedFields.has('addressLine2') ? lockedInputClass() : inputClass(!!errors.addressLine2)} h-9.5! rounded-xl`}
+                  className={`${lockedFields.has('addressLine2') ? lockedInputClass() : inputClass(!!errors.addressLine2, cvFilledFields.has('addressLine2'))} h-9.5! rounded-xl`}
                 />
               </LockedInput>
             </Field>
@@ -776,20 +976,20 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
               <Field label="Town / City" required error={errors.town?.message}>
                 <LockedInput locked={lockedFields.has('town')}>
                   <Input
-                    {...register('town')}
+                    {...cvAwareRegister('town')}
                     placeholder="e.g. London"
                     readOnly={lockedFields.has('town')}
-                    className={`${lockedFields.has('town') ? lockedInputClass() : inputClass(!!errors.town)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('town') ? lockedInputClass() : inputClass(!!errors.town, cvFilledFields.has('town'))} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
               </Field>
               <Field label="County" error={errors.county?.message}>
                 <LockedInput locked={lockedFields.has('county')}>
                   <Input
-                    {...register('county')}
+                    {...cvAwareRegister('county')}
                     placeholder="e.g. Greater London"
                     readOnly={lockedFields.has('county')}
-                    className={`${lockedFields.has('county') ? lockedInputClass() : inputClass(!!errors.county)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('county') ? lockedInputClass() : inputClass(!!errors.county, cvFilledFields.has('county'))} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
               </Field>
@@ -797,11 +997,11 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
             <Field label="Postcode" required error={errors.postcode?.message}>
               <LockedInput locked={lockedFields.has('postcode')}>
                 <Input
-                  {...register('postcode')}
+                  {...cvAwareRegister('postcode')}
                   placeholder="e.g. NE1 1AB"
                   autoComplete="postal-code"
                   readOnly={lockedFields.has('postcode')}
-                  className={`${lockedFields.has('postcode') ? lockedInputClass() : inputClass(!!errors.postcode)} h-9.5! rounded-xl`}
+                  className={`${lockedFields.has('postcode') ? lockedInputClass() : inputClass(!!errors.postcode, cvFilledFields.has('postcode'))} h-9.5! rounded-xl`}
                 />
               </LockedInput>
             </Field>
@@ -815,90 +1015,6 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
                   <FormTagPicker value={field.value} onChange={field.onChange} />
                 )}
               />
-            </Field>
-
-            {/* CV Upload (PE-191) */}
-            <Field
-              label="CV"
-              error={errors.cv?.message as string | undefined}
-              hint="Accepted formats: PDF, DOC, DOCX. Max size: 10MB"
-            >
-              <Input
-                ref={cvInputRef}
-                type="file"
-                accept={`${ACCEPTED_CV_EXTENSIONS},${ACCEPTED_CV_MIME_TYPES.join(',')}`}
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-                  setValue('cv', file ?? undefined, { shouldValidate: true });
-                }}
-              />
-              {selectedCv instanceof File ? (
-                <div
-                  className="flex items-center justify-between rounded-[8px] px-3"
-                  style={{ height: 38, background: '#F5F3FF', border: '1.5px solid #DDD6FE' }}
-                >
-                  <div className="flex items-center gap-2 text-[12px] font-medium text-slate-700 truncate">
-                    <FileText size={13} className="text-indigo-500 shrink-0" />
-                    <span className="truncate">{selectedCv.name}</span>
-                    <span className="text-slate-400 shrink-0">
-                      ({Math.max(1, Math.round(selectedCv.size / 1024))} KB)
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setValue('cv', undefined, { shouldValidate: true });
-                      if (cvInputRef.current) cvInputRef.current.value = '';
-                    }}
-                    className="ml-2 text-slate-400 hover:text-slate-600 shrink-0"
-                    aria-label="Remove CV"
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-              ) : (isEditMode ? !!editDetail?.candidate.cvS3Key : !!prefillCandidateId) ? (
-                <LockedInput locked={!isEditMode && !!prefillCandidateId}>
-                  <div
-                    className="flex items-center justify-between rounded-[8px] px-3"
-                    style={{ height: 38, background: '#F5F3FF', border: '1.5px solid #DDD6FE' }}
-                  >
-                    <div className="flex items-center gap-2 text-[12px] font-medium text-slate-700 truncate">
-                      <FileText size={13} className="text-indigo-500 shrink-0" />
-                      {existingCvUrl?.url ? (
-                        <a
-                          href={existingCvUrl.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="truncate text-indigo-600 hover:underline"
-                        >
-                          Current CV
-                        </a>
-                      ) : (
-                        <span className="truncate text-slate-500">Current CV</span>
-                      )}
-                    </div>
-                    {isEditMode && (
-                      <button
-                        type="button"
-                        onClick={() => cvInputRef.current?.click()}
-                        className="ml-2 text-[11px] font-medium text-indigo-500 hover:text-indigo-700 shrink-0 whitespace-nowrap"
-                      >
-                        Replace
-                      </button>
-                    )}
-                  </div>
-                </LockedInput>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => cvInputRef.current?.click()}
-                  className={`${inputClass(!!errors.cv)} flex items-center gap-2 text-left`}
-                >
-                  <Upload size={13} className="text-slate-400 shrink-0" />
-                  <span className="text-slate-400">Choose a file…</span>
-                </button>
-              )}
             </Field>
 
             {/* Cover Letter */}
@@ -1035,13 +1151,19 @@ function Field({
   );
 }
 
-function inputClass(hasError: boolean) {
+// PE-336: `fromCv` applies a calm indigo tint marking a field as auto-filled from
+// the CV. The tint clears as soon as the recruiter edits the field (cvAwareRegister
+// removes it from cvFilledFields). It never affects layout — only the fill/border.
+function inputClass(hasError: boolean, fromCv = false) {
   const base =
-    'w-full h-[38px] rounded-[8px] text-[13px] font-medium text-slate-700 outline-none bg-[#FAFAFA] px-3 transition-colors';
-  const border = hasError
-    ? 'border-[1.5px] border-red-400 focus:border-red-500'
-    : 'border-[1.5px] border-[#E5E7EB] focus:border-indigo-400';
-  return `${base} ${border}`;
+    'w-full h-[38px] rounded-[8px] text-[13px] font-medium text-slate-700 outline-none px-3 transition-colors';
+  if (hasError) {
+    return `${base} bg-[#FAFAFA] border-[1.5px] border-red-400 focus:border-red-500`;
+  }
+  if (fromCv) {
+    return `${base} bg-indigo-50 border-[1.5px] border-indigo-200 focus:border-indigo-400`;
+  }
+  return `${base} bg-[#FAFAFA] border-[1.5px] border-[#E5E7EB] focus:border-indigo-400`;
 }
 
 function lockedInputClass() {
