@@ -102,8 +102,8 @@ export function useAddApplicant() {
       }
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['applicants'] });
-      void queryClient.invalidateQueries({ queryKey: ['job-applicants'] });
+      void queryClient.invalidateQueries({ queryKey: ['applicants', tenantId] });
+      void queryClient.invalidateQueries({ queryKey: ['job-applicants', tenantId] });
       addToast({ type: 'success', title: 'Applicant added' });
     },
   });

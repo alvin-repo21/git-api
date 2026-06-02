@@ -9,7 +9,6 @@ import ApplicantOverviewSidebar from './ApplicantOverviewSidebar';
 import AddApplicantSheet from '../../../applicants/AddApplicantSheet';
 import { useJobApplicants } from '../../../../hooks/useJobApplicants';
 import { useCandidate } from '../../../../hooks/useCandidate';
-import { useApplicantDetail } from '../../../../hooks/useApplicantDetail';
 import type { ApiApplicantItem } from '../../../../api/jobs';
 
 // PE-310 universal 12-stage pipeline (canonical order).
@@ -115,8 +114,6 @@ export default function JobApplicants() {
   const selectedCandidateId =
     apiApplicants.find((a) => a.applicationId === selectedId)?.candidateId ?? null;
   const { data: candidateDetail } = useCandidate(selectedCandidateId);
-  // Pre-warms TanStack Query cache so edit sheet pre-fills instantly on click
-  useApplicantDetail(selectedId);
 
   const applicantDetail = (() => {
     const base = applicants.find((a) => a.id === selectedId) ?? null;

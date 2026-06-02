@@ -16,8 +16,8 @@ export function useDeleteApplication() {
       return deleteApplication(tenantId, applicationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['applicants'] });
-      queryClient.invalidateQueries({ queryKey: ['job-applicants'] });
+      queryClient.invalidateQueries({ queryKey: ['applicants', tenantId] });
+      queryClient.invalidateQueries({ queryKey: ['job-applicants', tenantId] });
       addToast({ type: 'success', title: 'Removed from job' });
     },
     onError: (err: Error) => {

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ElementType } from 'react';
 import {
   Mail,
   CalendarPlus,
@@ -10,7 +11,7 @@ import { ApplicationStatusSchema } from '@payezy/contracts';
 import { useUiStore } from '../../../stores/uiStore';
 import { formatStageLabel } from '../../../lib/format';
 import { STAGE_COLORS } from './applicantUtils';
-import ApplicationsMoreMenu from './ApplicationsMoreMenu';
+import ApplicationsMoreMenu, { type ApplicantMenuAction } from './ApplicationsMoreMenu';
 
 const TERMINAL = new Set(['rejected', 'withdrawn']);
 const STAGE_ORDER = ApplicationStatusSchema.options
@@ -24,7 +25,7 @@ interface Applicant {
 
 interface Props {
   applicant?: Applicant;
-  onAction?: (action: string) => void;
+  onAction?: (action: ApplicantMenuAction) => void;
   onMoveStage: (stage: string) => void;
   onEmail?: () => void;
   onSchedule?: () => void;
@@ -64,17 +65,11 @@ export default function ApplicationsActionToolbar({
   // — this guard only governs the Applicants-tab entry point.
   const canScheduleInterview = applicant?.pipeline_stage === 'interview';
 
-  const iconBtns = [
+  type IconBtn = { icon: ElementType; tooltip: string; action: ApplicantMenuAction; onClick: (() => void) | undefined };
+  const iconBtns: IconBtn[] = [
     { icon: Mail, tooltip: 'Send email', action: 'email', onClick: onEmail },
     ...(canScheduleInterview
-      ? [
-          {
-            icon: CalendarPlus,
-            tooltip: 'Schedule interview',
-            action: 'schedule',
-            onClick: onSchedule,
-          },
-        ]
+      ? [{ icon: CalendarPlus, tooltip: 'Schedule interview', action: 'schedule' as ApplicantMenuAction, onClick: onSchedule }]
       : []),
   ];
 
@@ -132,7 +127,7 @@ export default function ApplicationsActionToolbar({
         <ApplicationsMoreMenu
           isStarred={isStarred}
           canRemove={canRemove}
-          onAction={(action: string) => {
+          onAction={(action: ApplicantMenuAction) => {
             if (action === 'print') {
               window.print();
               return;

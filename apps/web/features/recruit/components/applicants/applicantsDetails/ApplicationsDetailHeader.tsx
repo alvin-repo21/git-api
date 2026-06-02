@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
 import ApplicationsActionToolbar from './ApplicationsActionToolbar';
+import type { ApplicantMenuAction } from './ApplicationsMoreMenu';
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
 import EmailComposePanel from './EmailComposePanel';
 import ScheduleInterviewPanel from '../../interviews/ScheduleInterviewPanel';

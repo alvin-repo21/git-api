@@ -3,10 +3,21 @@
 import { type ElementType, useState } from 'react';
 import { Link, MoreHorizontal, Pencil, Printer, Star, Trash2 } from 'lucide-react';
 
+export type ApplicantMenuAction =
+  | 'star'
+  | 'print'
+  | 'copy-link'
+  | 'edit'
+  | 'remove-from-job'
+  | 'restore'
+  | 'disqualify'
+  | 'email'
+  | 'schedule';
+
 interface MenuItem {
   icon: ElementType;
   label: string;
-  action: string;
+  action: ApplicantMenuAction;
   danger?: boolean;
   iconColor?: string;
 }
@@ -24,7 +35,7 @@ export default function ApplicationsMoreMenu({
   isStarred = false,
   canRemove = false,
 }: {
-  onAction: (action: string) => void;
+  onAction: (action: ApplicantMenuAction) => void;
   isStarred?: boolean;
   canRemove?: boolean;
 }) {
