@@ -27,7 +27,8 @@ import { usePathname, useRouter } from 'next/navigation';
 
 import { useAuthStore } from '../../features/recruit/stores/authStore';
 import * as authApi from './auth-api';
-import { decodeJwtPayload, isTokenExpired } from './token';
+import { clearSessionIndicator } from './session';
+import { isTokenExpired } from './token';
 
 const REFRESH_BUFFER_SECONDS = 120; // refresh 2 minutes before expiry
 
@@ -43,12 +44,6 @@ const PUBLIC_PATH_PREFIXES = [
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-}
-
-/** Delete the non-HttpOnly session indicator so the middleware gate agrees
- * with reality. Mirrors useLogout's cookie clear. */
-function clearSessionIndicator(): void {
-  document.cookie = 'has_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;';
 }
 
 interface AuthProviderProps {
