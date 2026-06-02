@@ -459,7 +459,11 @@ export default function AddApplicantSheet({
             <Field
               label="CV"
               error={errors.cv?.message as string | undefined}
-              hint="Accepted formats: PDF, DOC, DOCX. Max size: 10MB"
+              hint={
+                selectedCv instanceof File
+                  ? undefined
+                  : 'Accepted formats: PDF, DOC, DOCX. Max size: 10MB'
+              }
             >
               <Input
                 ref={cvInputRef}
@@ -535,11 +539,17 @@ export default function AddApplicantSheet({
                   Reading CV…
                 </p>
               )}
-              {cvParseStatus === 'done' && (
-                <p className="mt-1.5 text-[11px] font-medium text-emerald-600">
-                  ✓ CV read — review the details below
-                </p>
-              )}
+              {cvParseStatus === 'done' &&
+                (cvFilledFields.size > 0 ? (
+                  <p className="mt-1.5 text-[11px] font-medium text-emerald-600">
+                    ✓ CV read — {cvFilledFields.size} field
+                    {cvFilledFields.size === 1 ? '' : 's'} filled below (highlighted). Please review.
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-[11px] text-amber-600">
+                    CV read, but no details could be auto-filled — please fill the fields manually.
+                  </p>
+                ))}
               {cvParseStatus === 'error' && (
                 <p className="mt-1.5 text-[11px] text-amber-600">
                   Couldn’t read the CV automatically — please fill the fields manually.
@@ -549,44 +559,30 @@ export default function AddApplicantSheet({
 
             {/* Name row */}
             <div className="grid grid-cols-3 gap-3">
-              <Field
-                label="First Name"
-                required
-                error={errors.firstName?.message}
-                fromCv={cvFilledFields.has('firstName')}
-              >
+              <Field label="First Name" required error={errors.firstName?.message}>
                 <LockedInput locked={lockedFields.has('firstName')}>
                   <Input
                     {...cvAwareRegister('firstName')}
                     placeholder="e.g. Jane"
                     readOnly={lockedFields.has('firstName')}
-                    className={`${lockedFields.has('firstName') ? lockedInputClass() : inputClass(!!errors.firstName)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('firstName') ? lockedInputClass() : inputClass(!!errors.firstName, cvFilledFields.has('firstName'))} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
               </Field>
-              <Field
-                label="Middle Name"
-                error={errors.middleName?.message}
-                fromCv={cvFilledFields.has('middleName')}
-              >
+              <Field label="Middle Name" error={errors.middleName?.message}>
                 <Input
                   {...cvAwareRegister('middleName')}
                   placeholder="e.g. Michael"
-                  className={`${inputClass(!!errors.middleName)} h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.middleName, cvFilledFields.has('middleName'))} h-9.5! rounded-xl`}
                 />
               </Field>
-              <Field
-                label="Last Name"
-                required
-                error={errors.lastName?.message}
-                fromCv={cvFilledFields.has('lastName')}
-              >
+              <Field label="Last Name" required error={errors.lastName?.message}>
                 <LockedInput locked={lockedFields.has('lastName')}>
                   <Input
                     {...cvAwareRegister('lastName')}
                     placeholder="e.g. Smith"
                     readOnly={lockedFields.has('lastName')}
-                    className={`${lockedFields.has('lastName') ? lockedInputClass() : inputClass(!!errors.lastName)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('lastName') ? lockedInputClass() : inputClass(!!errors.lastName, cvFilledFields.has('lastName'))} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
               </Field>
@@ -594,19 +590,14 @@ export default function AddApplicantSheet({
 
             {/* Email + suggestion dropdown */}
             <div className="relative">
-              <Field
-                label="Email Address"
-                required
-                error={errors.email?.message}
-                fromCv={cvFilledFields.has('email')}
-              >
+              <Field label="Email Address" required error={errors.email?.message}>
                 <LockedInput locked={lockedFields.has('email')}>
                   <Input
                     {...emailRegistration}
                     type="email"
                     placeholder="jane.smith@example.com"
                     readOnly={lockedFields.has('email')}
-                    className={`${lockedFields.has('email') ? lockedInputClass() : inputClass(!!errors.email)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('email') ? lockedInputClass() : inputClass(!!errors.email, cvFilledFields.has('email'))} h-9.5! rounded-xl`}
                     autoComplete="off"
                     onChange={(e) => {
                       void emailRegistration.onChange(e);
@@ -674,18 +665,14 @@ export default function AddApplicantSheet({
 
             {/* Phone + Current Title row */}
             <div className="grid grid-cols-2 gap-3">
-              <Field
-                label="Phone Number"
-                error={errors.phone?.message}
-                fromCv={cvFilledFields.has('phone')}
-              >
+              <Field label="Phone Number" error={errors.phone?.message}>
                 <LockedInput locked={lockedFields.has('phone')}>
                   <Input
                     {...cvAwareRegister('phone')}
                     type="tel"
                     placeholder="+447700900000"
                     readOnly={lockedFields.has('phone')}
-                    className={`${lockedFields.has('phone') ? lockedInputClass() : inputClass(!!errors.phone)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('phone') ? lockedInputClass() : inputClass(!!errors.phone, cvFilledFields.has('phone'))} h-9.5! rounded-xl`}
                     onKeyDown={(e) => {
                       if (lockedFields.has('phone')) {
                         e.preventDefault();
@@ -706,14 +693,13 @@ export default function AddApplicantSheet({
               <Field
                 label="Current Title"
                 error={errors.currentTitle?.message}
-                fromCv={cvFilledFields.has('currentTitle')}
               >
                 <LockedInput locked={lockedFields.has('currentTitle')}>
                   <Input
                     {...cvAwareRegister('currentTitle')}
                     placeholder="e.g. Senior HR Advisor"
                     readOnly={lockedFields.has('currentTitle')}
-                    className={`${lockedFields.has('currentTitle') ? lockedInputClass() : inputClass(!!errors.currentTitle)} h-9.5! rounded-xl`}
+                    className={`${lockedFields.has('currentTitle') ? lockedInputClass() : inputClass(!!errors.currentTitle, cvFilledFields.has('currentTitle'))} h-9.5! rounded-xl`}
                   />
                 </LockedInput>
               </Field>
@@ -804,65 +790,42 @@ export default function AddApplicantSheet({
             </Field>
 
             {/* Address — PE-299 */}
-            <Field
-              label="Address Line 1"
-              required
-              error={errors.addressLine1?.message}
-              fromCv={cvFilledFields.has('addressLine1')}
-            >
+            <Field label="Address Line 1" required error={errors.addressLine1?.message}>
               <Input
                 {...cvAwareRegister('addressLine1')}
                 placeholder="e.g. 10 Whitechapel High Street"
-                className={`${inputClass(!!errors.addressLine1)} h-9.5! rounded-xl`}
+                className={`${inputClass(!!errors.addressLine1, cvFilledFields.has('addressLine1'))} h-9.5! rounded-xl`}
               />
             </Field>
-            <Field
-              label="Address Line 2"
-              error={errors.addressLine2?.message}
-              fromCv={cvFilledFields.has('addressLine2')}
-            >
+            <Field label="Address Line 2" error={errors.addressLine2?.message}>
               <Input
                 {...cvAwareRegister('addressLine2')}
                 placeholder="Apartment, suite, unit, etc. (optional)"
-                className={`${inputClass(!!errors.addressLine2)} h-9.5! rounded-xl`}
+                className={`${inputClass(!!errors.addressLine2, cvFilledFields.has('addressLine2'))} h-9.5! rounded-xl`}
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field
-                label="Town / City"
-                required
-                error={errors.town?.message}
-                fromCv={cvFilledFields.has('town')}
-              >
+              <Field label="Town / City" required error={errors.town?.message}>
                 <Input
                   {...cvAwareRegister('town')}
                   placeholder="e.g. London"
-                  className={`${inputClass(!!errors.town)} h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.town, cvFilledFields.has('town'))} h-9.5! rounded-xl`}
                 />
               </Field>
-              <Field
-                label="County"
-                error={errors.county?.message}
-                fromCv={cvFilledFields.has('county')}
-              >
+              <Field label="County" error={errors.county?.message}>
                 <Input
                   {...cvAwareRegister('county')}
                   placeholder="e.g. Greater London"
-                  className={`${inputClass(!!errors.county)} h-9.5! rounded-xl`}
+                  className={`${inputClass(!!errors.county, cvFilledFields.has('county'))} h-9.5! rounded-xl`}
                 />
               </Field>
             </div>
-            <Field
-              label="Postcode"
-              required
-              error={errors.postcode?.message}
-              fromCv={cvFilledFields.has('postcode')}
-            >
+            <Field label="Postcode" required error={errors.postcode?.message}>
               <Input
                 {...cvAwareRegister('postcode')}
                 placeholder="e.g. NE1 1AB"
                 autoComplete="postal-code"
-                className={`${inputClass(!!errors.postcode)} h-9.5! rounded-xl`}
+                className={`${inputClass(!!errors.postcode, cvFilledFields.has('postcode'))} h-9.5! rounded-xl`}
               />
             </Field>
 
@@ -988,32 +951,19 @@ function Field({
   required,
   error,
   hint,
-  fromCv,
   children,
 }: {
   label: string;
   required?: boolean;
   error?: string | null | undefined;
   hint?: string | null | undefined;
-  fromCv?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <label className="flex items-center gap-1.5 text-[12px] font-medium text-slate-600 mb-1">
-        <span>
-          {label}
-          {required && <span className="ml-0.5 text-red-500">*</span>}
-        </span>
-        {fromCv && (
-          <span
-            className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-indigo-600"
-            style={{ background: '#EEF2FF' }}
-            title="Auto-filled from the uploaded CV — please verify"
-          >
-            from CV
-          </span>
-        )}
+      <label className="block text-[12px] font-medium text-slate-600 mb-1">
+        {label}
+        {required && <span className="ml-0.5 text-red-500">*</span>}
       </label>
       {children}
       {hint && !error && <p className="mt-1 text-[11px] text-slate-400">{hint}</p>}
@@ -1022,13 +972,19 @@ function Field({
   );
 }
 
-function inputClass(hasError: boolean) {
+// PE-336: `fromCv` applies a calm indigo tint marking a field as auto-filled from
+// the CV. The tint clears as soon as the recruiter edits the field (cvAwareRegister
+// removes it from cvFilledFields). It never affects layout — only the fill/border.
+function inputClass(hasError: boolean, fromCv = false) {
   const base =
-    'w-full h-[38px] rounded-[8px] text-[13px] font-medium text-slate-700 outline-none bg-[#FAFAFA] px-3 transition-colors';
-  const border = hasError
-    ? 'border-[1.5px] border-red-400 focus:border-red-500'
-    : 'border-[1.5px] border-[#E5E7EB] focus:border-indigo-400';
-  return `${base} ${border}`;
+    'w-full h-[38px] rounded-[8px] text-[13px] font-medium text-slate-700 outline-none px-3 transition-colors';
+  if (hasError) {
+    return `${base} bg-[#FAFAFA] border-[1.5px] border-red-400 focus:border-red-500`;
+  }
+  if (fromCv) {
+    return `${base} bg-indigo-50 border-[1.5px] border-indigo-200 focus:border-indigo-400`;
+  }
+  return `${base} bg-[#FAFAFA] border-[1.5px] border-[#E5E7EB] focus:border-indigo-400`;
 }
 
 function lockedInputClass() {
