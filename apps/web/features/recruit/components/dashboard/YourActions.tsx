@@ -219,7 +219,7 @@ export default function YourActions({
                 : `At DBS for ${row.item.ageInStageHours}h`;
 
               const onRowClick = isPerm
-                ? () => router.push(`/recruit/offers/${row.item.offerId ?? ''}`)
+                ? () => { if (row.item.offerId) router.push(`/recruit/offers/${row.item.offerId}`); }
                 : () => router.push(`/recruit/applicants/${row.item.applicationId}/profile`);
 
               return (

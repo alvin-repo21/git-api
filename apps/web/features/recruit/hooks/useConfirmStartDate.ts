@@ -18,7 +18,7 @@ export function useConfirmStartDate(offerId: string) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['offer', tenantId, offerId] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard', tenantId] });
       addToast({ type: 'success', title: 'Start date confirmed' });
     },
     onError: (e: Error) =>
