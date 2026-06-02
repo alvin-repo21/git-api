@@ -226,9 +226,9 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
             </button>
 
             {userMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-64 rounded-xl border border-border bg-surface shadow-card-hover z-50 overflow-hidden">
-                {/* Identity block — name, email, role */}
-                <div className="px-4 py-3 border-b border-border">
+              <div className="absolute right-0 top-full mt-2 flex max-h-[calc(100vh-6rem)] w-64 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card-hover z-50">
+                {/* Identity block — name, email, role. Pinned (never scrolls). */}
+                <div className="shrink-0 px-4 py-3 border-b border-border">
                   <div className="text-sm font-semibold text-foreground truncate">
                     {currentUser.displayName || '—'}
                   </div>
@@ -248,8 +248,8 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                     mobile segmented control gate. Prevents a partial-flash
                     where "Me / All Team" appear without colleagues mid-load. */}
                 {canViewTeam && refMembers && (
-                  <div className="border-t border-border">
-                    <div className="px-4 pt-2.5 pb-1 text-[11px] font-semibold text-muted uppercase tracking-wider">
+                  <div className="min-h-0 overflow-y-auto border-t border-border">
+                    <div className="sticky top-0 bg-surface px-4 pt-2.5 pb-1 text-[11px] font-semibold text-muted uppercase tracking-wider">
                       Viewing as
                     </div>
                     {/* Me option */}
@@ -291,28 +291,32 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                   </div>
                 )}
 
-                {/* Settings link */}
-                <Link
-                  href="/recruit/settings"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-subtle transition-colors border-t border-border"
-                >
-                  <SettingsIcon size={16} strokeWidth={1.8} />
-                  Settings
-                </Link>
+                {/* Footer actions — pinned (never scroll off-screen, however
+                    long the "Viewing as" list grows). */}
+                <div className="shrink-0">
+                  {/* Settings link */}
+                  <Link
+                    href="/recruit/settings"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-subtle transition-colors border-t border-border"
+                  >
+                    <SettingsIcon size={16} strokeWidth={1.8} />
+                    Settings
+                  </Link>
 
-                {/* Sign out */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUserMenuOpen(false);
-                    void logout();
-                  }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-danger hover:bg-subtle transition-colors border-t border-border"
-                >
-                  <LogOut size={16} strokeWidth={1.8} />
-                  Sign out
-                </button>
+                  {/* Sign out */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      void logout();
+                    }}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-sm font-medium text-danger hover:bg-subtle transition-colors border-t border-border"
+                  >
+                    <LogOut size={16} strokeWidth={1.8} />
+                    Sign out
+                  </button>
+                </div>
               </div>
             )}
           </div>

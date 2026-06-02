@@ -13,6 +13,7 @@ import { useCallback } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { useDashboardViewStore } from '../stores/dashboardViewStore';
 import * as authApi from '../../../lib/auth/auth-api';
+import { clearSessionIndicator } from '../../../lib/auth/session';
 
 export function useLogout() {
   const router = useRouter();
@@ -35,8 +36,9 @@ export function useLogout() {
     useDashboardViewStore.getState().reset();
 
     // Delete has_session cookie client-side so middleware blocks protected routes
-    // even on client-side navigations before the API Set-Cookie header propagates.
-    document.cookie = 'has_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;';
+    // even on client-side navigations before the API Set-Cookie header propagates,
+    // and even if the /auth/logout call above failed (parent-domain aware).
+    clearSessionIndicator();
 
     router.push('/login');
   }, [router]);
