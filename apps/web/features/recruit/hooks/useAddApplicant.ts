@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useAuthStore } from '../stores/authStore';
 import { useUiStore } from '../stores/uiStore';
-import { createCandidate, uploadCandidateCv } from '../api/candidates';
+import { createCandidate, lookupCandidatesByEmail, uploadCandidateCv } from '../api/candidates';
 import { createApplication } from '../api/applications';
 import { addCandidateTag } from '../api/applicants';
 import type { AddApplicantFormValues } from '../schemas/add-applicant.schema';
@@ -36,29 +36,39 @@ export function useAddApplicant() {
     mutationFn: async (values: AddApplicantFormValues) => {
       if (!tenantId) throw new Error('No tenantId — user not authenticated');
 
-      // Step 1 — create candidate (cover letter goes here, NOT into application notes)
-      const candidate = await createCandidate(tenantId, {
-        firstName: values.firstName,
-        lastName: values.lastName,
-        ...(values.middleName ? { middleName: values.middleName } : {}),
-        email: values.email,
-        ...(values.phone ? { phone: values.phone } : {}),
-        ...(values.source ? { source: values.source } : {}),
-        ...(values.currentTitle ? { title: values.currentTitle } : {}),
-        addressLine1: values.addressLine1,
-        ...(values.addressLine2 ? { addressLine2: values.addressLine2 } : {}),
-        town: values.town,
-        ...(values.county ? { county: values.county } : {}),
-        postcode: values.postcode,
-        employmentPreference: values.employmentPreference,
-        ...(values.coverLetter ? { coverLetterText: values.coverLetter } : {}),
-        gdprConsentAt: new Date().toISOString(),
-      });
+      // Step 0 — look up existing candidate by email to avoid duplicate records
+      const lookup = await lookupCandidatesByEmail(tenantId, values.email, 1);
+      const existing = lookup.results.find(
+        (r) => r.email.toLowerCase() === values.email.toLowerCase(),
+      );
+
+      // Step 1 — create candidate only when no exact-email match exists
+      const candidateId = existing
+        ? existing.id
+        : (
+            await createCandidate(tenantId, {
+              firstName: values.firstName,
+              lastName: values.lastName,
+              ...(values.middleName ? { middleName: values.middleName } : {}),
+              email: values.email,
+              ...(values.phone ? { phone: values.phone } : {}),
+              ...(values.source ? { source: values.source } : {}),
+              ...(values.currentTitle ? { title: values.currentTitle } : {}),
+              addressLine1: values.addressLine1,
+              ...(values.addressLine2 ? { addressLine2: values.addressLine2 } : {}),
+              town: values.town,
+              ...(values.county ? { county: values.county } : {}),
+              postcode: values.postcode,
+              employmentPreference: values.employmentPreference,
+              ...(values.coverLetter ? { coverLetterText: values.coverLetter } : {}),
+              gdprConsentAt: new Date().toISOString(),
+            })
+          ).id;
 
       // Step 2 — upload CV if attached (best-effort — failure is non-fatal)
       if (values.cv instanceof File) {
         try {
-          await uploadCandidateCv(tenantId, candidate.id, values.cv);
+          await uploadCandidateCv(tenantId, candidateId, values.cv);
         } catch (err) {
           const description =
             err instanceof Error
@@ -76,7 +86,7 @@ export function useAddApplicant() {
 
       // Step 3 — create application linking candidate → job
       await createApplication(tenantId, {
-        candidateId: candidate.id,
+        candidateId,
         jobPostingId: values.jobPostingId,
         status: values.stage,
         ...(values.source ? { source: values.source } : {}),
@@ -85,7 +95,7 @@ export function useAddApplicant() {
       // Step 4 — attach tags (best-effort — failure is non-fatal)
       if (values.tagIds.length > 0) {
         try {
-          await addCandidateTag(tenantId, candidate.id, { tagIds: values.tagIds });
+          await addCandidateTag(tenantId, candidateId, { tagIds: values.tagIds });
         } catch {
           addToast({ type: 'error', title: 'Tags could not be saved', description: 'Open the applicant to add tags manually.' });
         }
@@ -93,6 +103,8 @@ export function useAddApplicant() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['applicants'] });
+      void queryClient.invalidateQueries({ queryKey: ['job-applicants'] });
+      addToast({ type: 'success', title: 'Applicant added' });
     },
   });
 }

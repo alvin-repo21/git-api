@@ -32,6 +32,7 @@ interface Props {
   onRestore?: () => void;
   isPending?: boolean;
   isStarred?: boolean;
+  canRemove?: boolean;
 }
 
 export default function ApplicationsActionToolbar({
@@ -44,6 +45,7 @@ export default function ApplicationsActionToolbar({
   onRestore,
   isPending = false,
   isStarred = false,
+  canRemove = false,
 }: Props) {
   const addToast = useUiStore((state) => state.addToast);
   const isTerminalOrFinal =
@@ -129,6 +131,7 @@ export default function ApplicationsActionToolbar({
         ))}
         <ApplicationsMoreMenu
           isStarred={isStarred}
+          canRemove={canRemove}
           onAction={(action: string) => {
             if (action === 'print') {
               window.print();

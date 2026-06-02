@@ -30,3 +30,10 @@ export async function createApplication(
     tenantId,
   });
 }
+
+export async function deleteApplication(tenantId: string, applicationId: string): Promise<void> {
+  return apiClient<void>(`/recruit/applications/${applicationId}`, {
+    method: 'DELETE',
+    tenantId,
+  });
+}

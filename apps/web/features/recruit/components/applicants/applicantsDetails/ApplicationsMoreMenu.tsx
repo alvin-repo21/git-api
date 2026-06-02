@@ -1,7 +1,7 @@
 'use client';
 
 import { type ElementType, useState } from 'react';
-import { Link, MoreHorizontal, Printer, Star, Trash2 } from 'lucide-react';
+import { Link, MoreHorizontal, Pencil, Printer, Star, Trash2 } from 'lucide-react';
 
 interface MenuItem {
   icon: ElementType;
@@ -14,15 +14,19 @@ interface MenuItem {
 const STATIC_ITEMS: MenuItem[] = [
   { icon: Printer, label: 'Print profile', action: 'print' },
   { icon: Link, label: 'Copy link', action: 'copy-link' },
-  { icon: Trash2, label: 'Delete', action: 'delete', danger: true },
+  { icon: Pencil, label: 'Edit applicant', action: 'edit' },
 ];
+
+const REMOVE_ITEM: MenuItem = { icon: Trash2, label: 'Remove from job', action: 'remove-from-job', danger: true };
 
 export default function ApplicationsMoreMenu({
   onAction,
   isStarred = false,
+  canRemove = false,
 }: {
   onAction: (action: string) => void;
   isStarred?: boolean;
+  canRemove?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -33,7 +37,7 @@ export default function ApplicationsMoreMenu({
     ...(isStarred ? { iconColor: '#EAB308' } : {}),
   };
 
-  const menuItems = [starItem, ...STATIC_ITEMS];
+  const menuItems = [starItem, ...STATIC_ITEMS, ...(canRemove ? [REMOVE_ITEM] : [])];
 
   return (
     <div className="relative">

@@ -6,8 +6,10 @@ import ApplicantListPanel from './ApplicantListPanel';
 import ApplicantPipelineBar from './ApplicantPipelineBar';
 import ApplicantDetailPanel from './ApplicantDetailPanel';
 import ApplicantOverviewSidebar from './ApplicantOverviewSidebar';
+import AddApplicantSheet from '../../../applicants/AddApplicantSheet';
 import { useJobApplicants } from '../../../../hooks/useJobApplicants';
 import { useCandidate } from '../../../../hooks/useCandidate';
+import { useApplicantDetail } from '../../../../hooks/useApplicantDetail';
 import type { ApiApplicantItem } from '../../../../api/jobs';
 
 // PE-310 universal 12-stage pipeline (canonical order).
@@ -77,6 +79,7 @@ export default function JobApplicants() {
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [tagsByApplicant, setTagsByApplicant] = useState<Record<string, string[]>>({});
   const [commentsByApplicant] = useState<Record<string, any[]>>({});
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
 
   const apiApplicants = envelope?.data ?? [];
   const apiStageCounts = envelope?.stageCounts ?? {};
@@ -112,6 +115,8 @@ export default function JobApplicants() {
   const selectedCandidateId =
     apiApplicants.find((a) => a.applicationId === selectedId)?.candidateId ?? null;
   const { data: candidateDetail } = useCandidate(selectedCandidateId);
+  // Pre-warms TanStack Query cache so edit sheet pre-fills instantly on click
+  useApplicantDetail(selectedId);
 
   const applicantDetail = (() => {
     const base = applicants.find((a) => a.id === selectedId) ?? null;
@@ -190,7 +195,7 @@ export default function JobApplicants() {
         {/* Center: detail panel or empty state */}
         <div className="flex-1 overflow-hidden">
           {applicantDetail ? (
-            <ApplicantDetailPanel applicant={applicantDetail} />
+            <ApplicantDetailPanel applicant={applicantDetail} onEdit={() => setEditSheetOpen(true)} />
           ) : (
             <div className="flex items-center justify-center h-full text-slate-400 text-sm">
               {checkedIds.length > 0
@@ -208,6 +213,12 @@ export default function JobApplicants() {
           comments={selectedId ? commentsByApplicant[selectedId] || [] : []}
         />
       </div>
+
+      <AddApplicantSheet
+        open={editSheetOpen}
+        onOpenChange={(o) => { if (!o) setEditSheetOpen(false); }}
+        {...(selectedId !== null ? { applicantId: selectedId } : {})}
+      />
     </div>
   );
 }

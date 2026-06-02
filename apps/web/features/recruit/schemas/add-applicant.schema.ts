@@ -54,9 +54,10 @@ export const addApplicantSchema = z.object({
   currentTitle: z.string().max(200, 'Current title must be 200 characters or fewer').optional().or(z.literal('')),
   jobPostingId: z.string().uuid('Please select a job'),
   stage: z.string().default('APPLIED'),
-  source: z
-    .enum(['DIRECT', 'LINKEDIN', 'REED', 'INDEED', 'REFERRAL', 'CV_LIBRARY', 'AGENCY', 'OTHER'])
-    .optional(),
+  source: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.enum(['DIRECT', 'LINKEDIN', 'REED', 'INDEED', 'REFERRAL', 'CV_LIBRARY', 'AGENCY', 'OTHER']).optional(),
+  ),
   // PE-297: Permanent / Temporary / Both — required at the form layer; the backend column is NULLable
   // so legacy candidates predating this field can still exist (rendered as "Not set" in UI).
   // Enum values mirror EmploymentPreferenceSchema in @payezy/contracts; the type is reused below.
