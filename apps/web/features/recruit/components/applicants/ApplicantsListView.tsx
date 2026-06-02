@@ -45,7 +45,7 @@ interface ApplicantsListViewProps {
   totalPages: number;
   onPageChange: (page: number) => void;
   onEdit: (applicant: ApplicantListItem) => void;
-  onDelete: (candidateId: string) => void;
+  onDelete: (applicationId: string) => void;
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -113,7 +113,7 @@ function ApplicantRow({
 }: {
   applicant: ApplicantListItem;
   onEdit: (applicant: ApplicantListItem) => void;
-  onDelete: (candidateId: string) => void;
+  onDelete: (applicationId: string) => void;
 }) {
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
@@ -242,17 +242,19 @@ function ApplicantRow({
           >
             <Pencil size={16} className="" />
           </Button>
-          <Button
-            variant="danger"
-            title="Delete applicant"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(applicant.candidateId);
-            }}
-            className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-red-100 text-red-500 hover:bg-red-200"
-          >
-            <Trash2 size={16} className="" />
-          </Button>
+          {stageKey === 'APPLIED' && (
+            <Button
+              variant="danger"
+              title="Remove from job"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(applicant.applicationId);
+              }}
+              className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-red-100 text-red-500 hover:bg-red-200"
+            >
+              <Trash2 size={16} className="" />
+            </Button>
+          )}
         </div>
       </td>
     </tr>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +13,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
   Textarea,
 } from '@payezy/ui';
 
@@ -21,13 +20,14 @@ import { useJobs } from '../../hooks/useJobs';
 import { useAddApplicant } from '../../hooks/useAddApplicant';
 import { useTags } from '../../hooks/useTags';
 import { useCreateTag } from '../../hooks/useCreateTag';
+import { useApplicantDetail } from '../../hooks/useApplicantDetail';
 import { useAuthStore } from '../../stores/authStore';
 import { useUiStore } from '../../stores/uiStore';
 import {
   lookupCandidatesByEmail,
-  fetchCandidateDetail,
   updateCandidate,
   uploadCandidateCv,
+  fetchCandidateCvUrl,
   parseCvForFields,
   type CandidateEmailLookupResult,
   type ParsedCvFields,
@@ -42,6 +42,31 @@ import {
 } from '../../schemas/add-applicant.schema';
 import type { TagResponse } from '../../api/applicants';
 import EmploymentPreferenceSegmentedControl from './EmploymentPreferenceSegmentedControl';
+
+// Explicit empty state for every form field. Passed to reset() on close so that
+// RHF's _defaultValues is also overwritten — preventing the pre-fill reset() call
+// from leaving stale edit data as the "defaults" that no-arg reset() would restore.
+const FORM_EMPTY_VALUES = {
+  firstName: '',
+  middleName: '',
+  lastName: '',
+  email: '',
+  phone: '',
+  currentTitle: '',
+  jobPostingId: '' as AddApplicantFormValues['jobPostingId'],
+  stage: 'APPLIED' as AddApplicantFormValues['stage'],
+  source: undefined as AddApplicantFormValues['source'],
+  employmentPreference: undefined as unknown as AddApplicantFormValues['employmentPreference'],
+  addressLine1: '',
+  addressLine2: '',
+  town: '',
+  county: '',
+  postcode: '',
+  coverLetter: '',
+  cv: undefined as AddApplicantFormValues['cv'],
+  tagIds: [] as AddApplicantFormValues['tagIds'],
+  gdprConsent: undefined as unknown as true,
+};
 
 const SOURCE_OPTIONS = [
   { value: 'LINKEDIN', label: 'LinkedIn' },
@@ -66,22 +91,16 @@ function useDebouncedValue<T>(value: T, ms: number): T {
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  candidateId?: string;
-  jobPostingId?: string;
+  applicantId?: string;
 }
 
-export default function AddApplicantSheet({
-  open,
-  onOpenChange,
-  candidateId,
-  jobPostingId: initialJobPostingId,
-}: Props) {
+export default function AddApplicantSheet({ open, onOpenChange, applicantId }: Props) {
   const tenantId = useAuthStore((s) => s.activeTenantId) ?? '';
-  const isEditMode = !!candidateId;
+  const isEditMode = !!applicantId;
   const queryClient = useQueryClient();
   const addToast = useUiStore((s) => s.addToast);
 
-  const { data: jobsData } = useJobs({ enabled: open });
+  const { data: jobsData } = useJobs({ enabled: open, limit: 100 });
 
   const cvInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -90,23 +109,35 @@ export default function AddApplicantSheet({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [appliedJobIds, setAppliedJobIds] = useState<Set<string>>(new Set());
   const [lockedFields, setLockedFields] = useState<Set<keyof AddApplicantFormValues>>(new Set());
+  const [prefillCandidateId, setPrefillCandidateId] = useState<string | null>(null);
 
   // ── PE-336: CV parse-preview state ────────────────────────────────────────
-  const [cvParseStatus, setCvParseStatus] = useState<'idle' | 'parsing' | 'done' | 'error'>(
-    'idle',
-  );
+  const [cvParseStatus, setCvParseStatus] = useState<'idle' | 'parsing' | 'done' | 'error'>('idle');
   // Fields most recently auto-filled from the CV — drives the "from CV" marker.
   // A field is removed from the set as soon as the user edits it.
   const [cvFilledFields, setCvFilledFields] = useState<Set<keyof AddApplicantFormValues>>(
     new Set(),
   );
 
-  // ── Edit-mode: fetch candidate detail ────────────────────────────────────
-  const { data: editDetail } = useQuery({
-    queryKey: ['candidate-detail-edit', tenantId, candidateId],
-    queryFn: () => fetchCandidateDetail(tenantId!, candidateId!),
-    enabled: isEditMode && open && !!candidateId && !!tenantId,
-    staleTime: 0,
+  // ── Edit-mode: fetch full applicant detail (candidate + application + tags) ──
+  const { data: editDetail } = useApplicantDetail(
+    isEditMode && open ? (applicantId ?? null) : null,
+  );
+
+  const editCandidateId = editDetail?.candidate.id ?? null;
+
+  // Fetch presigned CV URL — covers both edit mode (editCandidateId) and email-match prefill
+  // (prefillCandidateId). Valid for 1 h; stale at 50 min.
+  const activeCvCandidateId = editCandidateId ?? prefillCandidateId;
+  const { data: existingCvUrl } = useQuery({
+    queryKey: ['candidate-cv', tenantId, activeCvCandidateId],
+    queryFn: () => fetchCandidateCvUrl(tenantId, activeCvCandidateId!),
+    enabled:
+      !!tenantId &&
+      !!activeCvCandidateId &&
+      (!!editDetail?.candidate.cvS3Key || !!prefillCandidateId),
+    staleTime: 50 * 60 * 1000,
+    gcTime: 55 * 60 * 1000,
   });
 
   // ── Email lookup via TanStack Query (replaces useEffect+fetch) ────────────
@@ -141,10 +172,26 @@ export default function AddApplicantSheet({
     );
   }, [appliedJobsQueryData, debouncedEmail]);
 
-  const activeJobs = (jobsData?.data ?? []).filter((j) => {
-    if (isEditMode && j.id === initialJobPostingId) return true;
-    return (j.status === 'ACTIVE' || j.status === 'PAUSED') && !appliedJobIds.has(j.id);
-  });
+  const editJobAbsent =
+    isEditMode &&
+    !!editDetail &&
+    !(jobsData?.data ?? []).some((j) => j.id === editDetail.application.jobPostingId);
+
+  const activeJobs = [
+    ...(editJobAbsent
+      ? [
+          {
+            id: editDetail!.application.jobPostingId,
+            title: editDetail!.application.jobTitle,
+            status: 'ACTIVE',
+          },
+        ]
+      : []),
+    ...(jobsData?.data ?? []).filter((j) => {
+      if (isEditMode && j.id === editDetail?.application.jobPostingId) return true;
+      return (j.status === 'ACTIVE' || j.status === 'PAUSED') && !appliedJobIds.has(j.id);
+    }),
+  ];
 
   const {
     register,
@@ -155,11 +202,24 @@ export default function AddApplicantSheet({
     watch,
     getValues,
     setError,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<AddApplicantFormValues>({
     resolver: zodResolver(addApplicantSchema),
     mode: 'onBlur',
     defaultValues: {
+      firstName: '',
+      middleName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      currentTitle: '',
+      addressLine1: '',
+      addressLine2: '',
+      town: '',
+      county: '',
+      postcode: '',
+      coverLetter: '',
       tagIds: [],
       gdprConsent: undefined as unknown as true,
     },
@@ -178,20 +238,27 @@ export default function AddApplicantSheet({
     !!selectedJob &&
     (selectedJob.type === 'FULL_TIME' || selectedJob.type === 'PART_TIME');
 
-  const { mutateAsync, error: mutationError } = useAddApplicant();
+  const { mutateAsync, error: mutationError, reset: resetMutation } = useAddApplicant();
 
   // ── Reset on close ────────────────────────────────────────────────────────
-  useEffect(() => {
+  // useLayoutEffect fires synchronously after DOM commit (before paint), eliminating
+  // the timing window where a rapid Edit→Add open could skip the close-reset entirely.
+  useLayoutEffect(() => {
     if (!open) {
-      reset();
+      reset(FORM_EMPTY_VALUES);
+      resetMutation();
+      if (cvInputRef.current) cvInputRef.current.value = '';
       setEmailQuery('');
       setAppliedJobIds(new Set());
       setShowSuggestions(false);
       setLockedFields(new Set());
+      setPrefillCandidateId(null);
       setCvParseStatus('idle');
       setCvFilledFields(new Set());
+    } else {
+      clearErrors();
     }
-  }, [open, reset]);
+  }, [open, reset, resetMutation, clearErrors]);
 
   useEffect(() => {
     if (!mutationError) return;
@@ -205,34 +272,39 @@ export default function AddApplicantSheet({
   }, [mutationError, setError]);
 
   // ── Pre-fill form when edit-mode detail arrives ───────────────────────────
-  useEffect(() => {
-    if (!editDetail) return;
-    reset(
-      {
-        firstName: editDetail.firstName,
-        middleName: editDetail.middleName ?? '',
-        lastName: editDetail.lastName,
-        email: editDetail.email,
-        phone: editDetail.phone ?? '',
-        currentTitle: editDetail.currentTitle ?? '',
-        jobPostingId: (initialJobPostingId ?? '') as AddApplicantFormValues['jobPostingId'],
-        source: (editDetail.source as AddApplicantFormValues['source']) ?? undefined,
-        employmentPreference: (editDetail.employmentPreference ??
-          undefined) as AddApplicantFormValues['employmentPreference'],
-        addressLine1: editDetail.addressLine1 ?? '',
-        addressLine2: editDetail.addressLine2 ?? '',
-        town: editDetail.town ?? '',
-        county: editDetail.county ?? '',
-        postcode: editDetail.postcode ?? '',
-        coverLetter: editDetail.coverLetterText ?? '',
-        gdprConsent: true,
-        stage: 'APPLIED',
-      },
-      { keepDefaultValues: true },
-    );
+  // useLayoutEffect (not useEffect) so reset() fires before the first paint.
+  // reset() notifies Controller subscriptions via a React setState chain; if that
+  // chain runs inside useEffect (post-paint), the browser has already rendered the
+  // empty Select trigger once before Controllers update. useLayoutEffect runs
+  // synchronously after DOM commit, and React flushes any setState calls triggered
+  // within it before painting — so Controllers show the correct value on the very
+  // first frame. Text inputs are unaffected (reset() directly mutates their DOM refs
+  // regardless of effect type).
+  useLayoutEffect(() => {
+    if (!open || !isEditMode || !editDetail) return;
+    reset({
+      firstName: editDetail.candidate.firstName,
+      middleName: editDetail.candidate.middleName ?? '',
+      lastName: editDetail.candidate.lastName,
+      email: editDetail.candidate.email,
+      phone: editDetail.candidate.phone ?? '',
+      currentTitle: editDetail.candidate.currentTitle ?? '',
+      jobPostingId: editDetail.application.jobPostingId as AddApplicantFormValues['jobPostingId'],
+      source: (editDetail.candidate.source || undefined) as AddApplicantFormValues['source'],
+      employmentPreference: (editDetail.candidate.employmentPreference ??
+        undefined) as AddApplicantFormValues['employmentPreference'],
+      addressLine1: editDetail.candidate.addressLine1 ?? '',
+      addressLine2: editDetail.candidate.addressLine2 ?? '',
+      town: editDetail.candidate.town ?? '',
+      county: editDetail.candidate.county ?? '',
+      postcode: editDetail.candidate.postcode ?? '',
+      coverLetter: editDetail.candidate.coverLetterText ?? '',
+      gdprConsent: true,
+      stage: 'APPLIED',
+      tagIds: editDetail.candidate.tags?.map((t) => t.id) ?? [],
+    });
     setLockedFields(new Set<keyof AddApplicantFormValues>(['email']));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editDetail]);
+  }, [editDetail, open, isEditMode]);
 
   // ── Autofill on suggestion select ─────────────────────────────────────────
   function handleSelectSuggestion(c: CandidateEmailLookupResult) {
@@ -244,6 +316,11 @@ export default function AddApplicantSheet({
     setValue('lastName', c.lastName);
     setValue('phone', c.phone ?? '');
     setValue('currentTitle', c.title ?? '');
+    setValue('addressLine1', c.addressLine1 ?? '');
+    setValue('addressLine2', c.addressLine2 ?? '');
+    setValue('town', c.town ?? '');
+    setValue('county', c.county ?? '');
+    setValue('postcode', c.postcode ?? '');
 
     // Lock only fields where the API returned a non-null value (source excluded — always manual)
     const locked = new Set<keyof AddApplicantFormValues>();
@@ -252,6 +329,23 @@ export default function AddApplicantSheet({
     if (c.middleName != null) locked.add('middleName');
     if (c.phone != null) locked.add('phone');
     if (c.title != null) locked.add('currentTitle');
+    if (c.addressLine1 != null) locked.add('addressLine1');
+    if (c.addressLine2 != null) locked.add('addressLine2');
+    if (c.town != null) locked.add('town');
+    if (c.county != null) locked.add('county');
+    if (c.postcode != null) locked.add('postcode');
+    if (c.employmentPreference != null) {
+      setValue(
+        'employmentPreference',
+        c.employmentPreference as AddApplicantFormValues['employmentPreference'],
+      );
+      locked.add('employmentPreference');
+    }
+    if (c.coverLetterText != null) {
+      setValue('coverLetter', c.coverLetterText);
+      locked.add('coverLetter');
+    }
+    setPrefillCandidateId(c.cvS3Key != null ? c.id : null);
     setLockedFields(locked);
 
     // Fetch job exclusions immediately with the selected candidate's exact email
@@ -361,6 +455,7 @@ export default function AddApplicantSheet({
   })();
 
   async function onSubmit(values: AddApplicantFormValues) {
+    const candidateId = editDetail?.candidate.id;
     if (isEditMode && candidateId) {
       await updateCandidate(tenantId, candidateId, {
         firstName: values.firstName,
@@ -379,39 +474,43 @@ export default function AddApplicantSheet({
       });
       if (values.cv instanceof File) {
         await uploadCandidateCv(tenantId, candidateId, values.cv);
+        void queryClient.invalidateQueries({
+          queryKey: ['candidate-cv-url', tenantId, candidateId],
+        });
+        void queryClient.invalidateQueries({ queryKey: ['candidate-cv', tenantId, candidateId] });
       }
       void queryClient.invalidateQueries({ queryKey: ['applicants'] });
-      void queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId, candidateId] });
+      void queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId, applicantId] });
       addToast({ type: 'success', title: 'Applicant updated' });
     } else {
       await mutateAsync(values);
     }
-    reset();
+    reset(FORM_EMPTY_VALUES);
     onOpenChange(false);
   }
 
   function handleClose() {
-    reset();
+    reset(FORM_EMPTY_VALUES);
     onOpenChange(false);
   }
-
-  if (!open) return null;
 
   const emailRegistration = register('email');
 
   return (
     <>
       {/* Backdrop */}
-      <div
-        className="fixed inset-0 z-60 h-full"
-        style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
-        onClick={handleClose}
-      />
+      {open && (
+        <div
+          className="fixed inset-0 z-60 h-full"
+          style={{ background: 'rgba(15,23,42,0.35)', backdropFilter: 'blur(2px)' }}
+          onClick={handleClose}
+        />
+      )}
 
       {/* Sheet panel */}
       <div
         className="fixed top-0 right-0 z-60 flex flex-col h-full bg-white shadow-2xl"
-        style={{ width: 480, maxWidth: 'calc(100vw - 32px)' }}
+        style={{ width: 480, maxWidth: 'calc(100vw - 32px)', display: open ? undefined : 'none' }}
       >
         {/* Header */}
         <div
@@ -497,7 +596,7 @@ export default function AddApplicantSheet({
                     <X size={13} />
                   </button>
                 </div>
-              ) : isEditMode && editDetail?.cvS3Key ? (
+              ) : isEditMode && editDetail?.candidate.cvS3Key ? (
                 // Edit mode with a CV already on file. We don't store the original
                 // filename, so show a generic label + a Replace affordance. Uploading
                 // a new file re-triggers parse + autofill.
@@ -507,13 +606,28 @@ export default function AddApplicantSheet({
                 >
                   <div className="flex items-center gap-2 text-[12px] font-medium text-slate-600 truncate">
                     <FileText size={13} className="text-slate-400 shrink-0" />
-                    <span className="truncate">
-                      CV on file
-                      {(() => {
-                        const ext = editDetail.cvS3Key.match(/\.([a-z0-9]+)$/i)?.[1];
-                        return ext ? ` (.${ext.toLowerCase()})` : '';
-                      })()}
-                    </span>
+                    {existingCvUrl?.url ? (
+                      <a
+                        href={existingCvUrl.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="truncate text-indigo-600 hover:underline"
+                      >
+                        CV on file
+                        {(() => {
+                          const ext = editDetail.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1];
+                          return ext ? ` (.${ext.toLowerCase()})` : '';
+                        })()}
+                      </a>
+                    ) : (
+                      <span className="truncate">
+                        CV on file
+                        {(() => {
+                          const ext = editDetail.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1];
+                          return ext ? ` (.${ext.toLowerCase()})` : '';
+                        })()}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -543,7 +657,8 @@ export default function AddApplicantSheet({
                 (cvFilledFields.size > 0 ? (
                   <p className="mt-1.5 text-[11px] font-medium text-emerald-600">
                     ✓ CV read — {cvFilledFields.size} field
-                    {cvFilledFields.size === 1 ? '' : 's'} filled below (highlighted). Please review.
+                    {cvFilledFields.size === 1 ? '' : 's'} filled below (highlighted). Please
+                    review.
                   </p>
                 ) : (
                   <p className="mt-1.5 text-[11px] text-amber-600">
@@ -570,11 +685,14 @@ export default function AddApplicantSheet({
                 </LockedInput>
               </Field>
               <Field label="Middle Name" error={errors.middleName?.message}>
-                <Input
-                  {...cvAwareRegister('middleName')}
-                  placeholder="e.g. Michael"
-                  className={`${inputClass(!!errors.middleName, cvFilledFields.has('middleName'))} h-9.5! rounded-xl`}
-                />
+                <LockedInput locked={lockedFields.has('middleName')}>
+                  <Input
+                    {...cvAwareRegister('middleName')}
+                    placeholder="e.g. Michael"
+                    readOnly={lockedFields.has('middleName')}
+                    className={`${lockedFields.has('middleName') ? lockedInputClass() : inputClass(!!errors.middleName, cvFilledFields.has('middleName'))} h-9.5! rounded-xl`}
+                  />
+                </LockedInput>
               </Field>
               <Field label="Last Name" required error={errors.lastName?.message}>
                 <LockedInput locked={lockedFields.has('lastName')}>
@@ -608,6 +726,17 @@ export default function AddApplicantSheet({
                         setValue('phone', '');
                         setValue('currentTitle', '');
                         setValue('source', '' as AddApplicantFormValues['source']);
+                        setValue('addressLine1', '');
+                        setValue('addressLine2', '');
+                        setValue('town', '');
+                        setValue('county', '');
+                        setValue('postcode', '');
+                        setValue(
+                          'employmentPreference',
+                          '' as AddApplicantFormValues['employmentPreference'],
+                        );
+                        setValue('coverLetter', '');
+                        setPrefillCandidateId(null);
                         setLockedFields(new Set());
                         setAppliedJobIds(new Set());
                       }
@@ -616,6 +745,33 @@ export default function AddApplicantSheet({
                     }}
                     onBlur={(e) => {
                       void emailRegistration.onBlur(e);
+                      const currentEmail = e.target.value.trim();
+
+                      if (
+                        !isEditMode &&
+                        lockedFields.size === 0 &&
+                        tenantId &&
+                        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(currentEmail)
+                      ) {
+                        const exactMatch = suggestions.find(
+                          (s) => s.email.toLowerCase() === currentEmail.toLowerCase(),
+                        );
+                        if (exactMatch) {
+                          handleSelectSuggestion(exactMatch);
+                          return;
+                        }
+                        lookupCandidatesByEmail(tenantId, currentEmail)
+                          .then((res) => {
+                            const match = res.results.find(
+                              (s) => s.email.toLowerCase() === currentEmail.toLowerCase(),
+                            );
+                            if (match) handleSelectSuggestion(match);
+                            else setShowSuggestions(false);
+                          })
+                          .catch(() => setShowSuggestions(false));
+                        return;
+                      }
+
                       setTimeout(() => setShowSuggestions(false), 150);
                     }}
                   />
@@ -690,10 +846,7 @@ export default function AddApplicantSheet({
                   />
                 </LockedInput>
               </Field>
-              <Field
-                label="Current Title"
-                error={errors.currentTitle?.message}
-              >
+              <Field label="Current Title" error={errors.currentTitle?.message}>
                 <LockedInput locked={lockedFields.has('currentTitle')}>
                   <Input
                     {...cvAwareRegister('currentTitle')}
@@ -714,24 +867,50 @@ export default function AddApplicantSheet({
                   <Select
                     value={field.value ?? ''}
                     onValueChange={field.onChange}
-                    disabled={lockedFields.has('jobPostingId')}
+                    disabled={isEditMode || lockedFields.has('jobPostingId')}
                     onOpenChange={(open) => {
                       if (!open) field.onBlur();
                     }}
                   >
                     <SelectTrigger
-                      className={`${lockedFields.has('jobPostingId') ? lockedTriggerClass() : triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
+                      className={`${isEditMode || lockedFields.has('jobPostingId') ? lockedTriggerClass() : triggerClass(!!errors.jobPostingId)} h-9.5! rounded-xl w-full`}
                       aria-invalid={!!errors.jobPostingId}
                     >
-                      <SelectValue placeholder="Select a job…" />
+                      {(() => {
+                        if (!field.value)
+                          return <span className="text-slate-400 text-[13px]">Select a job…</span>;
+                        const job = (jobsData?.data ?? []).find((j) => j.id === field.value);
+                        const displayTitle =
+                          job?.title ?? (isEditMode ? editDetail?.application.jobTitle : undefined);
+                        if (!displayTitle)
+                          return (
+                            <span className="text-slate-400 text-[13px]">
+                              {jobsData ? 'Select a job…' : 'Loading…'}
+                            </span>
+                          );
+                        return (
+                          <span className="text-[13px] font-medium text-slate-700">
+                            {displayTitle}
+                            {job?.status === 'PAUSED' ? ' (Paused)' : ''}
+                          </span>
+                        );
+                      })()}
                     </SelectTrigger>
-                    <SelectContent>
-                      {activeJobs.map((job) => (
-                        <SelectItem key={job.id} value={job.id}>
-                          {job.title}
-                          {job.status === 'PAUSED' ? ' (Paused)' : ''}
-                        </SelectItem>
-                      ))}
+                    <SelectContent position="popper">
+                      {activeJobs.length === 0 ? (
+                        <p className="px-3 py-2 text-[12px] text-slate-400 select-none">
+                          {appliedJobIds.size > 0
+                            ? 'This candidate has applied to all available jobs'
+                            : 'No active jobs available'}
+                        </p>
+                      ) : (
+                        activeJobs.map((job) => (
+                          <SelectItem key={job.id} value={job.id}>
+                            {job.title}
+                            {job.status === 'PAUSED' ? ' (Paused)' : ''}
+                          </SelectItem>
+                        ))
+                      )}
                     </SelectContent>
                   </Select>
                 )}
@@ -746,19 +925,26 @@ export default function AddApplicantSheet({
                 render={({ field }) => (
                   <Select
                     value={field.value ?? ''}
-                    onValueChange={field.onChange}
-                    disabled={lockedFields.has('source')}
+                    onValueChange={(v) => field.onChange(v || undefined)}
+                    disabled={isEditMode || lockedFields.has('source')}
+                    onOpenChange={(open) => {
+                      if (!open) field.onBlur();
+                    }}
                   >
                     <SelectTrigger
-                      className={`${lockedFields.has('source') ? lockedTriggerClass() : triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}
+                      className={`${isEditMode || lockedFields.has('source') ? lockedTriggerClass() : triggerClass(!!errors.source)} h-9.5! rounded-xl w-full`}
+                      aria-invalid={!!errors.source}
                     >
                       {field.value ? (
-                        (SOURCE_OPTIONS.find((o) => o.value === field.value)?.label ?? field.value)
+                        <span className="text-[13px] font-medium text-slate-700">
+                          {SOURCE_OPTIONS.find((o) => o.value === field.value)?.label ??
+                            field.value}
+                        </span>
                       ) : (
-                        <span className="text-slate-400">Select source…</span>
+                        <span className="text-slate-400 text-[13px]">Select source…</span>
                       )}
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent position="popper">
                       {SOURCE_OPTIONS.map((s) => (
                         <SelectItem key={s.value} value={s.value}>
                           {s.label}
@@ -776,57 +962,75 @@ export default function AddApplicantSheet({
               required
               error={errors.employmentPreference?.message}
             >
-              <Controller
-                name="employmentPreference"
-                control={control}
-                render={({ field }) => (
-                  <EmploymentPreferenceSegmentedControl
-                    value={field.value}
-                    onChange={field.onChange}
-                    invalid={!!errors.employmentPreference}
-                  />
-                )}
-              />
+              <LockedInput locked={lockedFields.has('employmentPreference')}>
+                <Controller
+                  name="employmentPreference"
+                  control={control}
+                  render={({ field }) => (
+                    <EmploymentPreferenceSegmentedControl
+                      value={field.value}
+                      onChange={field.onChange}
+                      invalid={!!errors.employmentPreference}
+                      disabled={lockedFields.has('employmentPreference')}
+                    />
+                  )}
+                />
+              </LockedInput>
             </Field>
 
             {/* Address — PE-299 */}
             <Field label="Address Line 1" required error={errors.addressLine1?.message}>
-              <Input
-                {...cvAwareRegister('addressLine1')}
-                placeholder="e.g. 10 Whitechapel High Street"
-                className={`${inputClass(!!errors.addressLine1, cvFilledFields.has('addressLine1'))} h-9.5! rounded-xl`}
-              />
+              <LockedInput locked={lockedFields.has('addressLine1')}>
+                <Input
+                  {...cvAwareRegister('addressLine1')}
+                  placeholder="e.g. 10 Whitechapel High Street"
+                  readOnly={lockedFields.has('addressLine1')}
+                  className={`${lockedFields.has('addressLine1') ? lockedInputClass() : inputClass(!!errors.addressLine1, cvFilledFields.has('addressLine1'))} h-9.5! rounded-xl`}
+                />
+              </LockedInput>
             </Field>
             <Field label="Address Line 2" error={errors.addressLine2?.message}>
-              <Input
-                {...cvAwareRegister('addressLine2')}
-                placeholder="Apartment, suite, unit, etc. (optional)"
-                className={`${inputClass(!!errors.addressLine2, cvFilledFields.has('addressLine2'))} h-9.5! rounded-xl`}
-              />
+              <LockedInput locked={lockedFields.has('addressLine2')}>
+                <Input
+                  {...cvAwareRegister('addressLine2')}
+                  placeholder="Apartment, suite, unit, etc. (optional)"
+                  readOnly={lockedFields.has('addressLine2')}
+                  className={`${lockedFields.has('addressLine2') ? lockedInputClass() : inputClass(!!errors.addressLine2, cvFilledFields.has('addressLine2'))} h-9.5! rounded-xl`}
+                />
+              </LockedInput>
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Town / City" required error={errors.town?.message}>
-                <Input
-                  {...cvAwareRegister('town')}
-                  placeholder="e.g. London"
-                  className={`${inputClass(!!errors.town, cvFilledFields.has('town'))} h-9.5! rounded-xl`}
-                />
+                <LockedInput locked={lockedFields.has('town')}>
+                  <Input
+                    {...cvAwareRegister('town')}
+                    placeholder="e.g. London"
+                    readOnly={lockedFields.has('town')}
+                    className={`${lockedFields.has('town') ? lockedInputClass() : inputClass(!!errors.town, cvFilledFields.has('town'))} h-9.5! rounded-xl`}
+                  />
+                </LockedInput>
               </Field>
               <Field label="County" error={errors.county?.message}>
-                <Input
-                  {...cvAwareRegister('county')}
-                  placeholder="e.g. Greater London"
-                  className={`${inputClass(!!errors.county, cvFilledFields.has('county'))} h-9.5! rounded-xl`}
-                />
+                <LockedInput locked={lockedFields.has('county')}>
+                  <Input
+                    {...cvAwareRegister('county')}
+                    placeholder="e.g. Greater London"
+                    readOnly={lockedFields.has('county')}
+                    className={`${lockedFields.has('county') ? lockedInputClass() : inputClass(!!errors.county, cvFilledFields.has('county'))} h-9.5! rounded-xl`}
+                  />
+                </LockedInput>
               </Field>
             </div>
             <Field label="Postcode" required error={errors.postcode?.message}>
-              <Input
-                {...cvAwareRegister('postcode')}
-                placeholder="e.g. NE1 1AB"
-                autoComplete="postal-code"
-                className={`${inputClass(!!errors.postcode, cvFilledFields.has('postcode'))} h-9.5! rounded-xl`}
-              />
+              <LockedInput locked={lockedFields.has('postcode')}>
+                <Input
+                  {...cvAwareRegister('postcode')}
+                  placeholder="e.g. NE1 1AB"
+                  autoComplete="postal-code"
+                  readOnly={lockedFields.has('postcode')}
+                  className={`${lockedFields.has('postcode') ? lockedInputClass() : inputClass(!!errors.postcode, cvFilledFields.has('postcode'))} h-9.5! rounded-xl`}
+                />
+              </LockedInput>
             </Field>
 
             {/* Tags */}
@@ -841,14 +1045,16 @@ export default function AddApplicantSheet({
             </Field>
 
             {/* Cover Letter */}
-            <Field label="Cover Letter (Optional)" error={errors.coverLetter?.message}>
-              <Textarea
-                {...register('coverLetter')}
-                placeholder="Write a cover letter…"
-                rows={6}
-                maxLength={5000}
-                className={`${textareaClass(!!errors.coverLetter)} min-h-27.5 rounded-xl`}
-              />
+            <Field label="Cover Letter" error={errors.coverLetter?.message}>
+              <LockedInput locked={lockedFields.has('coverLetter')}>
+                <Textarea
+                  {...register('coverLetter')}
+                  placeholder="Write a cover letter…"
+                  rows={6}
+                  maxLength={5000}
+                  className={`${textareaClass(!!errors.coverLetter)} min-h-27.5 rounded-xl`}
+                />
+              </LockedInput>
             </Field>
 
             {/* GDPR Consent — hidden in edit mode (already consented) */}
@@ -885,8 +1091,8 @@ export default function AddApplicantSheet({
               className="mx-6 mb-2 rounded-[8px] px-3 py-2.5 text-[12px] text-amber-800"
               style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
             >
-              This candidate is open to both permanent and temporary work — confirm this
-              permanent role is the right fit.
+              This candidate is open to both permanent and temporary work — confirm this permanent
+              role is the right fit.
             </div>
           )}
 

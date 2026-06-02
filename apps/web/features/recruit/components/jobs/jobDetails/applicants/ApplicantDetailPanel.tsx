@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   Mail,
   MapPin,
+  Pencil,
   Phone,
   Star,
   FileText,
@@ -54,12 +55,14 @@ interface ApplicantSummary {
 
 interface Props {
   applicant: ApplicantSummary | null;
-  currentUser?: any;
+  currentUser?: { name?: string; email?: string } | null;
+  onEdit?: () => void;
 }
 
 export default function ApplicantDetailPanel({
   applicant,
   currentUser,
+  onEdit,
 }: Props) {
   const [activeTab, setActiveTab] = useState('Profile');
 
@@ -101,12 +104,24 @@ export default function ApplicantDetailPanel({
             {`${(applicant.first_name || '')[0] || ''}${(applicant.last_name || '')[0] || ''}`.toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <Link
-              href={`/recruit/applicants/${applicant.id}`}
-              className="text-[17px] font-black text-gray-900 hover:text-blue-600 hover:underline transition-colors"
-            >
-              {name}
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/recruit/applicants/${applicant.id}`}
+                className="text-[17px] font-black text-gray-900 hover:text-blue-600 hover:underline transition-colors"
+              >
+                {name}
+              </Link>
+              {onEdit && (
+                <button
+                  onClick={onEdit}
+                  className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                  title="Edit applicant"
+                >
+                  <Pencil size={11} />
+                  Edit
+                </button>
+              )}
+            </div>
             {applicant.current_title && (
               <div className="text-[12px] text-gray-500 mt-0.5">{applicant.current_title}</div>
             )}
@@ -191,7 +206,7 @@ export default function ApplicantDetailPanel({
         {activeTab === 'Communication' && <CommunicationTab />}
         {activeTab === 'Review' && <ReviewTab applicant={applicant} />}
         {activeTab === 'Comments' && (
-          <ApplicantCommentsTab applicantId={applicant.id} currentUser={currentUser} />
+          <ApplicantCommentsTab applicantId={applicant.id} currentUser={currentUser ?? null} />
         )}
       </div>
     </div>

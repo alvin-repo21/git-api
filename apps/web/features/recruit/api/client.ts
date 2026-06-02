@@ -120,7 +120,12 @@ async function attemptFetch<T>(endpoint: string, params: FetchParams, isRetry = 
       }
     }
 
-    throw { statusCode: response.status, code, message, ...(details ? { details } : {}) } satisfies ApiError;
+    const apiError = Object.assign(new Error(message), {
+      statusCode: response.status,
+      code,
+      ...(details ? { details } : {}),
+    } satisfies Omit<ApiError, 'message'>);
+    throw apiError;
   }
 
   // 204 No Content — return empty object

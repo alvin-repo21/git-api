@@ -19,6 +19,13 @@ export interface CandidateEmailLookupResult {
   title: string | null;
   location: string | null;
   coverLetterText: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  town: string | null;
+  county: string | null;
+  postcode: string | null;
+  employmentPreference: EmploymentPreference | null;
+  cvS3Key: string | null;
 }
 
 export interface CandidateEmailLookupResponse {
@@ -50,6 +57,8 @@ export interface ApiCandidateDetail {
   postcode: string | null;
   /** PE-297 — candidate's own Permanent/Temporary/Both preference. NULL for legacy rows. */
   employmentPreference: EmploymentPreference | null;
+  /** Tags assigned to this candidate — id/name/color objects from the API. */
+  tags?: { id: string; name: string; color?: string | null }[];
   linkedInUrl: string | null;
   cvParseStatus?: string;
   createdAt: string;

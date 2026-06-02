@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useApplicantDetail } from '../../../hooks/useApplicantDetail';
 import ApplicationsActionToolbar from './ApplicationsActionToolbar';
+import type { ApplicantMenuAction } from './ApplicationsMoreMenu';
 import ApplicationsProfileHeader from './ApplicationsProfileHeader';
 import EmailComposePanel from './EmailComposePanel';
 import ScheduleInterviewPanel from '../../interviews/ScheduleInterviewPanel';
@@ -13,11 +14,12 @@ import DisqualifyModal from './DisqualifyModal';
 import RestoreModal from './RestoreModal';
 import { useMoveStage } from '../../../hooks/useMoveStage';
 import { useDisqualify } from '../../../hooks/useDisqualify';
-import { useGdprErase } from '../../../hooks/useGdprErase';
+import { useDeleteApplication } from '../../../hooks/useDeleteApplication';
 import type { CandidateTag } from '../../../api/applicants';
 import { useStarApplicant } from '../../../hooks/useStarApplicant';
 import { ConfirmDialog } from '../../jobs/ConfirmDialog';
 import PrintableProfile from './PrintableProfile';
+import AddApplicantSheet from '../AddApplicantSheet';
 
 interface Props {
   candidateId: string;
@@ -30,11 +32,12 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   const { mutate: moveStage, isPending } = useMoveStage();
   const { mutate: disqualify, isPending: isDisqualifying } = useDisqualify();
   const { mutate: starApplicant } = useStarApplicant();
-  const { mutate: gdprErase, isPending: isErasing } = useGdprErase();
+  const { mutate: deleteApplication, isPending: isDeleting } = useDeleteApplication();
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   const { data, isLoading, isError } = useApplicantDetail(candidateId);
   const [localTags, setLocalTags] = useState<CandidateTag[] | null>(null);
@@ -123,6 +126,11 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   return (
     <>
       {data && <PrintableProfile data={data} />}
+      <AddApplicantSheet
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        applicantId={candidateId}
+      />
       <EmailComposePanel
         open={emailOpen}
         onClose={() => setEmailOpen(false)}
@@ -162,10 +170,13 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
           <ApplicationsActionToolbar
             applicant={applicant}
             isStarred={isStarred}
+            canRemove={data?.application.status === 'APPLIED'}
             onAction={(action) => {
               if (action === 'star') {
                 starApplicant({ candidateId: data!.candidate.id, starred: !isStarred });
-              } else if (action === 'delete') {
+              } else if (action === 'edit') {
+                setEditOpen(true);
+              } else if (action === 'remove-from-job') {
                 setDeleteOpen(true);
               }
             }}
@@ -209,13 +220,13 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
       />
       <ConfirmDialog
         open={deleteOpen}
-        title="Permanently erase candidate?"
-        description="This will delete all personal data for this candidate under GDPR. This action cannot be undone."
-        confirmLabel="Erase"
+        title="Remove from job?"
+        description="The candidate record is preserved — only the link to this job is removed. This cannot be undone."
+        confirmLabel="Remove"
         variant="danger"
-        isPending={isErasing}
+        isPending={isDeleting}
         onConfirm={() =>
-          gdprErase(data!.candidate.id, {
+          deleteApplication(data!.application.id, {
             onSuccess: () => router.push('/recruit/applicants'),
             onError: () => setDeleteOpen(false),
           })
