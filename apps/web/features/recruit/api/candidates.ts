@@ -192,6 +192,49 @@ export async function uploadCandidateCv(
   });
 }
 
+// ── PE-336 — synchronous CV parse-preview ────────────────────────────────────
+// Mirrors the recruit-service ParseCvResponse contract. Defined locally (like the
+// other request/response shapes in this file) so the UI isn't blocked on a
+// @payezy/contracts publish. All fields optional — the backend omits anything the
+// CV lacks or that fails the Add-Applicant form rules. GDPR consent is never here.
+export interface ParsedCvFields {
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  currentTitle?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  town?: string;
+  county?: string;
+  postcode?: string;
+  linkedInUrl?: string;
+  skills?: string[];
+}
+
+export interface ParseCvResult {
+  fields: ParsedCvFields;
+  confidence?: number;
+}
+
+/**
+ * Parse an uploaded CV and return candidate form fields WITHOUT creating anything.
+ * Used by the Add/Edit Applicant popup to pre-fill on file select; the file itself
+ * is still uploaded via `uploadCandidateCv` on Save. Best-effort: an unreadable CV
+ * resolves to `{ fields: {} }` rather than erroring.
+ */
+export async function parseCvForFields(tenantId: string, file: File): Promise<ParseCvResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  return apiClient<ParseCvResult>('/recruit/candidates/parse-cv', {
+    method: 'POST',
+    formData,
+    tenantId,
+  });
+}
+
 /**
  * Fetches a pre-signed (or SAS-signed) URL for the candidate's current CV.
  * The URL is opaque and short-lived (1-hour TTL). Always re-fetch — never cache.
