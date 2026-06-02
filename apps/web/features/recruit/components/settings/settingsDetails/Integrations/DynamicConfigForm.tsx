@@ -11,21 +11,24 @@
  *   ZodArray<ZodString>        → comma-separated chips input
  *   ZodBoolean                 → <Switch>
  *   ZodNumber                  → <Input type="number">
+ *   ZodObject                  → labelled <fieldset> group; leaves recurse
+ *                                with a dotted RHF name path
+ *                                (e.g. `defaultMeetingSettings.waitingRoom`)
  *   ZodOptional<X>             → unwrap, render inner with "Optional" hint
  *   ZodDefault<X>              → unwrap, render inner; the `.default(...)`
  *                                value seeds the form when no value is in
  *                                initialConfig (booleans, numbers, etc).
  *
- * Unsupported shapes fall back to a `<Textarea>` containing the JSON value,
- * which is parsed on submit. The only enabled provider's schema in v1
- * (LinkedIn — 3 fields, all supported) renders fully. Future provider
+ * Remaining unsupported shapes fall back to a `<Textarea>` containing the
+ * JSON value, which is parsed on submit. Zoom (PE-288) is the first provider
+ * with a nested-object field (`defaultMeetingSettings`); future provider
  * schemas land alongside their integration stories.
  */
 
 'use client';
 
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Input,
@@ -68,7 +71,7 @@ export default function DynamicConfigForm({
     unknown
   >;
   for (const f of fields) {
-    defaults[f.name] = initObj[f.name] ?? defaultValueForField(f);
+    defaults[f.name] = buildDefaultValue(f, initObj[f.name]);
   }
 
   const {
@@ -105,20 +108,9 @@ export default function DynamicConfigForm({
       data-busy={busy ? 'true' : 'false'}
       data-dirty={isDirty ? 'true' : 'false'}
     >
-      {fields.map((field) => (
-        <div key={field.name} className="flex flex-col gap-1.5">
-          <Label htmlFor={field.name} className="text-[12px] font-semibold text-slate-700">
-            {humanise(field.name)}
-            {field.optional && <span className="ml-1 text-slate-400 font-normal">(optional)</span>}
-          </Label>
-          {renderControl(field, register, control, defaults[field.name])}
-          {errors[field.name] && (
-            <p className="text-[11px] text-rose-600">
-              {String((errors as Record<string, { message?: string }>)[field.name]?.message ?? 'Invalid')}
-            </p>
-          )}
-        </div>
-      ))}
+      {fields.map((field) =>
+        renderField({ field, parentPath: '', register, control, errors, defaults }),
+      )}
     </form>
   );
 }
@@ -131,6 +123,7 @@ type FieldKind =
   | { kind: 'array-of-string' }
   | { kind: 'boolean' }
   | { kind: 'number' }
+  | { kind: 'object'; fields: Field[] }
   | { kind: 'fallback' };
 
 interface Field {
@@ -249,6 +242,11 @@ function describeField(node: ZodTypeAny): FieldKind {
   }
   if (tn === 'ZodBoolean') return { kind: 'boolean' };
   if (tn === 'ZodNumber') return { kind: 'number' };
+  // Nested config object (e.g. Zoom's `defaultMeetingSettings`). Recurse so
+  // its leaves render as proper controls under a group heading rather than
+  // falling through to a raw-JSON textarea. describeSchema walks the shape
+  // and unwraps each leaf's optional/default, exactly as at the top level.
+  if (tn === 'ZodObject') return { kind: 'object', fields: describeSchema(node) };
   return { kind: 'fallback' };
 }
 
@@ -274,6 +272,32 @@ function defaultValueForField(field: Field): unknown {
   }
 }
 
+/**
+ * Resolve the form's initial value for a field, merging any existing config
+ * with schema-declared defaults. Recurses into object fields so a nested
+ * config like Zoom's `defaultMeetingSettings` is seeded as a fully-populated
+ * object ({ waitingRoom: true, … }) rather than the raw object handed to RHF
+ * unchanged — which previously coerced to "[object Object]" in the fallback
+ * textarea. `??` semantics preserve a stored `false`/`0` over the default.
+ */
+function buildDefaultValue(field: Field, existing: unknown): unknown {
+  if (field.type.kind === 'object') {
+    const existingObj = (existing && typeof existing === 'object' ? existing : {}) as Record<
+      string,
+      unknown
+    >;
+    const ownDefault = (field.defaultValue && typeof field.defaultValue === 'object'
+      ? field.defaultValue
+      : {}) as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const sub of field.type.fields) {
+      out[sub.name] = buildDefaultValue(sub, existingObj[sub.name] ?? ownDefault[sub.name]);
+    }
+    return out;
+  }
+  return existing ?? defaultValueForField(field);
+}
+
 // ── controls ────────────────────────────────────────────────────────────────
 
 type RegisterFn = ReturnType<typeof useForm>['register'];
@@ -281,29 +305,30 @@ type ControlObj = ReturnType<typeof useForm>['control'];
 
 function renderControl(
   field: Field,
+  name: string,
   register: RegisterFn,
   control: ControlObj,
   defaultValue: unknown,
 ): ReactElement {
-  const id = field.name;
+  const id = name;
   switch (field.type.kind) {
     case 'string': {
       if (field.type.multiline) {
         return (
           <Textarea
             id={id}
-            {...register(field.name)}
+            {...register(name)}
             rows={5}
             className="text-[13px]"
           />
         );
       }
-      return <Input id={id} {...register(field.name)} className="text-[13px]" />;
+      return <Input id={id} {...register(name)} className="text-[13px]" />;
     }
     case 'enum': {
       return (
         <Controller
-          name={field.name}
+          name={name}
           control={control}
           render={({ field: f }) => (
             <Select onValueChange={f.onChange} value={(f.value as string) ?? ''}>
@@ -325,7 +350,7 @@ function renderControl(
     case 'array-of-string': {
       return (
         <Controller
-          name={field.name}
+          name={name}
           control={control}
           render={({ field: f }) => (
             <ArrayChipInput
@@ -340,7 +365,7 @@ function renderControl(
     case 'boolean': {
       return (
         <Controller
-          name={field.name}
+          name={name}
           control={control}
           render={({ field: f }) => (
             <Switch id={id} checked={!!f.value} onCheckedChange={f.onChange} />
@@ -350,7 +375,7 @@ function renderControl(
     }
     case 'number': {
       return (
-        <Input id={id} type="number" {...register(field.name, { valueAsNumber: true })} className="text-[13px]" />
+        <Input id={id} type="number" {...register(name, { valueAsNumber: true })} className="text-[13px]" />
       );
     }
     case 'fallback':
@@ -361,7 +386,7 @@ function renderControl(
         <Textarea
           id={id}
           defaultValue={typeof defaultValue === 'string' ? defaultValue : JSON.stringify(defaultValue)}
-          {...register(field.name, {
+          {...register(name, {
             setValueAs: (v: string) => {
               try {
                 return JSON.parse(v);
@@ -376,6 +401,77 @@ function renderControl(
       );
     }
   }
+}
+
+// ── recursive field renderer ─────────────────────────────────────────────────
+//
+// Walks the described fields, composing a dotted RHF name path for nested
+// object leaves (e.g. `defaultMeetingSettings.waitingRoom`). Object fields
+// render as a labelled <fieldset> group; leaves delegate to renderControl.
+
+interface RenderFieldArgs {
+  field: Field;
+  parentPath: string;
+  register: RegisterFn;
+  control: ControlObj;
+  errors: FieldErrors;
+  defaults: Record<string, unknown>;
+}
+
+function renderField({
+  field,
+  parentPath,
+  register,
+  control,
+  errors,
+  defaults,
+}: RenderFieldArgs): ReactElement {
+  const path = parentPath ? `${parentPath}.${field.name}` : field.name;
+
+  if (field.type.kind === 'object') {
+    return (
+      <fieldset
+        key={path}
+        className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3"
+      >
+        <legend className="px-1 text-[12px] font-semibold text-slate-700">
+          {humanise(field.name)}
+          {field.optional && <span className="ml-1 text-slate-400 font-normal">(optional)</span>}
+        </legend>
+        {field.type.fields.map((sub) =>
+          renderField({ field: sub, parentPath: path, register, control, errors, defaults }),
+        )}
+      </fieldset>
+    );
+  }
+
+  const errorMessage = errorAtPath(errors, path);
+  return (
+    <div key={path} className="flex flex-col gap-1.5">
+      <Label htmlFor={path} className="text-[12px] font-semibold text-slate-700">
+        {humanise(field.name)}
+        {field.optional && <span className="ml-1 text-slate-400 font-normal">(optional)</span>}
+      </Label>
+      {renderControl(field, path, register, control, valueAtPath(defaults, path))}
+      {errorMessage && <p className="text-[11px] text-rose-600">{errorMessage}</p>}
+    </div>
+  );
+}
+
+/** Walk a dotted path through a plain object, returning undefined off-path. */
+function valueAtPath(obj: unknown, path: string): unknown {
+  return path.split('.').reduce<unknown>((acc, key) => {
+    if (acc && typeof acc === 'object') return (acc as Record<string, unknown>)[key];
+    return undefined;
+  }, obj);
+}
+
+/** Resolve the RHF error message at a dotted path (errors are nested by shape). */
+function errorAtPath(errors: FieldErrors, path: string): string | undefined {
+  const node = valueAtPath(errors, path);
+  if (!node || typeof node !== 'object') return undefined;
+  const message = (node as { message?: unknown }).message;
+  return typeof message === 'string' ? message : 'Invalid';
 }
 
 // ── chips-style array input ──────────────────────────────────────────────────

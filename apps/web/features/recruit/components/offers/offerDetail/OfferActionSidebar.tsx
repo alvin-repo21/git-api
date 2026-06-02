@@ -13,12 +13,14 @@ import {
   XCircle,
   AlertTriangle,
   Pencil,
+  CalendarCheck,
 } from 'lucide-react';
 import { differenceInDays, format } from 'date-fns';
-import { Card, CardContent, Button } from '@payezy/ui';
+import { Card, CardContent, Button, DatePicker } from '@payezy/ui';
 import type { OfferLetterResponse } from '@payezy/contracts';
 import type { ApplicantDetailResponse } from '../../../api/applicants';
 import type { useOfferMutations } from '../../../hooks/useOfferMutations';
+import { useConfirmStartDate } from '../../../hooks/useConfirmStartDate';
 import { nameToColor } from '../../applicants/applicantsDetails/applicantUtils';
 import { formatOfferDate } from '../offerUtils';
 
@@ -504,54 +506,167 @@ function SentPanel({ offer, mutations }: { offer: OfferLetterResponse; mutations
 
 function AcceptedPanel({ offer, mutations }: { offer: OfferLetterResponse; mutations: Mutations }) {
   const [confirmHired, setConfirmHired] = useState(false);
+  const [startDate, setStartDate] = useState<string>(offer.startDate ?? '');
+  const [dateConfirmed, setDateConfirmed] = useState(offer.startDateConfirmed);
+  const { mutate: saveStartDate, isPending: isSaving } = useConfirmStartDate(offer.id);
+
+  const canSave = !!startDate && dateConfirmed && !isSaving;
 
   return (
-    <Card className="gap-0 py-0 shadow-none" style={{ border: '1px solid #E5E7EB' }}>
-      <CardContent className="p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <CheckCircle2 size={18} style={{ color: '#16A34A' }} />
-          <span className="text-[15px] font-bold text-green-700">Offer Accepted</span>
-        </div>
-        <div className="space-y-1">
-          {offer.respondedAt && (
-            <p className="text-[13px] text-gray-500">
-              Accepted {formatOfferDate(offer.respondedAt)}
+    <>
+      {/* ── Confirm start date ────────────────────────────────── */}
+      <Card
+        className="gap-0 py-0 shadow-none overflow-hidden"
+        style={{ border: '1px solid #E5E7EB' }}
+      >
+        <CardContent className="p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              style={{ background: '#6366F1' }}
+            >
+              <CalendarCheck size={15} color="white" />
+            </div>
+            <p
+              className="text-[14px] font-bold"
+              style={{ color: offer.startDateConfirmed ? '#15803D' : '#4338CA' }}
+            >
+              Confirm Start Date
             </p>
-          )}
-          <p className="text-[13px] text-gray-500">
-            Start Date: {formatOfferDate(offer.startDate)}
-          </p>
-        </div>
-        {!confirmHired ? (
-          <Button
-            className="w-full flex items-center justify-center gap-2 rounded-xl text-[13px] font-bold text-white"
-            style={{ background: 'linear-gradient(135deg, #22C55E, #16A34A)' }}
-            onClick={() => setConfirmHired(true)}
-          >
-            <CheckCircle2 size={14} />
-            Move to Hired
-          </Button>
-        ) : (
-          <ConfirmBox
-            message="Move this candidate to Hired?"
-            confirmLabel="Move to Hired"
-            confirmColor="#16A34A"
-            onConfirm={() => mutations.moveHired.mutate()}
-            onCancel={() => setConfirmHired(false)}
-            loading={mutations.moveHired.isPending}
+            {offer.startDateConfirmed && (
+              <span
+                className="ml-auto text-[10px] font-black px-2 py-0.5 rounded-full"
+                style={{ background: '#DCFCE7', color: '#16A34A' }}
+              >
+                ✓ Confirmed
+              </span>
+            )}
+          </div>
+
+          <DatePicker
+            value={startDate || undefined}
+            onChange={(v) => {
+              setStartDate(v ?? '');
+              if (!v) setDateConfirmed(false);
+            }}
+            placeholder="Pick a start date"
+            className="h-9! rounded-xl w-full bg-white"
           />
-        )}
-        <Button
-          variant="outline"
-          className="w-full flex items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-gray-700"
-          onClick={() => mutations.downloadDoc.mutate()}
-          disabled={mutations.downloadDoc.isPending}
-        >
-          <Download size={14} />
-          Download Offer Letter
-        </Button>
-      </CardContent>
-    </Card>
+
+          <label className="flex items-center gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={dateConfirmed}
+              disabled={!startDate}
+              onChange={(e) => setDateConfirmed(e.target.checked)}
+              className="w-4 h-4 rounded cursor-pointer disabled:cursor-not-allowed"
+              style={{ accentColor: '#6366F1' }}
+            />
+            <span
+              className="text-[12px] font-medium"
+              style={{ color: startDate ? '#374151' : '#9CA3AF' }}
+            >
+              Start date confirmed with candidate
+            </span>
+          </label>
+          <div className="">
+            {!offer.startDateConfirmed && (
+              <button
+                type="button"
+                disabled={!canSave}
+                onClick={() =>
+                  saveStartDate({ startDate: startDate || undefined, confirmed: dateConfirmed })
+                }
+                className="w-full h-8 rounded-lg text-[12px] font-bold text-white transition-opacity disabled:opacity-40"
+                style={{ background: 'linear-gradient(135deg,#6366F1,#4F46E5)' }}
+              >
+                {isSaving ? 'Saving…' : 'Save'}
+              </button>
+            )}
+            <p className="text-[10px] text-gray-400 mt-2">
+              The action clears only when both a start date is set and the checkbox is ticked.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card
+        className="gap-0 py-0 shadow-none overflow-hidden"
+        style={{ border: '1px solid #E5E7EB' }}
+      >
+        <CardContent className="p-5 space-y-2">
+          {/* ── Status banner ─────────────────────────────────────── */}
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              style={{ background: '#16A34A' }}
+            >
+              <CheckCircle2 size={16} color="white" />
+            </div>
+            <div>
+              <p className="text-[14px] font-bold text-green-800 leading-tight">Offer Accepted</p>
+              {offer.respondedAt && (
+                <p className="text-[11px] text-green-600 mt-0.5">
+                  {formatOfferDate(offer.respondedAt)}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* ── Key dates ─────────────────────────────────────────── */}
+          <div className="space-y-2">
+            <div className="divide-y divide-gray-50">
+              {offer.respondedAt && (
+                <div className="grid grid-cols-2 py-2">
+                  <span className="text-[12px] text-gray-400">Accepted on</span>
+                  <span className="text-[12px] font-semibold text-gray-700">
+                    {formatOfferDate(offer.respondedAt)}
+                  </span>
+                </div>
+              )}
+              <div className="grid grid-cols-2 py-2">
+                <span className="text-[12px] text-gray-400">Start date</span>
+                <span className="text-[12px] font-semibold text-gray-700">
+                  {offer.startDate ? formatOfferDate(offer.startDate) : '—'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* ── Actions ───────────────────────────────────────────── */}
+          <div className="space-y-2">
+            {!confirmHired ? (
+              <Button
+                className="w-full flex items-center justify-center gap-2 rounded-xl text-[13px] font-bold text-white"
+                style={{ background: 'linear-gradient(135deg, #22C55E, #16A34A)' }}
+                onClick={() => setConfirmHired(true)}
+              >
+                <CheckCircle2 size={14} />
+                Move to Hired
+              </Button>
+            ) : (
+              <ConfirmBox
+                message="Move this candidate to Hired?"
+                confirmLabel="Move to Hired"
+                confirmColor="#16A34A"
+                onConfirm={() => mutations.moveHired.mutate()}
+                onCancel={() => setConfirmHired(false)}
+                loading={mutations.moveHired.isPending}
+              />
+            )}
+            <Button
+              variant="outline"
+              className="w-full flex items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-gray-700"
+              onClick={() => mutations.downloadDoc.mutate()}
+              disabled={mutations.downloadDoc.isPending}
+            >
+              <Download size={14} />
+              Download Offer Letter
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </>
   );
 }
 
@@ -608,7 +723,9 @@ function CandidateCard({ applicant }: { applicant: ApplicantDetailResponse | und
   if (!applicant) return null;
 
   const { candidate } = applicant;
-  const name = [candidate.firstName, candidate.middleName, candidate.lastName].filter(Boolean).join(' ');
+  const name = [candidate.firstName, candidate.middleName, candidate.lastName]
+    .filter(Boolean)
+    .join(' ');
   const nameParts = name.trim().split(/\s+/);
   const initials = (
     (nameParts[0]?.[0] ?? '') +
