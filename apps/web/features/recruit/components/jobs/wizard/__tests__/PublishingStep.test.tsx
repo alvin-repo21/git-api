@@ -9,7 +9,7 @@
  *  - Careers page toggle
  */
 import React, { useEffect } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
@@ -18,10 +18,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { jobWizardSchema, type JobWizardFormData } from '../../../../schemas/job-wizard.schema';
 import { PublishingStep } from '../steps/PublishingStep';
 
-// PE-264 — LinkedIn board row reads live integration status. Default this to
+// PE-264/PE-366 — LinkedIn board row reads live integration status. Default to
 // CONNECTED so the pre-existing PE-52 assertions ("LinkedIn shows border-primary
-// when selected", etc.) keep working unchanged. Tests for the disconnected /
-// expired branches live in LinkedInBoardRow.test.tsx.
+// when selected", etc.) keep working unchanged. The PE-366 forwarding test flips
+// it to NOT_CONNECTED. Disconnected/expired branch tests live in
+// LinkedInBoardRow.test.tsx.
+let mockLinkedInStatus = 'CONNECTED';
 vi.mock('../../../../hooks/useIntegrationsOverview', () => ({
   useIntegrationsOverview: () => ({
     data: {
@@ -34,7 +36,7 @@ vi.mock('../../../../hooks/useIntegrationsOverview', () => ({
             description: '',
             iconUrl: '',
             enabled: true,
-            status: 'CONNECTED',
+            status: mockLinkedInStatus,
             accountLabel: 'Test User',
           },
         ],
@@ -43,6 +45,10 @@ vi.mock('../../../../hooks/useIntegrationsOverview', () => ({
     },
   }),
 }));
+
+beforeEach(() => {
+  mockLinkedInStatus = 'CONNECTED';
+});
 
 // Lucide icon used inside LinkedInBoardRow's disconnected branch — render as
 // a no-op span so jsdom doesn't choke on the SVG.
@@ -123,6 +129,17 @@ function renderStepWithBoardError() {
       });
     }, [form]);
     return <PublishingStep form={form} />;
+  }
+  return render(<Wrapper />);
+}
+
+function renderStepWithConnect(onConnectLinkedIn: () => void) {
+  function Wrapper() {
+    const form = useForm<JobWizardFormData>({
+      resolver: zodResolver(jobWizardSchema),
+      defaultValues: { ...DEFAULTS },
+    });
+    return <PublishingStep form={form} onConnectLinkedIn={onConnectLinkedIn} />;
   }
   return render(<Wrapper />);
 }
@@ -235,5 +252,17 @@ describe('Job Boards — Error State', () => {
     expect(
       screen.queryByText('Please select at least one job board'),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('PE-366 — Connect LinkedIn forwarding', () => {
+  it('invokes onConnectLinkedIn when the LinkedIn CTA is clicked (NOT_CONNECTED)', async () => {
+    mockLinkedInStatus = 'NOT_CONNECTED';
+    const onConnect = vi.fn();
+    const user = userEvent.setup();
+    renderStepWithConnect(onConnect);
+
+    await user.click(screen.getByRole('button', { name: /Connect LinkedIn to enable/ }));
+    expect(onConnect).toHaveBeenCalledTimes(1);
   });
 });

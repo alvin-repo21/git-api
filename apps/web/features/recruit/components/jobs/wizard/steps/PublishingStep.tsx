@@ -10,6 +10,8 @@ import { LinkedInBoardRow } from './LinkedInBoardRow';
 
 interface Props {
   form: UseFormReturn<JobWizardFormData>;
+  /** PE-366 — invoked when the user clicks the LinkedIn connect/reconnect CTA. */
+  onConnectLinkedIn?: () => void;
 }
 
 // PE-264 — LinkedIn is rendered as a separate state-aware row (LinkedInBoardRow)
@@ -26,7 +28,7 @@ const STATIC_JOB_BOARDS = [
 
 const LINKEDIN_BOARD_VALUE = 'linkedin';
 
-export function PublishingStep({ form }: Props) {
+export function PublishingStep({ form, onConnectLinkedIn }: Props) {
   const { control, trigger, formState: { errors } } = form;
 
   return (
@@ -83,6 +85,7 @@ export function PublishingStep({ form }: Props) {
                 <LinkedInBoardRow
                   selected={linkedInSelected}
                   onToggle={() => toggleBoard(LINKEDIN_BOARD_VALUE)}
+                  onConnect={onConnectLinkedIn}
                 />
                 {/* Other boards stay static placeholders until their integrations land. */}
                 <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">

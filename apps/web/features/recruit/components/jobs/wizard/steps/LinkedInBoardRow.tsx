@@ -24,12 +24,19 @@ interface Props {
   selected: boolean;
   /** Called when the user clicks an enabled chip — flips selection in the form. */
   onToggle: () => void;
+  /**
+   * PE-366 — when provided, the non-connected CTA becomes a button that calls
+   * this instead of navigating via <Link>. The wizard uses it to save a draft
+   * before redirecting to Settings → Integrations, so entered data is not lost.
+   * When omitted, the row falls back to the original deep-link behaviour.
+   */
+  onConnect?: (() => void) | undefined;
 }
 
 /** Settings → Integrations URL pre-focused on the LinkedIn card. */
 const DEEP_LINK = '/recruit/settings/integrations?provider=LINKEDIN';
 
-export function LinkedInBoardRow({ selected, onToggle }: Props) {
+export function LinkedInBoardRow({ selected, onToggle, onConnect }: Props) {
   const overview = useIntegrationsOverview();
   const linkedIn = overview.data?.byCategory?.JOB_BOARD?.find((p) => p.key === 'LINKEDIN');
   const status = linkedIn?.status ?? 'NOT_CONNECTED';
@@ -61,13 +68,16 @@ export function LinkedInBoardRow({ selected, onToggle }: Props) {
     );
   }
 
-  // Non-connected states share the same "disabled chip + deep link" treatment,
-  // but vary the CTA wording so the user knows whether to connect fresh or
-  // reconnect an expired/revoked/errored integration.
+  // Non-connected states share the same "disabled chip + CTA" treatment, but
+  // vary the wording so the user knows whether to connect fresh or reconnect
+  // an expired/revoked/errored integration.
   const ctaLabel =
     status === 'EXPIRED' || status === 'ERROR' || status === 'REVOKED'
       ? 'Reconnect to enable'
       : 'Connect LinkedIn to enable';
+
+  const ctaClassName =
+    'inline-flex items-center gap-1 text-[11px] text-primary font-medium hover:underline';
 
   return (
     <div className="flex items-center gap-2">
@@ -80,13 +90,18 @@ export function LinkedInBoardRow({ selected, onToggle }: Props) {
       >
         LinkedIn
       </button>
-      <Link
-        href={DEEP_LINK}
-        className="inline-flex items-center gap-1 text-[11px] text-primary font-medium hover:underline"
-      >
-        {ctaLabel}
-        <ExternalLink className="h-3 w-3" />
-      </Link>
+      {onConnect ? (
+        // PE-366 — let the wizard save a draft before navigating.
+        <button type="button" onClick={onConnect} className={ctaClassName}>
+          {ctaLabel}
+          <ExternalLink className="h-3 w-3" />
+        </button>
+      ) : (
+        <Link href={DEEP_LINK} className={ctaClassName}>
+          {ctaLabel}
+          <ExternalLink className="h-3 w-3" />
+        </Link>
+      )}
     </div>
   );
 }

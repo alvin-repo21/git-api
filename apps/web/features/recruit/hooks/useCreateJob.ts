@@ -15,6 +15,9 @@ export function useCreateJob() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      // PE-366 — also invalidate the detail cache so the edit route refetches
+      // fresh data on the return trip instead of showing a stale snapshot.
+      void queryClient.invalidateQueries({ queryKey: ['job'] });
     },
   });
 }

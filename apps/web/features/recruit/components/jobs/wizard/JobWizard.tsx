@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import { useForm, type UseFormReturn } from 'react-hook-form';
+import { useState, useCallback, useEffect } from 'react';
+import { useForm, type UseFormReturn, type DefaultValues } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, X } from 'lucide-react';
 
 import { jobWizardSchema, type JobWizardFormData } from '../../../schemas/job-wizard.schema';
@@ -31,6 +31,13 @@ interface JobWizardProps {
   mode: WizardMode;
   initialData?: JobPosting;
 }
+
+/** Title written to the draft when the user clicks Connect LinkedIn without one (PE-366). */
+const DRAFT_PLACEHOLDER_TITLE = 'Untitled job';
+
+/** Index of the Publishing step — used to render it with the connect handler and to deep-link back. */
+const PUBLISHING_STEP_INDEX = WIZARD_STEPS.findIndex((s) => s.id === 'publish');
+if (PUBLISHING_STEP_INDEX === -1) throw new Error('[JobWizard] Publishing step not found in WIZARD_STEPS — check wizard.types.ts');
 
 function toApiPayload(data: JobWizardFormData): Omit<CreateJobPosting, 'status'> {
   return {
@@ -180,12 +187,72 @@ const STEP_COMPONENTS = [
   PublishingStep,
 ];
 
+/**
+ * Maps a loaded JobPosting into the wizard's form defaults. Extracted so the
+ * same mapping powers both useForm's initial defaultValues and the PE-366
+ * re-sync effect (form.reset) when the job loads asynchronously on the edit
+ * route — otherwise the fetched data never reaches the form until a full
+ * page refresh.
+ */
+function buildWizardDefaults(initialData?: JobPosting): DefaultValues<JobWizardFormData> {
+  return {
+    title: initialData?.title ?? '',
+    description: initialData?.description ?? '',
+    requirements: initialData?.requirements ?? '',
+    benefits: initialData?.benefits ?? '',
+    ...(initialData?.type ? { employmentType: initialData.type } : {}),
+    workModel: initialData?.workModel ?? 'HYBRID',
+    headcount: initialData?.headcount ?? 1,
+    isConfidential: initialData?.isConfidential ?? false,
+    departmentId: initialData?.departmentId ?? undefined,
+    officeLocation: initialData?.location || undefined,
+    experienceLevel: initialData?.experienceLevel ?? undefined,
+    hiringManagerId: initialData?.hiringManagerId ?? undefined,
+    salaryMin: initialData?.salaryMin ?? undefined,
+    salaryMax: initialData?.salaryMax ?? undefined,
+    salaryPeriod: initialData?.salaryPeriod ?? undefined,
+    closingDate: initialData?.closingDate ?? undefined,
+    equalOpportunityStatement: initialData?.equalOpportunityStatement ?? undefined,
+    internalNotes: initialData?.internalNotes ?? undefined,
+    requireCoverLetter: initialData?.requireCoverLetter ?? false,
+    rightToWorkCheck: initialData?.rightToWorkCheck ?? true,
+    remoteEligible: initialData?.remoteEligible ?? false,
+    gdprConsent: initialData?.gdprConsent ?? false,
+    publishToCareersPage: initialData?.publishToCareersPage ?? true,
+    jobBoards: initialData?.jobBoards ?? [],
+    // safeParse filters out items with unrecognised enum values (e.g. future backend roles
+    // not yet in the UI schema) rather than carrying them through with a blind cast.
+    screeningQuestions: (initialData?.screeningQuestions ?? []).filter(
+      (q) => ScreeningQuestionSchema.safeParse(q).success,
+    ) as JobWizardFormData['screeningQuestions'],
+    hiringTeam: (initialData?.hiringTeam ?? []).filter(
+      (m) => HiringTeamMemberSchema.safeParse(m).success,
+    ) as JobWizardFormData['hiringTeam'],
+  };
+}
+
 export function JobWizard({ mode, initialData }: JobWizardProps) {
   const router = useRouter();
-  const [activeStep, setActiveStep] = useState(0);
+  const searchParams = useSearchParams();
+  // PE-366 — when we redirect back from Settings → Integrations we carry
+  // `?step=publish` so the user lands where they left off.
+  const initialStep = (() => {
+    const id = searchParams.get('step');
+    const idx = id ? WIZARD_STEPS.findIndex((s) => s.id === id) : -1;
+    return idx >= 0 ? idx : 0;
+  })();
+  const [activeStep, setActiveStep] = useState(initialStep);
   const [savedJobId, setSavedJobId] = useState<string | null>(initialData?.id ?? null);
   const [isSaving, setIsSaving] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
+  // PE-366 — show a nudge when the user returns from Connect-LinkedIn and their
+  // draft was saved with an autofilled placeholder title. Dismissed when they
+  // type a real title or click X.
+  const [showPlaceholderTitleWarning, setShowPlaceholderTitleWarning] = useState(
+    () =>
+      !!searchParams.get('step') &&
+      (initialData?.title === DRAFT_PLACEHOLDER_TITLE || !initialData?.title),
+  );
 
   const addToast = useUiStore((s) => s.addToast);
   const createJob = useCreateJob();
@@ -196,41 +263,32 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     resolver: zodResolver(jobWizardSchema),
     mode: 'onTouched',
     reValidateMode: 'onChange',
-    defaultValues: {
-      title: initialData?.title ?? '',
-      description: initialData?.description ?? '',
-      requirements: initialData?.requirements ?? '',
-      benefits: initialData?.benefits ?? '',
-      ...(initialData?.type ? { employmentType: initialData.type } : {}),
-      workModel: initialData?.workModel ?? 'HYBRID',
-      headcount: initialData?.headcount ?? 1,
-      isConfidential: initialData?.isConfidential ?? false,
-      departmentId: initialData?.departmentId ?? undefined,
-      officeLocation: initialData?.location || undefined,
-      experienceLevel: initialData?.experienceLevel ?? undefined,
-      hiringManagerId: initialData?.hiringManagerId ?? undefined,
-      salaryMin: initialData?.salaryMin ?? undefined,
-      salaryMax: initialData?.salaryMax ?? undefined,
-      salaryPeriod: initialData?.salaryPeriod ?? undefined,
-      closingDate: initialData?.closingDate ?? undefined,
-      equalOpportunityStatement: initialData?.equalOpportunityStatement ?? undefined,
-      internalNotes: initialData?.internalNotes ?? undefined,
-      requireCoverLetter: initialData?.requireCoverLetter ?? false,
-      rightToWorkCheck: initialData?.rightToWorkCheck ?? true,
-      remoteEligible: initialData?.remoteEligible ?? false,
-      gdprConsent: initialData?.gdprConsent ?? false,
-      publishToCareersPage: initialData?.publishToCareersPage ?? true,
-      jobBoards: initialData?.jobBoards ?? [],
-      // safeParse filters out items with unrecognised enum values (e.g. future backend roles
-      // not yet in the UI schema) rather than carrying them through with a blind cast.
-      screeningQuestions: (initialData?.screeningQuestions ?? []).filter(
-        (q) => ScreeningQuestionSchema.safeParse(q).success,
-      ) as JobWizardFormData['screeningQuestions'],
-      hiringTeam: (initialData?.hiringTeam ?? []).filter(
-        (m) => HiringTeamMemberSchema.safeParse(m).success,
-      ) as JobWizardFormData['hiringTeam'],
-    },
+    defaultValues: buildWizardDefaults(initialData),
   });
+
+  // PE-366 — the edit route (including the return trip from Connect-LinkedIn)
+  // loads the job asynchronously. useForm captures defaultValues at mount, so a
+  // job that arrives (or changes) after mount would otherwise not populate the
+  // form until a full page refresh. Re-sync on the job id — stable per job, so
+  // background refetches don't clobber unsaved edits.
+  useEffect(() => {
+    if (initialData?.id) {
+      form.reset(buildWizardDefaults(initialData));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // `initialData` intentionally omitted — stable per job id, prevents
+    // form reset on every background refetch which would clobber unsaved edits.
+  }, [initialData?.id]);
+
+  // PE-366 — dismiss the placeholder-title warning as soon as the user types a
+  // different title. form.watch is a lightweight subscription; only runs while
+  // the banner is visible.
+  const watchedTitle = form.watch('title');
+  useEffect(() => {
+    if (showPlaceholderTitleWarning && watchedTitle !== DRAFT_PLACEHOLDER_TITLE && watchedTitle.trim() !== '') {
+      setShowPlaceholderTitleWarning(false);
+    }
+  }, [watchedTitle, showPlaceholderTitleWarning]);
 
   /**
    * Explicitly enforce cross-field rules that zodResolver's superRefine may not surface
@@ -335,40 +393,85 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     setActiveStep(index);
   }, []);
 
-  const handleSaveDraft = useCallback(async () => {
-    setPublishError(null);
+  /**
+   * Persist the current form as a draft (create or update). Returns the job id
+   * on success, or null on failure (the error banner is shown by this method).
+   * Only the title is required for a draft.
+   *
+   * PE-366: `placeholderTitleIfEmpty` lets the Connect-LinkedIn flow proceed even
+   * when the user hasn't typed a title yet, by substituting a placeholder.
+   */
+  const persistDraft = useCallback(
+    async (opts?: { placeholderTitleIfEmpty?: boolean }): Promise<string | null> => {
+      setPublishError(null);
 
-    // Only title is required for a draft — validate it, suppress all other errors
-    const titleValid = await form.trigger('title');
-    if (!titleValid) return;
-    form.clearErrors();
+      if (opts?.placeholderTitleIfEmpty) {
+        const current = (form.getValues('title') ?? '').trim();
+        if (current === '') {
+          form.setValue('title', DRAFT_PLACEHOLDER_TITLE, { shouldValidate: false });
+        }
+      }
 
-    setIsSaving(true);
-    try {
-      const values = form.getValues();
-      const payload = toApiPayload(values);
+      // Only title is required for a draft — validate it, suppress all other errors
+      const titleValid = await form.trigger('title');
+      if (!titleValid) return null;
+      form.clearErrors();
 
-      if (savedJobId) {
-        await updateJob.mutateAsync({ jobId: savedJobId, data: payload as UpdateJobPosting });
-      } else {
+      setIsSaving(true);
+      try {
+        const values = form.getValues();
+        const payload = toApiPayload(values);
+
+        if (savedJobId) {
+          // PE-366 — a draft can legitimately have no description yet, but the
+          // update schema (CreateJobPostingSchema.partial()) still enforces
+          // min(1) when the key is present. Omit a blank description so the
+          // draft save doesn't 422 (create allows '', update does not).
+          const { description, ...rest } = payload;
+          const updateData: UpdateJobPosting =
+            description && description.trim() ? payload : rest;
+          await updateJob.mutateAsync({ jobId: savedJobId, data: updateData });
+          return savedJobId;
+        }
         const result = await createJob.mutateAsync(payload);
         setSavedJobId(result.id);
+        return result.id;
+      } catch (error) {
+        console.error('Failed to save draft:', error);
+        const { message } = extractPublishError(error);
+        setPublishError(message);
+        addToast({ type: 'error', title: 'Failed to save draft', description: message });
+        setTimeout(() => {
+          document
+            .getElementById('publish-error-banner')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 50);
+        return null;
+      } finally {
+        setIsSaving(false);
       }
-      addToast({ type: 'success', title: 'Draft saved' });
-    } catch (error) {
-      console.error('Failed to save draft:', error);
-      const { message } = extractPublishError(error);
-      setPublishError(message);
-      addToast({ type: 'error', title: 'Failed to save draft' });
-      setTimeout(() => {
-        document
-          .getElementById('publish-error-banner')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 50);
-    } finally {
-      setIsSaving(false);
-    }
-  }, [form, savedJobId, createJob, updateJob, addToast]);
+    },
+    [form, savedJobId, createJob, updateJob, addToast],
+  );
+
+  const handleSaveDraft = useCallback(async () => {
+    const id = await persistDraft();
+    if (id) addToast({ type: 'success', title: 'Draft saved' });
+  }, [persistDraft, addToast]);
+
+  /**
+   * PE-366 — Save the in-progress job as a draft, then redirect to
+   * Settings → Integrations to connect LinkedIn. A `returnTo` brings the user
+   * back to this job (Publishing step) afterwards, with all data intact.
+   */
+  const handleConnectLinkedIn = useCallback(async () => {
+    const id = await persistDraft({ placeholderTitleIfEmpty: true });
+    if (!id) return; // save failed — banner shown, data preserved on screen
+    const returnTo = `/recruit/jobs/${id}/edit?step=publish`;
+    router.push(
+      `/recruit/settings/integrations?provider=LINKEDIN&returnTo=${encodeURIComponent(returnTo)}`,
+    );
+  }, [persistDraft, router]);
 
   const handlePublish = useCallback(async () => {
     setPublishError(null);
@@ -457,6 +560,25 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         isSaving={isSaving}
       />
 
+      {/* PE-366 — placeholder title nudge: shown when user returns from LinkedIn
+           connect without having typed a title before redirecting. */}
+      {showPlaceholderTitleWarning && (
+        <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+          <span className="flex-1">
+            Draft saved as <strong>&ldquo;Untitled job&rdquo;</strong> — update the title on the Job Details step before publishing.
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowPlaceholderTitleWarning(false)}
+            className="text-amber-400 hover:text-amber-600 transition-colors"
+            aria-label="Dismiss"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       {/* Error banner */}
       {publishError && (
         <div
@@ -487,7 +609,15 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
 
         {/* Center — Form Content */}
         <div className="bg-white rounded-modal shadow-sm p-8 min-h-125 min-w-0">
-          {StepComponent && <StepComponent form={form as UseFormReturn<JobWizardFormData>} />}
+          {StepComponent &&
+            (activeStep === PUBLISHING_STEP_INDEX ? (
+              <PublishingStep
+                form={form as UseFormReturn<JobWizardFormData>}
+                onConnectLinkedIn={handleConnectLinkedIn}
+              />
+            ) : (
+              <StepComponent form={form as UseFormReturn<JobWizardFormData>} />
+            ))}
 
           {/* Navigation buttons */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-100">

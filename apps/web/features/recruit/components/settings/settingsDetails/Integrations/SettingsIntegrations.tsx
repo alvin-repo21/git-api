@@ -19,7 +19,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Activity, Plug, Search } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Activity, ArrowLeft, Plug, Search } from 'lucide-react';
 import { useQueryState } from 'nuqs';
 import { Input } from '@payezy/ui';
 import type { IntegrationCategory, IntegrationProvider, ProviderListItem } from '@payezy/contracts';
@@ -35,6 +36,7 @@ import ConfigureDrawer from './ConfigureDrawer';
 import { visibleCategories } from './integration-feature-flags';
 import { hasIntegrationsManage, hasIntegrationsRead } from './permissions';
 import ProviderCard from './ProviderCard';
+import { safeReturnTo } from './returnTo';
 import SummaryCards from './SummaryCards';
 import { useOAuthPopup } from './useOAuthPopup';
 
@@ -45,18 +47,49 @@ export default function SettingsIntegrations() {
   const canManage = hasIntegrationsManage(role, isCompanyAdmin);
   const addToast = useUiStore((s) => s.addToast);
 
+  // PE-366 — when the job wizard sends the user here to connect LinkedIn it
+  // carries a `returnTo` so we can offer a way back to the in-progress job.
+  // Guarded against open-redirect (only same-origin recruit paths).
+  const searchParams = useSearchParams();
+  const returnTo = safeReturnTo(searchParams.get('returnTo'));
+
   // Short-circuit before we issue the overview query for users who can't
   // read — saves a guaranteed-403 round trip. The hook itself also refuses
   // to retry on 403 as belt-and-braces.
   if (!canRead) {
-    return <NoPermissionState />;
+    return (
+      <>
+        {returnTo && <BackToJobBanner returnTo={returnTo} />}
+        <NoPermissionState />
+      </>
+    );
   }
 
   return (
-    <SettingsIntegrationsAuthorized
-      canManage={canManage}
-      addToast={addToast}
-    />
+    <>
+      {returnTo && <BackToJobBanner returnTo={returnTo} />}
+      <SettingsIntegrationsAuthorized
+        canManage={canManage}
+        addToast={addToast}
+        returnTo={returnTo}
+      />
+    </>
+  );
+}
+
+// PE-366 — "← Back to job posting" link shown when the user arrived from the
+// job wizard's Connect-LinkedIn flow. Rendered in both the permitted and
+// no-permission states so a recruiter (who cannot connect) can still return
+// to their saved draft.
+function BackToJobBanner({ returnTo }: { returnTo: string }) {
+  return (
+    <Link
+      href={returnTo}
+      className="inline-flex items-center gap-1.5 text-[12px] font-medium text-indigo-600 hover:text-indigo-700 mb-4"
+    >
+      <ArrowLeft size={14} />
+      Back to job posting
+    </Link>
   );
 }
 
@@ -68,13 +101,16 @@ interface HeaderProps {
 interface AuthorizedProps {
   canManage: boolean;
   addToast: (toast: { type: 'success' | 'error' | 'info'; title: string; description?: string }) => void;
+  /** PE-366 — guarded job URL to return to after connecting (null when absent). */
+  returnTo: string | null;
 }
 
-function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps) {
+function SettingsIntegrationsAuthorized({ canManage, addToast, returnTo }: AuthorizedProps) {
   const overviewQuery = useIntegrationsOverview();
   const disconnectMutation = useDisconnectIntegration();
   const authorizeMutation = useStartAuthorize();
   const openPopup = useOAuthPopup();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<CategoryTab>('ALL');
   const [search, setSearch] = useState('');
   const [configuringKey, setConfiguringKey] = useState<IntegrationProvider | null>(null);
@@ -113,6 +149,8 @@ function SettingsIntegrationsAuthorized({ canManage, addToast }: AuthorizedProps
       if (result.status === 'CONNECTED') {
         addToast({ type: 'success', title: `Connected to ${key}` });
         await overviewQuery.refetch();
+        // PE-366 — if we arrived from the job wizard, return there.
+        if (returnTo) router.push(returnTo);
       } else {
         addToast({
           type: 'error',
