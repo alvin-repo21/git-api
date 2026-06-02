@@ -617,6 +617,56 @@ describe('PE-366 — edit hydration and draft update', () => {
     expect(screen.getByPlaceholderText('Job title')).toHaveValue('Second Role');
   });
 
+  it('shows placeholder-title warning banner when returning with untitled draft', () => {
+    mockSearchParams.current = new URLSearchParams('step=publish');
+    const untitledDraft = {
+      id: 'draft-untitled',
+      title: 'Untitled job',
+      type: 'FULL_TIME',
+      workModel: 'REMOTE',
+      description: '',
+    } as unknown as JobPosting;
+
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="edit" initialData={untitledDraft} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText(/Draft saved as/i)).toBeInTheDocument();
+    expect(screen.getByText(/Untitled job/i)).toBeInTheDocument();
+  });
+
+  it('dismisses placeholder-title warning when user types a real title', async () => {
+    const user = userEvent.setup();
+    mockSearchParams.current = new URLSearchParams('step=publish');
+    const untitledDraft = {
+      id: 'draft-untitled',
+      title: 'Untitled job',
+      type: 'FULL_TIME',
+      workModel: 'REMOTE',
+      description: '',
+    } as unknown as JobPosting;
+
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="edit" initialData={untitledDraft} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText(/Draft saved as/i)).toBeInTheDocument();
+
+    // Navigate to Job Details step to access the title field
+    await user.click(screen.getByText('Job Details'));
+    const titleInput = screen.getByPlaceholderText('Job title');
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Senior Engineer');
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Draft saved as/i)).not.toBeInTheDocument();
+    });
+  });
+
   it('omits an empty description when updating a draft via Connect LinkedIn', async () => {
     const user = userEvent.setup();
     mockSearchParams.current = new URLSearchParams('step=publish');

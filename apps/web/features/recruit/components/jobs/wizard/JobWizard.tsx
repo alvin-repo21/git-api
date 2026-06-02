@@ -245,6 +245,14 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
   const [savedJobId, setSavedJobId] = useState<string | null>(initialData?.id ?? null);
   const [isSaving, setIsSaving] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
+  // PE-366 — show a nudge when the user returns from Connect-LinkedIn and their
+  // draft was saved with an autofilled placeholder title. Dismissed when they
+  // type a real title or click X.
+  const [showPlaceholderTitleWarning, setShowPlaceholderTitleWarning] = useState(
+    () =>
+      !!searchParams.get('step') &&
+      (initialData?.title === DRAFT_PLACEHOLDER_TITLE || !initialData?.title),
+  );
 
   const addToast = useUiStore((s) => s.addToast);
   const createJob = useCreateJob();
@@ -271,6 +279,16 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
     // `initialData` intentionally omitted — stable per job id, prevents
     // form reset on every background refetch which would clobber unsaved edits.
   }, [initialData?.id]);
+
+  // PE-366 — dismiss the placeholder-title warning as soon as the user types a
+  // different title. form.watch is a lightweight subscription; only runs while
+  // the banner is visible.
+  const watchedTitle = form.watch('title');
+  useEffect(() => {
+    if (showPlaceholderTitleWarning && watchedTitle !== DRAFT_PLACEHOLDER_TITLE && watchedTitle.trim() !== '') {
+      setShowPlaceholderTitleWarning(false);
+    }
+  }, [watchedTitle, showPlaceholderTitleWarning]);
 
   /**
    * Explicitly enforce cross-field rules that zodResolver's superRefine may not surface
@@ -541,6 +559,25 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
         onPublish={handlePublish}
         isSaving={isSaving}
       />
+
+      {/* PE-366 — placeholder title nudge: shown when user returns from LinkedIn
+           connect without having typed a title before redirecting. */}
+      {showPlaceholderTitleWarning && (
+        <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+          <span className="flex-1">
+            Draft saved as <strong>&ldquo;Untitled job&rdquo;</strong> — update the title on the Job Details step before publishing.
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowPlaceholderTitleWarning(false)}
+            className="text-amber-400 hover:text-amber-600 transition-colors"
+            aria-label="Dismiss"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Error banner */}
       {publishError && (
