@@ -202,6 +202,7 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
     watch,
     getValues,
     setError,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<AddApplicantFormValues>({
     resolver: zodResolver(addApplicantSchema),
@@ -237,7 +238,7 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
     !!selectedJob &&
     (selectedJob.type === 'FULL_TIME' || selectedJob.type === 'PART_TIME');
 
-  const { mutateAsync, error: mutationError } = useAddApplicant();
+  const { mutateAsync, error: mutationError, reset: resetMutation } = useAddApplicant();
 
   // ── Reset on close ────────────────────────────────────────────────────────
   // useLayoutEffect fires synchronously after DOM commit (before paint), eliminating
@@ -245,6 +246,7 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
   useLayoutEffect(() => {
     if (!open) {
       reset(FORM_EMPTY_VALUES);
+      resetMutation();
       if (cvInputRef.current) cvInputRef.current.value = '';
       setEmailQuery('');
       setAppliedJobIds(new Set());
@@ -253,8 +255,10 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
       setPrefillCandidateId(null);
       setCvParseStatus('idle');
       setCvFilledFields(new Set());
+    } else {
+      clearErrors();
     }
-  }, [open, reset]);
+  }, [open, reset, resetMutation, clearErrors]);
 
   useEffect(() => {
     if (!mutationError) return;
@@ -277,7 +281,7 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
   // first frame. Text inputs are unaffected (reset() directly mutates their DOM refs
   // regardless of effect type).
   useLayoutEffect(() => {
-    if (!open || !editDetail) return;
+    if (!open || !isEditMode || !editDetail) return;
     reset({
       firstName: editDetail.candidate.firstName,
       middleName: editDetail.candidate.middleName ?? '',
@@ -300,7 +304,7 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
       tagIds: editDetail.candidate.tags?.map((t) => t.id) ?? [],
     });
     setLockedFields(new Set<keyof AddApplicantFormValues>(['email']));
-  }, [editDetail, open]);
+  }, [editDetail, open, isEditMode]);
 
   // ── Autofill on suggestion select ─────────────────────────────────────────
   function handleSelectSuggestion(c: CandidateEmailLookupResult) {
@@ -602,13 +606,28 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
                 >
                   <div className="flex items-center gap-2 text-[12px] font-medium text-slate-600 truncate">
                     <FileText size={13} className="text-slate-400 shrink-0" />
-                    <span className="truncate">
-                      CV on file
-                      {(() => {
-                        const ext = editDetail.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1];
-                        return ext ? ` (.${ext.toLowerCase()})` : '';
-                      })()}
-                    </span>
+                    {existingCvUrl?.url ? (
+                      <a
+                        href={existingCvUrl.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="truncate text-indigo-600 hover:underline"
+                      >
+                        CV on file
+                        {(() => {
+                          const ext = editDetail.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1];
+                          return ext ? ` (.${ext.toLowerCase()})` : '';
+                        })()}
+                      </a>
+                    ) : (
+                      <span className="truncate">
+                        CV on file
+                        {(() => {
+                          const ext = editDetail.candidate.cvS3Key?.match(/\.([a-z0-9]+)$/i)?.[1];
+                          return ext ? ` (.${ext.toLowerCase()})` : '';
+                        })()}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -878,12 +897,20 @@ export default function AddApplicantSheet({ open, onOpenChange, applicantId }: P
                       })()}
                     </SelectTrigger>
                     <SelectContent position="popper">
-                      {activeJobs.map((job) => (
-                        <SelectItem key={job.id} value={job.id}>
-                          {job.title}
-                          {job.status === 'PAUSED' ? ' (Paused)' : ''}
-                        </SelectItem>
-                      ))}
+                      {activeJobs.length === 0 ? (
+                        <p className="px-3 py-2 text-[12px] text-slate-400 select-none">
+                          {appliedJobIds.size > 0
+                            ? 'This candidate has applied to all available jobs'
+                            : 'No active jobs available'}
+                        </p>
+                      ) : (
+                        activeJobs.map((job) => (
+                          <SelectItem key={job.id} value={job.id}>
+                            {job.title}
+                            {job.status === 'PAUSED' ? ' (Paused)' : ''}
+                          </SelectItem>
+                        ))
+                      )}
                     </SelectContent>
                   </Select>
                 )}
