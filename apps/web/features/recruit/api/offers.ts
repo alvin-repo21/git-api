@@ -13,6 +13,7 @@ import type {
   UpdateOfferLetter,
   EmailTemplateResponse,
   EmailTemplateType,
+  ConfirmStartDate,
 } from '@payezy/contracts';
 
 export type { OfferSummaryResponse, OfferStatsResponse };
@@ -234,6 +235,19 @@ export async function markOfferDeclined(
   body: MarkOfferDeclined,
 ): Promise<OfferLetterResponse> {
   return apiClient<OfferLetterResponse>(`/recruit/offers/${id}/mark-declined`, {
+    method: 'PATCH',
+    body,
+    tenantId,
+  });
+}
+
+// PE-306: confirm (or update) the start date on an accepted perm offer.
+export async function confirmStartDate(
+  tenantId: string,
+  offerId: string,
+  body: ConfirmStartDate,
+): Promise<OfferLetterResponse> {
+  return apiClient<OfferLetterResponse>(`/recruit/offers/${offerId}/confirm-start-date`, {
     method: 'PATCH',
     body,
     tenantId,

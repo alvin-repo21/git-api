@@ -4,6 +4,7 @@ import {
   ClipboardList,
   FileText,
   Calendar,
+  CalendarCheck,
   ChevronRight,
   CheckCircle,
   Clock,
@@ -30,6 +31,10 @@ const URGENCY = {
 // overdue_scorecards). Stored separately so the existing 4 action types stay
 // untouched.
 const PE305_URGENT = { label: 'Urgent', color: '#F59E0B', bg: '#FFFBEB' };
+
+// PE-306: PERM_CHASE_START_DATE default urgency is indigo (standard), escalates
+// to amber (PE305_URGENT) when offer was accepted >7 days ago.
+const PE306_STANDARD = { label: 'Standard', color: '#6366F1', bg: '#EEF2FF' };
 
 const TYPE_CONFIG: Record<
   string,
@@ -64,6 +69,13 @@ const TYPE_CONFIG: Record<
     icon: ShieldCheck,
     iconBg: 'linear-gradient(135deg,#FFFBEB,#FEF3C7)',
     iconColor: '#B45309',
+    to: '', // unused — per-row routing computed at click time
+  },
+  // PE-306 — per-row action: each row navigates to the candidate's Offer tab.
+  PERM_CHASE_START_DATE: {
+    icon: CalendarCheck,
+    iconBg: 'linear-gradient(135deg,#EEF2FF,#E0E7FF)',
+    iconColor: '#6366F1',
     to: '', // unused — per-row routing computed at click time
   },
 };
@@ -132,7 +144,7 @@ export default function YourActions({
       className="rounded-modal overflow-hidden"
       style={{ background: 'white', border: '1.5px solid #F1F5F9' }}
     >
-      <div className="flex items-center gap-2 px-5 pt-5 pb-3">
+      <div className="flex items-center gap-2 px-4 pt-5 pb-3">
         <div
           className="w-9 h-9 rounded-full flex items-center justify-center"
           style={{ background: 'linear-gradient(135deg,#FEF2F2,#FFE4E6)' }}
@@ -150,7 +162,7 @@ export default function YourActions({
         )}
       </div>
 
-      <div className="px-3 pb-4 space-y-1">
+      <div className="px-1 pb-4 space-y-1">
         {loading ? (
           [0, 1, 2].map((i) => (
             <div
@@ -186,13 +198,30 @@ export default function YourActions({
             const Icon = cfg.icon;
 
             if (row.kind === 'item') {
-              // PE-305: per-candidate row. Urgent at 24–72h uses amber (spec
-              // override on the existing global red urgent), Overdue at ≥72h
-              // uses the new global overdue red.
-              const urg =
-                row.item.urgency === 'overdue' ? URGENCY.overdue : PE305_URGENT;
-              const onRowClick = () =>
-                router.push(`/recruit/applicants/${row.item.applicationId}/profile`);
+              const isPerm = row.action.type === 'PERM_CHASE_START_DATE';
+
+              // PE-305: TEMP_STAGE_2_COMPLIANCE — amber at 24–72h, overdue red at ≥72h.
+              // PE-306: PERM_CHASE_START_DATE — indigo standard, amber urgent (>7 days).
+              const urg = isPerm
+                ? row.item.urgency === 'urgent'
+                  ? PE305_URGENT
+                  : PE306_STANDARD
+                : row.item.urgency === 'overdue'
+                  ? URGENCY.overdue
+                  : PE305_URGENT;
+
+              const label = isPerm
+                ? `${row.item.candidateName} — Confirm start date`
+                : `${row.item.candidateName} — Send to Stage 2 Compliance`;
+
+              const sub = isPerm
+                ? `Offer accepted ${Math.floor(row.item.ageInStageHours / 24)}d ago`
+                : `At DBS for ${row.item.ageInStageHours}h`;
+
+              const onRowClick = isPerm
+                ? () => router.push(`/recruit/offers/${row.item.offerId ?? ''}`)
+                : () => router.push(`/recruit/applicants/${row.item.applicationId}/profile`);
+
               return (
                 <button
                   key={row.key}
@@ -215,13 +244,9 @@ export default function YourActions({
                     <Icon size={16} style={{ color: cfg.iconColor }} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[13px] font-semibold text-gray-900 truncate">
-                      {row.item.candidateName} — Send to Stage 2 Compliance
-                    </div>
+                    <div className="text-[13px] font-semibold text-gray-900 truncate">{label}</div>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[11px] text-gray-500 truncate">
-                        At DBS for {row.item.ageInStageHours}h
-                      </span>
+                      <span className="text-[11px] text-gray-500 truncate">{sub}</span>
                       {/* PE-303: assignee chip — only visible in team view */}
                       {isTeamMode && row.item.assigneeName && (
                         <span
@@ -240,8 +265,9 @@ export default function YourActions({
                     >
                       {urg.label}
                     </span>
-                    {/* Dismiss is user-scoped — hide in team view so managers don't snooze for colleagues */}
-                    {!isTeamMode && (
+                    {/* Dismiss is only for TEMP_STAGE_2_COMPLIANCE (24h snooze).
+                        PERM_CHASE_START_DATE clears only when start date confirmed — no snooze. */}
+                    {!isPerm && !isTeamMode && (
                       <button
                         type="button"
                         aria-label="Dismiss for 24 hours"
@@ -255,6 +281,7 @@ export default function YourActions({
                         <X size={12} />
                       </button>
                     )}
+                    {isPerm && <ChevronRight size={13} style={{ color: '#9CA3AF' }} />}
                   </div>
                 </button>
               );
