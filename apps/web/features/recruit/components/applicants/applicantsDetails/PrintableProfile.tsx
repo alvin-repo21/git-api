@@ -6,22 +6,7 @@ import { createPortal } from 'react-dom';
 import { candidateGradient } from '../../../lib/format';
 import type { ApplicantDetailResponse } from '../../../api/applicants';
 
-// PE-310 universal 12-stage pipeline.
-const STAGE_LABELS: Record<string, string> = {
-  APPLIED: 'Applied',
-  SCREENING: 'Screening',
-  SENT_TO_CLIENT: 'Sent to Client',
-  INTERVIEW: 'Interview',
-  REFERENCE_CHECK: 'Reference Check',
-  TRAINING: 'Training',
-  DBS: 'DBS',
-  STAGE_2_COMPLIANCE: 'Stage 2 Compliance',
-  CLIENT_INTERVIEW: 'Client Interview',
-  OFFER: 'Offer',
-  HIRED: 'Hired',
-  REJECTED: 'Rejected',
-  WITHDRAWN: 'Withdrawn',
-};
+import { formatStageLabel } from '../../../lib/format';
 
 const SOURCE_LABELS: Record<string, string> = {
   DIRECT: 'Direct',
@@ -185,7 +170,7 @@ export default function PrintableProfile({ data }: { data: ApplicantDetailRespon
                 printColorAdjust: 'exact',
               }}
             >
-              {STAGE_LABELS[application.status] ?? application.status}
+              {formatStageLabel(application.status)}
             </span>
           </div>
           {candidate.currentTitle && (

@@ -48,25 +48,33 @@ export function deptGradient(name: string | null | undefined): [string, string] 
   return palettes[h % palettes.length] ?? ['#6366f1', '#8b5cf6'];
 }
 
-// PE-305 — turn an ApplicationStatus enum value into a human label.
-// Special-cases multi-word Medsolve stages (e.g. STAGE_2_COMPLIANCE → "Stage 2
-// Compliance") that the previous naïve "uppercase first char" rule mangled.
-// Accepts either the upper-case enum form or the lower-case slug the toolbar
-// happens to use (`STAGE_2_COMPLIANCE` and `stage_2_compliance` both work).
-const STAGE_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
+// PE-311 — canonical display labels for ApplicationStatus enum values.
+// Mirrors APPLICATION_STATUS_LABELS in @payezy/contracts (bumped in 0.0.89).
+// Defined locally so the frontend has no runtime dependency on an unpublished
+// contracts build. Update both when stages change.
+export const APPLICATION_STATUS_LABELS = {
+  APPLIED:            'Applied',
+  SCREENING:          'Screened',
+  SENT_TO_CLIENT:     'Sent to Client',
+  INTERVIEW:          'Interview',
+  REFERENCE_CHECK:    'References',
+  TRAINING:           'Training',
+  DBS:                'DBS',
   STAGE_2_COMPLIANCE: 'Stage 2 Compliance',
-  SENT_TO_CLIENT: 'Sent to Client',
-  CLIENT_INTERVIEW: 'Client Interview',
-  REFERENCE_CHECK: 'Reference Check',
-  DBS: 'DBS',
-};
+  CLIENT_INTERVIEW:   'Client Interview',
+  OFFER:              'Offered',
+  HIRED:              'Hired',
+  REJECTED:           'Rejected',
+  WITHDRAWN:          'Withdrawn',
+} as const satisfies Record<string, string>;
 
+// Accepts either UPPER_CASE enum form or lower_case slug.
 export function formatStageLabel(stage: string | null | undefined): string {
   if (!stage) return '';
   const key = stage.toUpperCase();
-  const override = STAGE_LABEL_OVERRIDES[key];
-  if (override) return override;
-  // Default: replace underscores with spaces + Title Case each word.
+  const label = APPLICATION_STATUS_LABELS[key as keyof typeof APPLICATION_STATUS_LABELS];
+  if (label) return label;
+  // Fallback: Title Case for any future stage not yet in the map.
   return key
     .toLowerCase()
     .split('_')
