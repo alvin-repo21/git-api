@@ -26,5 +26,7 @@ export function EditJobPage({ jobId }: EditJobPageProps) {
     );
   }
 
-  return <JobWizard mode="edit" initialData={job} />;
+  // key on the job id forces a clean wizard mount per job (and on the return
+  // trip from Connect-LinkedIn), so RHF defaults are rebuilt from fresh data.
+  return <JobWizard key={job.id} mode="edit" initialData={job} />;
 }

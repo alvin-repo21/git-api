@@ -142,3 +142,31 @@ describe('LinkedInBoardRow — EXPIRED / REVOKED / ERROR', () => {
     },
   );
 });
+
+describe('LinkedInBoardRow — onConnect (PE-366)', () => {
+  it('renders the CTA as a button (no deep-link) and calls onConnect when provided', async () => {
+    mockStatus = 'NOT_CONNECTED';
+    const onConnect = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <LinkedInBoardRow selected={false} onToggle={() => undefined} onConnect={onConnect} />,
+    );
+
+    // With a handler, the CTA must not be an <a> deep-link anymore.
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Connect LinkedIn to enable/ }));
+    expect(onConnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onConnect for reconnect states too (EXPIRED)', async () => {
+    mockStatus = 'EXPIRED';
+    const onConnect = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <LinkedInBoardRow selected={false} onToggle={() => undefined} onConnect={onConnect} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Reconnect to enable/ }));
+    expect(onConnect).toHaveBeenCalledTimes(1);
+  });
+});

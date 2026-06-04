@@ -23,6 +23,7 @@ import { JobWizard } from '../JobWizard';
 
 // ── vi.hoisted — must run before vi.mock factories ─────────────────────────
 const mockPush = vi.hoisted(() => vi.fn());
+const mockSearchParams = vi.hoisted(() => ({ current: new URLSearchParams() }));
 
 // ── Module mocks ───────────────────────────────────────────────────────────
 
@@ -34,7 +35,7 @@ vi.mock('next/navigation', () => ({
     back: vi.fn(),
   }),
   usePathname: () => '/',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => mockSearchParams.current,
 }));
 
 // Auth store
@@ -179,13 +180,25 @@ vi.mock('../steps/ApplicationSettingsStep', () => ({
   ApplicationSettingsStep: () => <div data-testid="step-settings">Application settings</div>,
 }));
 
-// Step 6: Publishing — exposes jobBoards error message (AC3)
+// Step 6: Publishing — exposes jobBoards error (AC3) + a Connect LinkedIn
+// button wired to the PE-366 handler when the wizard supplies one.
 vi.mock('../steps/PublishingStep', () => ({
-  PublishingStep: ({ form }: { form: UseFormReturn<JobWizardFormData> }) => {
+  PublishingStep: ({
+    form,
+    onConnectLinkedIn,
+  }: {
+    form: UseFormReturn<JobWizardFormData>;
+    onConnectLinkedIn?: () => void;
+  }) => {
     const { formState: { errors } } = form;
     return (
       <div data-testid="step-publishing">
         <p>Publishing step</p>
+        {onConnectLinkedIn && (
+          <button type="button" onClick={onConnectLinkedIn}>
+            Connect LinkedIn
+          </button>
+        )}
         {errors.jobBoards && (
           <p role="alert">{errors.jobBoards.message as string}</p>
         )}
@@ -251,6 +264,7 @@ beforeEach(() => {
   mockCreateJob.mockResolvedValue({ id: 'created-job-id' });
   mockUpdateJob.mockResolvedValue({ id: 'created-job-id' });
   mockPublishJob.mockResolvedValue(undefined);
+  mockSearchParams.current = new URLSearchParams();
 });
 
 // ── Step Navigation ───────────────────────────────────────────────────────
@@ -495,5 +509,189 @@ describe('AC4 — Salary Min must not exceed Salary Max', () => {
     await waitFor(() => {
       expect(screen.getByTestId('step-description')).toBeInTheDocument();
     });
+  });
+});
+
+// ── PE-366: Connect LinkedIn preserves entered data ───────────────────────
+describe('PE-366 — Connect LinkedIn preserves entered data', () => {
+  it('opens on the Publishing step when ?step=publish is present', () => {
+    mockSearchParams.current = new URLSearchParams('step=publish');
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="create" initialData={PUBLISH_READY_DATA} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('step-publishing')).toBeInTheDocument();
+    expect(screen.queryByTestId('step-details')).not.toBeInTheDocument();
+  });
+
+  it('saves a draft and redirects to integrations with an encoded returnTo', async () => {
+    const user = userEvent.setup();
+    mockSearchParams.current = new URLSearchParams('step=publish');
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="create" initialData={PUBLISH_READY_DATA} />
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /connect linkedin/i }));
+
+    await waitFor(() => expect(mockCreateJob).toHaveBeenCalledTimes(1));
+    expect(mockPublishJob).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith(
+      `/recruit/settings/integrations?provider=LINKEDIN&returnTo=${encodeURIComponent(
+        '/recruit/jobs/created-job-id/edit?step=publish',
+      )}`,
+    );
+  });
+
+  it('uses a placeholder title when none is entered before connecting', async () => {
+    const user = userEvent.setup();
+    mockSearchParams.current = new URLSearchParams('step=publish');
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="create" initialData={WIZARD_INITIAL_DATA} />
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /connect linkedin/i }));
+
+    await waitFor(() => expect(mockCreateJob).toHaveBeenCalledTimes(1));
+    const payload = mockCreateJob.mock.calls[0]![0] as Record<string, unknown>;
+    expect(payload.title).toBe('Untitled job');
+  });
+
+  it('does NOT redirect when saving the draft fails', async () => {
+    const user = userEvent.setup();
+    mockSearchParams.current = new URLSearchParams('step=publish');
+    mockCreateJob.mockRejectedValueOnce({ statusCode: 500, message: 'boom' });
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="create" initialData={PUBLISH_READY_DATA} />
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /connect linkedin/i }));
+
+    await waitFor(() => expect(mockCreateJob).toHaveBeenCalledTimes(1));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
+// ── PE-366: edit hydration + draft-update payload ─────────────────────────
+describe('PE-366 — edit hydration and draft update', () => {
+  const EDIT_JOB_1 = {
+    id: 'job-1',
+    title: 'First Role',
+    type: 'FULL_TIME',
+    workModel: 'REMOTE',
+    description: 'A description long enough to be valid for editing purposes here.',
+  } as unknown as JobPosting;
+
+  const EDIT_JOB_2 = {
+    id: 'job-2',
+    title: 'Second Role',
+    type: 'FULL_TIME',
+    workModel: 'REMOTE',
+    description: 'Another description used to verify the form re-syncs on change.',
+  } as unknown as JobPosting;
+
+  it('re-syncs the form when initialData changes (data arrives after mount)', () => {
+    const qc = makeQueryClient();
+    const { rerender } = render(
+      <QueryClientProvider client={qc}>
+        <JobWizard mode="edit" initialData={EDIT_JOB_1} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByPlaceholderText('Job title')).toHaveValue('First Role');
+
+    // A different job loads into the same wizard instance — the form must follow.
+    rerender(
+      <QueryClientProvider client={qc}>
+        <JobWizard mode="edit" initialData={EDIT_JOB_2} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByPlaceholderText('Job title')).toHaveValue('Second Role');
+  });
+
+  it('shows placeholder-title warning banner when returning with untitled draft', () => {
+    mockSearchParams.current = new URLSearchParams('step=publish');
+    const untitledDraft = {
+      id: 'draft-untitled',
+      title: 'Untitled job',
+      type: 'FULL_TIME',
+      workModel: 'REMOTE',
+      description: '',
+    } as unknown as JobPosting;
+
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="edit" initialData={untitledDraft} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText(/Draft saved as/i)).toBeInTheDocument();
+    expect(screen.getByText(/Untitled job/i)).toBeInTheDocument();
+  });
+
+  it('dismisses placeholder-title warning when user types a real title', async () => {
+    const user = userEvent.setup();
+    mockSearchParams.current = new URLSearchParams('step=publish');
+    const untitledDraft = {
+      id: 'draft-untitled',
+      title: 'Untitled job',
+      type: 'FULL_TIME',
+      workModel: 'REMOTE',
+      description: '',
+    } as unknown as JobPosting;
+
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="edit" initialData={untitledDraft} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText(/Draft saved as/i)).toBeInTheDocument();
+
+    // Navigate to Job Details step to access the title field
+    await user.click(screen.getByText('Job Details'));
+    const titleInput = screen.getByPlaceholderText('Job title');
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Senior Engineer');
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Draft saved as/i)).not.toBeInTheDocument();
+    });
+  });
+
+  it('omits an empty description when updating a draft via Connect LinkedIn', async () => {
+    const user = userEvent.setup();
+    mockSearchParams.current = new URLSearchParams('step=publish');
+    // Existing draft (has id → UPDATE branch) with a blank description. The
+    // update schema rejects description: '' (min 1), so it must be omitted.
+    const draft = {
+      id: 'draft-1',
+      title: 'Draft Role',
+      type: 'FULL_TIME',
+      workModel: 'REMOTE',
+      description: '',
+    } as unknown as JobPosting;
+
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard mode="edit" initialData={draft} />
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /connect linkedin/i }));
+
+    await waitFor(() => expect(mockUpdateJob).toHaveBeenCalledTimes(1));
+    const arg = mockUpdateJob.mock.calls[0]![0] as { jobId: string; data: Record<string, unknown> };
+    expect(arg.jobId).toBe('draft-1');
+    expect('description' in arg.data).toBe(false);
+    expect(mockCreateJob).not.toHaveBeenCalled();
   });
 });
