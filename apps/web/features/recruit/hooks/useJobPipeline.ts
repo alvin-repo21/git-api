@@ -4,10 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useAuthStore } from '../stores/authStore';
 import { fetchJobApplicants } from '../api/jobs';
+import { STAGE_COLOURS } from '../lib/stageColours';
 import type { PipelineStageCount } from '../types';
+
+const c = STAGE_COLOURS;
 
 // Display config for each pipeline stage (order matters for funnel)
 // PE-310 universal 12-stage pipeline.
+// hex values sourced from lib/stageColours — the border/bg opacity variants are per-stage intentional.
 export const PIPELINE_STAGE_CONFIG: {
   key: string;
   label: string;
@@ -18,77 +22,77 @@ export const PIPELINE_STAGE_CONFIG: {
   {
     key: 'APPLIED',
     label: 'Applied',
-    hex: '#6366F1',
+    hex: c.applied,
     border: 'border-2 border-[rgba(99,102,241,0.2)]',
     bg: 'bg-[rgba(99,102,241,0.08)]',
   },
   {
     key: 'SCREENING',
     label: 'Screening',
-    hex: '#6366F1',
+    hex: c.screening,
     border: 'border-2 border-[rgba(99,102,241,0.25)]',
     bg: 'bg-[rgba(99,102,241,0.12)]',
   },
   {
     key: 'SENT_TO_CLIENT',
     label: 'Sent to Client',
-    hex: '#A78BFA',
+    hex: c.sent_to_client,
     border: 'border-2 border-[rgba(167,139,250,0.25)]',
     bg: 'bg-[rgba(167,139,250,0.1)]',
   },
   {
     key: 'INTERVIEW',
     label: 'Interview',
-    hex: '#0EA5E9',
+    hex: c.interview,
     border: 'border-2 border-[rgba(14,165,233,0.2)]',
     bg: 'bg-[rgba(14,165,233,0.08)]',
   },
   {
     key: 'REFERENCE_CHECK',
     label: 'Reference Check',
-    hex: '#F59E0B',
+    hex: c.reference_check,
     border: 'border-2 border-[rgba(245,158,11,0.15)]',
     bg: 'bg-[rgba(245,158,11,0.06)]',
   },
   {
     key: 'TRAINING',
     label: 'Training',
-    hex: '#F59E0B',
+    hex: c.training,
     border: 'border-2 border-[rgba(245,158,11,0.25)]',
     bg: 'bg-[rgba(245,158,11,0.1)]',
   },
   {
     key: 'DBS',
     label: 'DBS',
-    hex: '#F59E0B',
+    hex: c.dbs,
     border: 'border-2 border-[rgba(245,158,11,0.35)]',
     bg: 'bg-[rgba(245,158,11,0.14)]',
   },
   {
     key: 'STAGE_2_COMPLIANCE',
     label: 'Stage 2 Compliance',
-    hex: '#F59E0B',
+    hex: c.stage_2_compliance,
     border: 'border-2 border-[rgba(245,158,11,0.45)]',
     bg: 'bg-[rgba(245,158,11,0.18)]',
   },
   {
     key: 'CLIENT_INTERVIEW',
     label: 'Client Interview',
-    hex: '#0EA5E9',
+    hex: c.client_interview,
     border: 'border-2 border-[rgba(14,165,233,0.35)]',
     bg: 'bg-[rgba(14,165,233,0.14)]',
   },
   {
     key: 'OFFER',
     label: 'Offer',
-    hex: '#22C55E',
+    hex: c.offer,
     border: 'border-2 border-[rgba(34,197,94,0.25)]',
     bg: 'bg-[rgba(34,197,94,0.1)]',
   },
   {
     key: 'HIRED',
     label: 'Hired',
-    hex: '#22C55E',
+    hex: c.hired,
     border: 'border-2 border-[rgba(34,197,94,0.35)]',
     bg: 'bg-[rgba(34,197,94,0.14)]',
   },

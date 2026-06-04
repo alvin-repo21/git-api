@@ -24,21 +24,22 @@ export function useUpdateEmploymentPreference() {
     },
     onMutate: async ({ value }) => {
       await queryClient.cancelQueries({ queryKey: ['applicant-detail', tenantId] });
+      const previous = queryClient.getQueriesData<ApplicantDetailResponse>({
+        queryKey: ['applicant-detail', tenantId],
+      });
       queryClient.setQueriesData<ApplicantDetailResponse>(
         { queryKey: ['applicant-detail', tenantId] },
         (old) =>
           old ? { ...old, candidate: { ...old.candidate, employmentPreference: value } } : old,
       );
+      return { previous };
     },
-    onError: () => {
-      // Roll back by invalidating — forces a server refetch to restore correct state
-      queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId] });
+    onError: (_err, _vars, ctx) => {
+      ctx?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
       addToast({ type: 'error', title: 'Failed to update employment preference' });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId] });
-      queryClient.invalidateQueries({ queryKey: ['applicants', tenantId] });
-      queryClient.invalidateQueries({ queryKey: ['job-applicants', tenantId] });
       addToast({ type: 'success', title: 'Employment preference updated' });
     },
   });

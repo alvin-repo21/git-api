@@ -46,7 +46,7 @@ export default function ApplicationsDetails({ applicant, candidateId }: Applicat
   const [pending, setPending] = useState<EmploymentPreference | null>(null);
   const { mutate: updatePref, isPending } = useUpdateEmploymentPreference();
   const ability = useAbility();
-  const canEdit = ability.can('update', 'Application');
+  const canEdit = ability.can('update', 'Candidate');
   const fullName = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
 
   const rows: [string, string | null | undefined][] = [

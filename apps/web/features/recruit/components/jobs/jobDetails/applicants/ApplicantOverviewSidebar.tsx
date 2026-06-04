@@ -11,6 +11,7 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { relativeTime, nameToColor } from './jobUtils';
+import { STAGE_COLOURS as STAGE_COLORS } from '../../../../lib/stageColours';
 
 const SOURCE_LABELS: Record<string, string> = {
   linkedin: 'LinkedIn',
@@ -19,22 +20,6 @@ const SOURCE_LABELS: Record<string, string> = {
   direct: 'Direct',
   referral: 'Referral',
   cv_library: 'CV-Library',
-};
-
-const STAGE_COLORS: Record<string, string> = {
-  applied:            '#6366F1',
-  screening:          '#6366F1',
-  sent_to_client:     '#A78BFA',
-  interview:          '#0EA5E9',
-  reference_check:    '#F59E0B',
-  training:           '#F59E0B',
-  dbs:                '#F59E0B',
-  stage_2_compliance: '#F59E0B',
-  client_interview:   '#0EA5E9',
-  offer:              '#22C55E',
-  hired:              '#22C55E',
-  rejected:           '#EF4444',
-  withdrawn:          '#64748B',
 };
 
 interface Applicant {

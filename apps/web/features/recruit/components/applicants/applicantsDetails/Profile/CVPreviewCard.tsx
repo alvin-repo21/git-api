@@ -58,7 +58,7 @@ export default function CVPreviewCard({
   const [coverLetterExpanded, setCoverLetterExpanded] = useState(false);
   const { mutate: updateCoverLetter, isPending: isSavingCoverLetter } = useUpdateCoverLetter();
   const ability = useAbility();
-  const canEditCoverLetter = ability.can('update', 'Application');
+  const canEditCoverLetter = ability.can('update', 'Candidate');
 
   const replaceMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -304,7 +304,7 @@ export default function CVPreviewCard({
           </div>
         ) : (
           <div className="text-[12px] text-gray-400 italic">
-            No notes yet — add pre-screen notes here
+            No cover letter provided.
           </div>
         )}
       </div>

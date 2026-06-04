@@ -24,20 +24,22 @@ export function useUpdateCoverLetter() {
     },
     onMutate: async ({ value }) => {
       await queryClient.cancelQueries({ queryKey: ['applicant-detail', tenantId] });
+      const previous = queryClient.getQueriesData<ApplicantDetailResponse>({
+        queryKey: ['applicant-detail', tenantId],
+      });
       queryClient.setQueriesData<ApplicantDetailResponse>(
         { queryKey: ['applicant-detail', tenantId] },
         (old) =>
           old ? { ...old, candidate: { ...old.candidate, coverLetterText: value ?? undefined } } : old,
       );
+      return { previous };
     },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId] });
+    onError: (_err, _vars, ctx) => {
+      ctx?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
       addToast({ type: 'error', title: 'Failed to update cover letter' });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId] });
-      queryClient.invalidateQueries({ queryKey: ['applicants', tenantId] });
-      queryClient.invalidateQueries({ queryKey: ['job-applicants', tenantId] });
       addToast({ type: 'success', title: 'Cover letter updated' });
     },
   });
