@@ -20,19 +20,19 @@ function initials(firstName: string, lastName: string): string {
 
 // PE-310 universal 12-stage pipeline.
 const STAGE_STYLE: Record<string, { color: string; label: string }> = {
-  APPLIED: { color: '#3B82F6', label: 'New' },
-  SCREENING: { color: '#F59E0B', label: 'Screening' },
-  SENT_TO_CLIENT: { color: '#A78BFA', label: 'Sent to Client' },
-  INTERVIEW: { color: '#6366F1', label: 'Interview' },
-  REFERENCE_CHECK: { color: '#06B6D4', label: 'Reference Check' },
-  TRAINING: { color: '#0EA5E9', label: 'Training' },
-  DBS: { color: '#14B8A6', label: 'DBS' },
-  STAGE_2_COMPLIANCE: { color: '#0D9488', label: 'Stage 2 Compliance' },
-  CLIENT_INTERVIEW: { color: '#F97316', label: 'Client Interview' },
-  OFFER: { color: '#0EA5E9', label: 'Offer' },
-  HIRED: { color: '#10B981', label: 'Hired' },
-  REJECTED: { color: '#EF4444', label: 'Rejected' },
-  WITHDRAWN: { color: '#9CA3AF', label: 'Withdrawn' },
+  APPLIED:            { color: '#6366F1', label: 'New' },
+  SCREENING:          { color: '#6366F1', label: 'Screening' },
+  SENT_TO_CLIENT:     { color: '#A78BFA', label: 'Sent to Client' },
+  INTERVIEW:          { color: '#0EA5E9', label: 'Interview' },
+  REFERENCE_CHECK:    { color: '#F59E0B', label: 'Reference Check' },
+  TRAINING:           { color: '#F59E0B', label: 'Training' },
+  DBS:                { color: '#F59E0B', label: 'DBS' },
+  STAGE_2_COMPLIANCE: { color: '#F59E0B', label: 'Stage 2 Compliance' },
+  CLIENT_INTERVIEW:   { color: '#0EA5E9', label: 'Client Interview' },
+  OFFER:              { color: '#22C55E', label: 'Offer' },
+  HIRED:              { color: '#22C55E', label: 'Hired' },
+  REJECTED:           { color: '#EF4444', label: 'Rejected' },
+  WITHDRAWN:          { color: '#64748B', label: 'Withdrawn' },
 };
 
 // ── Props ───────────────────────────────────────────────────────────────────

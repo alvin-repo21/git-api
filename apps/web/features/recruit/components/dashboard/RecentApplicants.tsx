@@ -18,19 +18,19 @@ const SOURCE_LABELS: Record<string, string> = {
 
 // PE-310 universal 12-stage pipeline.
 const STAGE_STYLES: Record<string, { label: string; bg: string; color: string }> = {
-  APPLIED: { label: 'Applied', bg: '#F3F4F6', color: '#4B5563' },
-  SCREENING: { label: 'Screening', bg: '#EFF6FF', color: '#1D4ED8' },
-  SENT_TO_CLIENT: { label: 'Sent', bg: '#F5F3FF', color: '#7C3AED' },
-  INTERVIEW: { label: 'Interview', bg: '#FFFBEB', color: '#B45309' },
-  REFERENCE_CHECK: { label: 'Reference', bg: '#F0F9FF', color: '#0369A1' },
-  TRAINING: { label: 'Training', bg: '#F0F9FF', color: '#0369A1' },
-  DBS: { label: 'DBS', bg: '#F0FDFA', color: '#0F766E' },
-  STAGE_2_COMPLIANCE: { label: 'Stage 2', bg: '#F0FDFA', color: '#0F766E' },
-  CLIENT_INTERVIEW: { label: 'Client', bg: '#FFF7ED', color: '#C2410C' },
-  OFFER: { label: 'Offer', bg: '#F0FDF4', color: '#15803D' },
-  HIRED: { label: 'Hired', bg: '#DCFCE7', color: '#166534' },
-  REJECTED: { label: 'Rejected', bg: '#FEF2F2', color: '#DC2626' },
-  WITHDRAWN: { label: 'Withdrawn', bg: '#F3F4F6', color: '#6B7280' },
+  APPLIED:            { label: 'Applied',   bg: 'rgba(99,102,241,0.12)',   color: '#6366F1' },
+  SCREENING:          { label: 'Screening', bg: 'rgba(99,102,241,0.25)',   color: '#4F46E5' },
+  SENT_TO_CLIENT:     { label: 'Sent',      bg: 'rgba(167,139,250,0.25)',  color: '#7C3AED' },
+  INTERVIEW:          { label: 'Interview', bg: 'rgba(14,165,233,0.25)',   color: '#0284C7' },
+  REFERENCE_CHECK:    { label: 'Reference', bg: 'rgba(245,158,11,0.15)',   color: '#B45309' },
+  TRAINING:           { label: 'Training',  bg: 'rgba(245,158,11,0.25)',   color: '#B45309' },
+  DBS:                { label: 'DBS',       bg: 'rgba(245,158,11,0.35)',   color: '#B45309' },
+  STAGE_2_COMPLIANCE: { label: 'Stage 2',   bg: 'rgba(245,158,11,0.45)',   color: '#B45309' },
+  CLIENT_INTERVIEW:   { label: 'Client',    bg: 'rgba(14,165,233,0.50)',   color: '#0369A1' },
+  OFFER:              { label: 'Offer',     bg: 'rgba(34,197,94,0.30)',    color: '#15803D' },
+  HIRED:              { label: 'Hired',     bg: '#22C55E',                 color: '#fff' },
+  REJECTED:           { label: 'Rejected',  bg: 'rgba(239,68,68,0.12)',    color: '#DC2626' },
+  WITHDRAWN:          { label: 'Withdrawn', bg: 'rgba(100,116,139,0.12)',  color: '#64748B' },
 };
 
 

@@ -41,19 +41,19 @@ export const SOURCE_COLORS = {
 };
 
 export const STAGE_COLORS = {
-  applied:            '#3B82F6',
-  screening:          '#F59E0B',
-  sent_to_client:     '#0EA5E9',
-  interview:          '#6366F1',
-  reference_check:    '#EC4899',
-  training:           '#A855F7',
-  dbs:                '#14B8A6',
-  stage_2_compliance: '#F97316',
-  client_interview:   '#8B5CF6',
-  offer:              '#10B981',
+  applied:            '#6366F1',
+  screening:          '#6366F1',
+  sent_to_client:     '#A78BFA',
+  interview:          '#0EA5E9',
+  reference_check:    '#F59E0B',
+  training:           '#F59E0B',
+  dbs:                '#F59E0B',
+  stage_2_compliance: '#F59E0B',
+  client_interview:   '#0EA5E9',
+  offer:              '#22C55E',
   hired:              '#22C55E',
   rejected:           '#EF4444',
-  withdrawn:          '#9CA3AF',
+  withdrawn:          '#64748B',
 };
 
 export const EVENT_TYPE_LABELS = {

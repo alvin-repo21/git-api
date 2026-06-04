@@ -8,19 +8,19 @@ import { useReportsOverview } from '@/features/recruit/hooks/useReportsOverview'
 
 // PE-310 universal 12-stage pipeline.
 const STAGE_COLOR: Record<string, string> = {
-  APPLIED: '#6366f1',
-  SCREENING: '#F59E0B',
-  SENT_TO_CLIENT: '#A78BFA',
-  INTERVIEW: '#10B981',
-  REFERENCE_CHECK: '#06B6D4',
-  TRAINING: '#0EA5E9',
-  DBS: '#14B8A6',
-  STAGE_2_COMPLIANCE: '#0D9488',
-  CLIENT_INTERVIEW: '#F97316',
-  OFFER: '#EC4899',
-  HIRED: '#059669',
-  REJECTED: '#EF4444',
-  WITHDRAWN: '#9CA3AF',
+  APPLIED:            '#6366F1',
+  SCREENING:          '#6366F1',
+  SENT_TO_CLIENT:     '#A78BFA',
+  INTERVIEW:          '#0EA5E9',
+  REFERENCE_CHECK:    '#F59E0B',
+  TRAINING:           '#F59E0B',
+  DBS:                '#F59E0B',
+  STAGE_2_COMPLIANCE: '#F59E0B',
+  CLIENT_INTERVIEW:   '#0EA5E9',
+  OFFER:              '#22C55E',
+  HIRED:              '#22C55E',
+  REJECTED:           '#EF4444',
+  WITHDRAWN:          '#64748B',
 };
 
 const STAGE_LABEL: Record<string, string> = {

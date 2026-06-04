@@ -2,11 +2,13 @@
 
 import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Download, FileText, Upload } from 'lucide-react';
+import { Download, FileText, Upload, Pencil } from 'lucide-react';
 
 import { uploadCandidateCv } from '../../../../api/candidates';
 import { useAuthStore } from '../../../../stores/authStore';
 import { useUiStore } from '../../../../stores/uiStore';
+import { useUpdateCoverLetter } from '../../../../hooks/useUpdateCoverLetter';
+import { useAbility } from '../../../../hooks/useAbility';
 import {
   ACCEPTED_CV_EXTENSIONS,
   ACCEPTED_CV_MIME_TYPES,
@@ -51,6 +53,12 @@ export default function CVPreviewCard({
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [editingCoverLetter, setEditingCoverLetter] = useState(false);
+  const [coverLetterDraft, setCoverLetterDraft] = useState('');
+  const [coverLetterExpanded, setCoverLetterExpanded] = useState(false);
+  const { mutate: updateCoverLetter, isPending: isSavingCoverLetter } = useUpdateCoverLetter();
+  const ability = useAbility();
+  const canEditCoverLetter = ability.can('update', 'Application');
 
   const replaceMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -213,18 +221,91 @@ export default function CVPreviewCard({
         className="rounded-[14px] mt-6 p-4"
         style={{ background: 'white', border: '1px solid #E5E7EB' }}
       >
-        <div className="text-[11px] font-black text-gray-400 uppercase tracking-wide mb-2">
-          Cover Letter
+        <div className="flex items-center gap-1.5 mb-2">
+          <span className="text-[11px] font-black text-gray-400 uppercase tracking-wide">
+            Cover Letter
+          </span>
+          {canEditCoverLetter && !editingCoverLetter && (
+            <button
+              type="button"
+              title="Edit cover letter"
+              onClick={() => {
+                setCoverLetterDraft(coverLetterText ?? '');
+                setEditingCoverLetter(true);
+              }}
+              className="text-gray-400 hover:text-gray-600 transition-colors"
+            >
+              <Pencil size={11} />
+            </button>
+          )}
         </div>
-        {coverLetterText ? (
-          <pre
-            className="text-[13px] text-gray-700 whitespace-pre-wrap font-sans leading-relaxed"
-            style={{ margin: 0 }}
-          >
-            {coverLetterText}
-          </pre>
+        {editingCoverLetter ? (
+          <div className="space-y-2">
+            <textarea
+              value={coverLetterDraft}
+              onChange={(e) => setCoverLetterDraft(e.target.value)}
+              rows={6}
+              maxLength={5000}
+              disabled={isSavingCoverLetter}
+              className="w-full rounded-[10px] px-3 py-2.5 text-[13px] text-gray-900 resize-none focus:outline-none disabled:opacity-50"
+              style={{ border: '1.5px solid #E5E7EB' }}
+            />
+            {coverLetterDraft.length > 4500 && (
+              <p className="text-[11px] text-amber-600">
+                {5000 - coverLetterDraft.length} characters remaining
+              </p>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isSavingCoverLetter || !candidateId}
+                onClick={() =>
+                  updateCoverLetter(
+                    { candidateId: candidateId!, value: coverLetterDraft || null },
+                    {
+                      onSuccess: () => setEditingCoverLetter(false),
+                      onError: () => setEditingCoverLetter(false),
+                    },
+                  )
+                }
+                className="px-3 py-1 rounded-lg text-[12px] font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              >
+                {isSavingCoverLetter ? 'Saving…' : 'Save'}
+              </button>
+              <button
+                type="button"
+                disabled={isSavingCoverLetter}
+                onClick={() => setEditingCoverLetter(false)}
+                className="px-3 py-1 rounded-lg text-[12px] font-semibold text-gray-600 hover:bg-gray-100 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : coverLetterText ? (
+          <div>
+            <pre
+              className="text-[13px] text-gray-700 whitespace-pre-wrap font-sans leading-relaxed"
+              style={{ margin: 0 }}
+            >
+              {coverLetterExpanded || coverLetterText.length <= 200
+                ? coverLetterText
+                : `${coverLetterText.slice(0, 200)}…`}
+            </pre>
+            {coverLetterText.length > 200 && (
+              <button
+                type="button"
+                onClick={() => setCoverLetterExpanded((v) => !v)}
+                className="mt-2 text-[12px] font-medium text-blue-600 hover:text-blue-700 transition-colors"
+              >
+                {coverLetterExpanded ? 'Show less' : 'Show more'}
+              </button>
+            )}
+          </div>
         ) : (
-          <div className="text-[12px] text-gray-400 italic">No cover letter provided.</div>
+          <div className="text-[12px] text-gray-400 italic">
+            No notes yet — add pre-screen notes here
+          </div>
         )}
       </div>
     </>

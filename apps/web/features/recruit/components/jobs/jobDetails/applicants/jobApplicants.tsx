@@ -13,18 +13,18 @@ import type { ApiApplicantItem } from '../../../../api/jobs';
 
 // PE-310 universal 12-stage pipeline (canonical order).
 const STAGES = [
-  { id: 'applied', name: 'Applied', color: '#6366F1' },
-  { id: 'screening', name: 'Screening', color: '#F59E0B' },
-  { id: 'sent_to_client', name: 'Sent to Client', color: '#A78BFA' },
-  { id: 'interview', name: 'Interview', color: '#3B82F6' },
-  { id: 'reference_check', name: 'Reference Check', color: '#06B6D4' },
-  { id: 'training', name: 'Training', color: '#0EA5E9' },
-  { id: 'dbs', name: 'DBS', color: '#14B8A6' },
-  { id: 'stage_2_compliance', name: 'Stage 2 Compliance', color: '#0D9488' },
-  { id: 'client_interview', name: 'Client Interview', color: '#F97316' },
-  { id: 'offer', name: 'Offer', color: '#0EA5E9' },
-  { id: 'hired', name: 'Hired', color: '#10B981' },
-  { id: 'rejected', name: 'Rejected', color: '#EF4444' },
+  { id: 'applied',            name: 'Applied',            color: '#6366F1' },
+  { id: 'screening',          name: 'Screening',          color: '#6366F1' },
+  { id: 'sent_to_client',     name: 'Sent to Client',     color: '#A78BFA' },
+  { id: 'interview',          name: 'Interview',          color: '#0EA5E9' },
+  { id: 'reference_check',    name: 'Reference Check',    color: '#F59E0B' },
+  { id: 'training',           name: 'Training',           color: '#F59E0B' },
+  { id: 'dbs',                name: 'DBS',                color: '#F59E0B' },
+  { id: 'stage_2_compliance', name: 'Stage 2 Compliance', color: '#F59E0B' },
+  { id: 'client_interview',   name: 'Client Interview',   color: '#0EA5E9' },
+  { id: 'offer',              name: 'Offer',              color: '#22C55E' },
+  { id: 'hired',              name: 'Hired',              color: '#22C55E' },
+  { id: 'rejected',           name: 'Rejected',           color: '#EF4444' },
 ];
 
 // Map API applicant to the shape expected by child components

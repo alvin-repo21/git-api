@@ -22,14 +22,19 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 const STAGE_COLORS: Record<string, string> = {
-  new: '#4F46E5',
-  screening: '#F59E0B',
-  interview: '#10B981',
-  assessment: '#8B5CF6',
-  offer: '#EC4899',
-  hired: '#22C55E',
-  rejected: '#EF4444',
-  withdrawn: '#9CA3AF',
+  applied:            '#6366F1',
+  screening:          '#6366F1',
+  sent_to_client:     '#A78BFA',
+  interview:          '#0EA5E9',
+  reference_check:    '#F59E0B',
+  training:           '#F59E0B',
+  dbs:                '#F59E0B',
+  stage_2_compliance: '#F59E0B',
+  client_interview:   '#0EA5E9',
+  offer:              '#22C55E',
+  hired:              '#22C55E',
+  rejected:           '#EF4444',
+  withdrawn:          '#64748B',
 };
 
 interface Applicant {
