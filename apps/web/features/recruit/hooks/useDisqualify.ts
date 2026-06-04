@@ -23,7 +23,7 @@ export function useDisqualify() {
       if (!tenantId) throw new Error('No tenantId — user not authenticated');
       return disqualifyCandidate(tenantId, candidateId, payload);
     },
-    onSuccess: () => {
+    onSuccess: (_data, { payload }) => {
       queryClient.setQueriesData<ApplicantDetailResponse>(
         { queryKey: ['applicant-detail'] },
         (old) =>
@@ -33,6 +33,7 @@ export function useDisqualify() {
       );
       queryClient.invalidateQueries({ queryKey: ['job-applicants'] });
       queryClient.invalidateQueries({ queryKey: ['applicants'] });
+      queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId, payload.applicationId] });
       addToast({ type: 'success', title: 'Candidate disqualified' });
     },
     onError: (error) => {

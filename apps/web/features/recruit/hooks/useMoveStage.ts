@@ -92,7 +92,7 @@ export function useMoveStage() {
         ...(notes !== undefined ? { notes } : {}),
       });
     },
-    onSuccess: (_data, { stage }) => {
+    onSuccess: (_data, { stage, applicationId }) => {
       const upperStage = toApiStage(stage);
       queryClient.setQueriesData<ApplicantDetailResponse>(
         { queryKey: ['applicant-detail'] },
@@ -106,6 +106,7 @@ export function useMoveStage() {
       );
       queryClient.invalidateQueries({ queryKey: ['job-applicants'] });
       queryClient.invalidateQueries({ queryKey: ['applicants'] });
+      queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId, applicationId] });
       addToast({ type: 'success', title: `Stage updated to ${toStageLabel(stage)}` });
     },
     onError: (error) => {

@@ -1,0 +1,46 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { ApplicantDetailResponse } from '@payezy/contracts';
+import { useAuthStore } from '../stores/authStore';
+import { useUiStore } from '../stores/uiStore';
+import { updateCandidate } from '../api/candidates';
+
+export function useUpdateCoverLetter() {
+  const tenantId = useAuthStore((s) => s.activeTenantId);
+  const queryClient = useQueryClient();
+  const addToast = useUiStore((s) => s.addToast);
+
+  return useMutation({
+    mutationFn: ({
+      candidateId,
+      value,
+    }: {
+      candidateId: string;
+      value: string | null;
+    }) => {
+      if (!tenantId) throw new Error('No tenantId — user not authenticated');
+      return updateCandidate(tenantId, candidateId, { coverLetterText: value ?? undefined });
+    },
+    onMutate: async ({ value }) => {
+      await queryClient.cancelQueries({ queryKey: ['applicant-detail', tenantId] });
+      const previous = queryClient.getQueriesData<ApplicantDetailResponse>({
+        queryKey: ['applicant-detail', tenantId],
+      });
+      queryClient.setQueriesData<ApplicantDetailResponse>(
+        { queryKey: ['applicant-detail', tenantId] },
+        (old) =>
+          old ? { ...old, candidate: { ...old.candidate, coverLetterText: value ?? undefined } } : old,
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      ctx?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
+      addToast({ type: 'error', title: 'Failed to update cover letter' });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['applicant-detail', tenantId] });
+      addToast({ type: 'success', title: 'Cover letter updated' });
+    },
+  });
+}

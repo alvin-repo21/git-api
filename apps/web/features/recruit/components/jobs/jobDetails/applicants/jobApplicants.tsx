@@ -15,18 +15,18 @@ import { APPLICATION_STATUS_LABELS } from '../../../../lib/format';
 
 // PE-310 universal 12-stage pipeline (canonical order). Labels from APPLICATION_STATUS_LABELS (PE-311).
 const STAGES = [
-  { id: 'applied',            name: APPLICATION_STATUS_LABELS.APPLIED,            color: '#6366F1' },
-  { id: 'screening',          name: APPLICATION_STATUS_LABELS.SCREENING,          color: '#F59E0B' },
-  { id: 'sent_to_client',     name: APPLICATION_STATUS_LABELS.SENT_TO_CLIENT,     color: '#A78BFA' },
-  { id: 'interview',          name: APPLICATION_STATUS_LABELS.INTERVIEW,          color: '#3B82F6' },
-  { id: 'reference_check',    name: APPLICATION_STATUS_LABELS.REFERENCE_CHECK,    color: '#06B6D4' },
-  { id: 'training',           name: APPLICATION_STATUS_LABELS.TRAINING,           color: '#0EA5E9' },
-  { id: 'dbs',                name: APPLICATION_STATUS_LABELS.DBS,                color: '#14B8A6' },
-  { id: 'stage_2_compliance', name: APPLICATION_STATUS_LABELS.STAGE_2_COMPLIANCE, color: '#0D9488' },
-  { id: 'client_interview',   name: APPLICATION_STATUS_LABELS.CLIENT_INTERVIEW,   color: '#F97316' },
-  { id: 'offer',              name: APPLICATION_STATUS_LABELS.OFFER,              color: '#0EA5E9' },
-  { id: 'hired',              name: APPLICATION_STATUS_LABELS.HIRED,              color: '#10B981' },
-  { id: 'rejected',           name: APPLICATION_STATUS_LABELS.REJECTED,           color: '#EF4444' },
+  { id: 'applied', name: 'Applied', color: '#6366F1' },
+  { id: 'screening', name: 'Screening', color: '#6366F1' },
+  { id: 'sent_to_client', name: 'Sent to Client', color: '#A78BFA' },
+  { id: 'interview', name: 'Interview', color: '#0EA5E9' },
+  { id: 'reference_check', name: 'Reference Check', color: '#F59E0B' },
+  { id: 'training', name: 'Training', color: '#F59E0B' },
+  { id: 'dbs', name: 'DBS', color: '#F59E0B' },
+  { id: 'stage_2_compliance', name: 'Stage 2 Compliance', color: '#F59E0B' },
+  { id: 'client_interview', name: 'Client Interview', color: '#0EA5E9' },
+  { id: 'offer', name: 'Offer', color: '#22C55E' },
+  { id: 'hired', name: 'Hired', color: '#22C55E' },
+  { id: 'rejected', name: 'Rejected', color: '#EF4444' },
 ];
 
 // Map API applicant to the shape expected by child components
@@ -194,7 +194,10 @@ export default function JobApplicants() {
         {/* Center: detail panel or empty state */}
         <div className="flex-1 overflow-hidden">
           {applicantDetail ? (
-            <ApplicantDetailPanel applicant={applicantDetail} onEdit={() => setEditSheetOpen(true)} />
+            <ApplicantDetailPanel
+              applicant={applicantDetail}
+              onEdit={() => setEditSheetOpen(true)}
+            />
           ) : (
             <div className="flex items-center justify-center h-full text-slate-400 text-sm">
               {checkedIds.length > 0
@@ -215,7 +218,9 @@ export default function JobApplicants() {
 
       <AddApplicantSheet
         open={editSheetOpen}
-        onOpenChange={(o) => { if (!o) setEditSheetOpen(false); }}
+        onOpenChange={(o) => {
+          if (!o) setEditSheetOpen(false);
+        }}
         {...(selectedId !== null ? { applicantId: selectedId } : {})}
       />
     </div>

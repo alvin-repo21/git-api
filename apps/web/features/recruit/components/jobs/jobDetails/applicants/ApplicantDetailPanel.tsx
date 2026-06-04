@@ -17,16 +17,7 @@ import { candidateGradient } from '../../../../lib/format';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import ApplicantCommentsTab from './ApplicantCommentsTab';
 
-const STAGE_COLORS: Record<string, string> = {
-  new: '#4F46E5',
-  screening: '#F59E0B',
-  interview: '#10B981',
-  assessment: '#8B5CF6',
-  offer: '#EC4899',
-  hired: '#22C55E',
-  rejected: '#EF4444',
-  withdrawn: '#9CA3AF',
-};
+import { STAGE_COLOURS as STAGE_COLORS } from '../../../../lib/stageColours';
 const SOURCE_LABELS: Record<string, string> = {
   linkedin: 'LinkedIn',
   indeed: 'Indeed',

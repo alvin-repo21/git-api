@@ -1,10 +1,14 @@
 'use client';
 
-import { ExternalLink, Clock } from 'lucide-react';
+import { useState } from 'react';
+import { ExternalLink, Clock, Pencil } from 'lucide-react';
 import type { EmploymentPreference } from '@payezy/contracts';
 import { relativeTime, formatShortDate } from '../applicantUtils';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import EmploymentPreferenceBadge from '../../EmploymentPreferenceBadge';
+import EmploymentPreferenceSegmentedControl from '../../EmploymentPreferenceSegmentedControl';
+import { useUpdateEmploymentPreference } from '../../../../hooks/useUpdateEmploymentPreference';
+import { useAbility } from '../../../../hooks/useAbility';
 
 const RIGHT_TO_WORK_LABEL: Record<string, string> = {
   CONFIRMED: '✓ Confirmed',
@@ -33,10 +37,16 @@ interface ApplicationsDetailsProps {
     linkedin_url?: string | null;
     updated_at?: string | null;
   };
+  candidateId: string;
 }
 
-export default function ApplicationsDetails({ applicant }: ApplicationsDetailsProps) {
+export default function ApplicationsDetails({ applicant, candidateId }: ApplicationsDetailsProps) {
   const { formatDate } = useDateTimeFormat();
+  const [editing, setEditing] = useState(false);
+  const [pending, setPending] = useState<EmploymentPreference | null>(null);
+  const { mutate: updatePref, isPending } = useUpdateEmploymentPreference();
+  const ability = useAbility();
+  const canEdit = ability.can('update', 'Candidate');
   const fullName = `${applicant.first_name || ''} ${applicant.last_name || ''}`.trim();
 
   const rows: [string, string | null | undefined][] = [
@@ -97,12 +107,63 @@ export default function ApplicationsDetails({ applicant }: ApplicationsDetailsPr
             </div>
           ))}
           <div className="flex flex-col">
-            <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
-              Employment Preference
-            </span>
-            <span className="mt-0.5">
-              <EmploymentPreferenceBadge value={applicant.employment_preference} />
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
+                Employment Preference
+              </span>
+              {canEdit && !editing && (
+                <button
+                  type="button"
+                  title="Edit employment preference"
+                  onClick={() => {
+                    setPending(applicant.employment_preference ?? null);
+                    setEditing(true);
+                  }}
+                  className="text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  <Pencil size={11} />
+                </button>
+              )}
+            </div>
+            {editing ? (
+              <div className="mt-1.5 space-y-2">
+                <EmploymentPreferenceSegmentedControl
+                  value={pending}
+                  onChange={setPending}
+                  disabled={isPending}
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() =>
+                      updatePref(
+                        { candidateId, value: pending },
+                        {
+                          onSuccess: () => setEditing(false),
+                          onError: () => setEditing(false),
+                        },
+                      )
+                    }
+                    className="px-3 py-1 rounded-lg text-[12px] font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                  >
+                    {isPending ? 'Saving…' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setEditing(false)}
+                    className="px-3 py-1 rounded-lg text-[12px] font-semibold text-gray-600 hover:bg-gray-100 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <span className="mt-0.5">
+                <EmploymentPreferenceBadge value={applicant.employment_preference} />
+              </span>
+            )}
           </div>
           {applicant.linkedin_url && (
             <div className="flex flex-col">

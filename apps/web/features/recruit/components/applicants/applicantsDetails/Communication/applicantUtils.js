@@ -40,21 +40,7 @@ export const SOURCE_COLORS = {
   cv_library: { bg: '#FDF4FF', color: '#7E22CE' },
 };
 
-export const STAGE_COLORS = {
-  applied:            '#3B82F6',
-  screening:          '#F59E0B',
-  sent_to_client:     '#0EA5E9',
-  interview:          '#6366F1',
-  reference_check:    '#EC4899',
-  training:           '#A855F7',
-  dbs:                '#14B8A6',
-  stage_2_compliance: '#F97316',
-  client_interview:   '#8B5CF6',
-  offer:              '#10B981',
-  hired:              '#22C55E',
-  rejected:           '#EF4444',
-  withdrawn:          '#9CA3AF',
-};
+export { STAGE_COLOURS as STAGE_COLORS } from '../../../../lib/stageColours';
 
 export const EVENT_TYPE_LABELS = {
   call: 'Call', video_call: 'Video Call', meeting: 'Meeting',

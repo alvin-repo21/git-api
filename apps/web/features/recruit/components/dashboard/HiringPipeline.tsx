@@ -18,10 +18,10 @@ function toDisplayKey(stage: string): string {
 
 const STAGES = [
   { key: 'new',       backendStage: 'APPLIED',   label: 'New',       gradient: 'linear-gradient(90deg, #6366F1, #A78BFA)', bg: 'rgba(99,102,241,0.08)'  },
-  { key: 'screening', backendStage: 'SCREENING',  label: 'Screening', gradient: 'linear-gradient(90deg, #3B82F6, #60A5FA)', bg: 'rgba(59,130,246,0.08)'  },
+  { key: 'screening', backendStage: 'SCREENING',  label: 'Screening', gradient: 'linear-gradient(90deg, #6366F1, #818CF8)', bg: 'rgba(99,102,241,0.08)'  },
   { key: 'interview', backendStage: null,          label: 'Interview', gradient: 'linear-gradient(90deg, #F59E0B, #FBBF24)', bg: 'rgba(245,158,11,0.08)'  },
   { key: 'offer',     backendStage: 'OFFER',       label: 'Offer',     gradient: 'linear-gradient(90deg, #22C55E, #4ADE80)', bg: 'rgba(34,197,94,0.08)'   },
-  { key: 'hired',     backendStage: 'HIRED',       label: 'Hired',     gradient: 'linear-gradient(90deg, #10B981, #34D399)', bg: 'rgba(16,185,129,0.08)'  },
+  { key: 'hired',     backendStage: 'HIRED',       label: 'Hired',     gradient: 'linear-gradient(90deg, #22C55E, #4ADE80)', bg: 'rgba(34,197,94,0.08)'   },
 ];
 
 export default function HiringPipeline({

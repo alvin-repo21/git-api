@@ -1,16 +1,18 @@
 'use client';
 
-import { UserPlus, ArrowRight } from 'lucide-react';
+import { UserPlus, ArrowRight, Activity } from 'lucide-react';
+import type { TimelineItem as ApiTimelineItem } from '@payezy/contracts';
 import { useApplicantDetail } from '../../../../hooks/useApplicantDetail';
 
 const EVENT_CONFIGS = {
   applied: { color: '#1D4ED8', bg: '#EFF6FF', Icon: UserPlus },
   stage_change: { color: '#10B981', bg: '#F0FDF4', Icon: ArrowRight },
+  activity: { color: '#6366F1', bg: '#EEF2FF', Icon: Activity },
 } as const;
 
 type EventType = keyof typeof EVENT_CONFIGS;
 
-interface TimelineItem {
+interface DisplayItem {
   id: string;
   type: EventType;
   date: string;
@@ -51,9 +53,9 @@ export function ApplicationsTimeline({ applicantId }: { applicantId: string }) {
     return <div className="p-6 text-[13px] text-red-500">Failed to load timeline.</div>;
   }
 
-  const { application, timeline } = data;
+  const { application, timeline, hasMoreActivities } = data;
 
-  const items: TimelineItem[] = [];
+  const items: DisplayItem[] = [];
 
   if (application.appliedAt) {
     items.push({
@@ -66,14 +68,11 @@ export function ApplicationsTimeline({ applicantId }: { applicantId: string }) {
   }
 
   for (const entry of timeline) {
-    const toStage = entry.toStage ?? '';
     items.push({
-      id: entry.id ?? entry.changedAt,
-      type: 'stage_change',
-      date: entry.changedAt,
-      title: toStage
-        ? `Moved to ${toStage.charAt(0).toUpperCase()}${toStage.slice(1).toLowerCase()}`
-        : 'Stage changed',
+      id: entry.id,
+      type: entry.kind,
+      date: entry.occurredAt,
+      title: entry.description,
       desc: entry.notes ?? undefined,
     });
   }
@@ -126,6 +125,14 @@ export function ApplicationsTimeline({ applicantId }: { applicantId: string }) {
           })}
         </div>
       </div>
+      {hasMoreActivities && (
+        <p className="text-[11px] text-gray-400 text-center pt-4">
+          Showing the 50 most recent activities.
+        </p>
+      )}
     </div>
   );
 }
+
+// Re-export the contracts type so consumers can use it without a direct contracts import
+export type { ApiTimelineItem as TimelineItem };

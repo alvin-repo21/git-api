@@ -74,7 +74,7 @@ export function ApplicationsProfile({ applicantId }: { applicantId: string }) {
         cvExtension={extensionFromKey(cvKey)}
         coverLetterText={candidate.coverLetterText ?? null}
       />
-      <ApplicationsDetails applicant={detailApplicant} />
+      <ApplicationsDetails applicant={detailApplicant} candidateId={candidate.id} />
     </div>
   );
 }

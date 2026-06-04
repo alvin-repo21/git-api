@@ -5,10 +5,14 @@ import { APPLICATION_STATUS_LABELS } from '../lib/format';
 
 import { useAuthStore } from '../stores/authStore';
 import { fetchJobApplicants } from '../api/jobs';
+import { STAGE_COLOURS } from '../lib/stageColours';
 import type { PipelineStageCount } from '../types';
+
+const c = STAGE_COLOURS;
 
 // Display config for each pipeline stage (order matters for funnel)
 // PE-310 universal 12-stage pipeline.
+// hex values sourced from lib/stageColours — the border/bg opacity variants are per-stage intentional.
 export const PIPELINE_STAGE_CONFIG: {
   key: string;
   label: string;
@@ -18,83 +22,82 @@ export const PIPELINE_STAGE_CONFIG: {
 }[] = [
   {
     key: 'APPLIED',
-    label: APPLICATION_STATUS_LABELS.APPLIED,
-    hex: '#7c6ff7',
-    border: 'border-2 border-[rgba(99,102,241,0.15)]',
-    bg: 'bg-[#f5f3ff]',
+    label: 'Applied',
+    hex: c.applied,
+    border: 'border-2 border-[rgba(99,102,241,0.2)]',
+    bg: 'bg-[rgba(99,102,241,0.08)]',
   },
   {
     key: 'SCREENING',
-    label: APPLICATION_STATUS_LABELS.SCREENING,
-    hex: '#8b5cf6',
-    border: 'border-2 border-[#ede9fe]',
-    bg: 'bg-[#f5f3ff]',
+    label: 'Screening',
+    hex: c.screening,
+    border: 'border-2 border-[rgba(99,102,241,0.25)]',
+    bg: 'bg-[rgba(99,102,241,0.12)]',
   },
   {
     key: 'SENT_TO_CLIENT',
-    label: APPLICATION_STATUS_LABELS.SENT_TO_CLIENT,
-    hex: '#a78bfa',
-    border: 'border-2 border-[#ede9fe]',
-    bg: 'bg-[#faf5ff]',
+    label: 'Sent to Client',
+    hex: c.sent_to_client,
+    border: 'border-2 border-[rgba(167,139,250,0.25)]',
+    bg: 'bg-[rgba(167,139,250,0.1)]',
   },
   {
     key: 'INTERVIEW',
-    label: APPLICATION_STATUS_LABELS.INTERVIEW,
-    hex: '#f59e0b',
-    border: 'border-2 border-[#fef3c7]',
-    bg: 'bg-[#fffbeb]',
+    label: 'Interview',
+    hex: c.interview,
+    border: 'border-2 border-[rgba(14,165,233,0.2)]',
+    bg: 'bg-[rgba(14,165,233,0.08)]',
   },
   {
     key: 'REFERENCE_CHECK',
-    label: APPLICATION_STATUS_LABELS.REFERENCE_CHECK,
-    hex: '#06b6d4',
-    border: 'border-2 border-[#cffafe]',
-    bg: 'bg-[#ecfeff]',
+    label: 'Reference Check',
+    hex: c.reference_check,
+    border: 'border-2 border-[rgba(245,158,11,0.15)]',
+    bg: 'bg-[rgba(245,158,11,0.06)]',
   },
   {
     key: 'TRAINING',
-    label: APPLICATION_STATUS_LABELS.TRAINING,
-    hex: '#0ea5e9',
-    border: 'border-2 border-[#e0f2fe]',
-    bg: 'bg-[#f0f9ff]',
+    label: 'Training',
+    hex: c.training,
+    border: 'border-2 border-[rgba(245,158,11,0.25)]',
+    bg: 'bg-[rgba(245,158,11,0.1)]',
   },
   {
     key: 'DBS',
-    label: APPLICATION_STATUS_LABELS.DBS,
-    hex: '#14b8a6',
-    border: 'border-2 border-[#ccfbf1]',
-    bg: 'bg-[#f0fdfa]',
+    label: 'DBS',
+    hex: c.dbs,
+    border: 'border-2 border-[rgba(245,158,11,0.35)]',
+    bg: 'bg-[rgba(245,158,11,0.14)]',
   },
   {
     key: 'STAGE_2_COMPLIANCE',
-    label: APPLICATION_STATUS_LABELS.STAGE_2_COMPLIANCE,
-    hex: '#0d9488',
-    border: 'border-2 border-[#ccfbf1]',
-    bg: 'bg-[#f0fdfa]',
+    label: 'Stage 2 Compliance',
+    hex: c.stage_2_compliance,
+    border: 'border-2 border-[rgba(245,158,11,0.45)]',
+    bg: 'bg-[rgba(245,158,11,0.18)]',
   },
   {
     key: 'CLIENT_INTERVIEW',
-    label: APPLICATION_STATUS_LABELS.CLIENT_INTERVIEW,
-    hex: '#f97316',
-    border: 'border-2 border-[#ffedd5]',
-    bg: 'bg-[#fff7ed]',
+    label: 'Client Interview',
+    hex: c.client_interview,
+    border: 'border-2 border-[rgba(14,165,233,0.35)]',
+    bg: 'bg-[rgba(14,165,233,0.14)]',
   },
   {
     key: 'OFFER',
-    label: APPLICATION_STATUS_LABELS.OFFER,
-    hex: '#22c55e',
-    border: 'border-2 border-[#dcfce7]',
-    bg: 'bg-[#f0fdf4]',
+    label: 'Offer',
+    hex: c.offer,
+    border: 'border-2 border-[rgba(34,197,94,0.25)]',
+    bg: 'bg-[rgba(34,197,94,0.1)]',
   },
   {
     key: 'HIRED',
-    label: APPLICATION_STATUS_LABELS.HIRED,
-    hex: '#16a34a',
-    border: 'border-2 border-[#bbf7d0]',
-    bg: 'bg-[#f0fdf4]',
+    label: 'Hired',
+    hex: c.hired,
+    border: 'border-2 border-[rgba(34,197,94,0.35)]',
+    bg: 'bg-[rgba(34,197,94,0.14)]',
   },
 ];
-
 
 export function useJobPipeline(jobId: string) {
   const tenantId = useAuthStore((state) => state.activeTenantId);

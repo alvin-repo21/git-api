@@ -2,6 +2,7 @@
 
 import { relativeTime } from './jobUtils';
 import { candidateGradient } from '../../../../lib/format';
+import { STAGE_COLOURS as STAGE_COLORS } from '../../../../lib/stageColours';
 
 const SOURCE_LABELS: Record<string, string> = {
   linkedin: 'LinkedIn',
@@ -10,16 +11,6 @@ const SOURCE_LABELS: Record<string, string> = {
   direct: 'Direct',
   referral: 'Referral',
   cv_library: 'CV-Library',
-};
-const STAGE_COLORS: Record<string, string> = {
-  new: '#4f46e5',
-  screening: '#F59E0B',
-  interview: '#10B981',
-  assessment: '#8B5CF6',
-  offer: '#EC4899',
-  hired: '#22C55E',
-  rejected: '#EF4444',
-  withdrawn: '#9CA3AF',
 };
 
 interface Props {
