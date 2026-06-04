@@ -48,25 +48,10 @@ export function deptGradient(name: string | null | undefined): [string, string] 
   return palettes[h % palettes.length] ?? ['#6366f1', '#8b5cf6'];
 }
 
-// PE-311 — canonical display labels for ApplicationStatus enum values.
-// Mirrors APPLICATION_STATUS_LABELS in @payezy/contracts (bumped in 0.0.89).
-// Defined locally so the frontend has no runtime dependency on an unpublished
-// contracts build. Update both when stages change.
-export const APPLICATION_STATUS_LABELS = {
-  APPLIED:            'Applied',
-  SCREENING:          'Screened',
-  SENT_TO_CLIENT:     'Sent to Client',
-  INTERVIEW:          'Interview',
-  REFERENCE_CHECK:    'References',
-  TRAINING:           'Training',
-  DBS:                'DBS',
-  STAGE_2_COMPLIANCE: 'Stage 2 Compliance',
-  CLIENT_INTERVIEW:   'Client Interview',
-  OFFER:              'Offered',
-  HIRED:              'Hired',
-  REJECTED:           'Rejected',
-  WITHDRAWN:          'Withdrawn',
-} as const satisfies Record<string, string>;
+// PE-311 — sourced from @payezy/contracts; re-exported so call sites in this
+// feature folder import from one place (lib/format) without knowing the source.
+import { APPLICATION_STATUS_LABELS } from '@payezy/contracts';
+export { APPLICATION_STATUS_LABELS };
 
 // Accepts either UPPER_CASE enum form or lower_case slug.
 export function formatStageLabel(stage: string | null | undefined): string {

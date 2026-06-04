@@ -17,6 +17,10 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 // PE-310 universal 12-stage pipeline.
+// PE-311: labels here are intentionally abbreviated for the compact widget column
+// (e.g. "Sent" not "Sent to Client"). They diverge from APPLICATION_STATUS_LABELS
+// by design — not a bug. If canonical labels are ever needed here, introduce
+// APPLICATION_STATUS_SHORT_LABELS in @payezy/contracts instead of widening this map.
 const STAGE_STYLES: Record<string, { label: string; bg: string; color: string }> = {
   APPLIED: { label: 'Applied', bg: '#F3F4F6', color: '#4B5563' },
   SCREENING: { label: 'Screened', bg: '#EFF6FF', color: '#1D4ED8' },
