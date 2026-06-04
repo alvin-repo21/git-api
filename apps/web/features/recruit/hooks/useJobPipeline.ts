@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { APPLICATION_STATUS_LABELS } from '../lib/format';
 
 import { useAuthStore } from '../stores/authStore';
 import { fetchJobApplicants } from '../api/jobs';
@@ -97,7 +98,6 @@ export const PIPELINE_STAGE_CONFIG: {
     bg: 'bg-[rgba(34,197,94,0.14)]',
   },
 ];
-
 
 export function useJobPipeline(jobId: string) {
   const tenantId = useAuthStore((state) => state.activeTenantId);

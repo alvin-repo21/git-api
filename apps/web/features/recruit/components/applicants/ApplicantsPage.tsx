@@ -16,24 +16,7 @@ import ApplicantsListView from './ApplicantsListView';
 import AddApplicantSheet from './AddApplicantSheet';
 import { ConfirmDialog } from '../jobs/ConfirmDialog';
 
-// ── Stage labels for filter chips ───────────────────────────────────────────
-
-// PE-310 universal 12-stage pipeline.
-const STAGE_LABELS: Record<string, string> = {
-  APPLIED: 'Applied',
-  SCREENING: 'Screening',
-  SENT_TO_CLIENT: 'Sent to Client',
-  INTERVIEW: 'Interview',
-  REFERENCE_CHECK: 'Reference Check',
-  TRAINING: 'Training',
-  DBS: 'DBS',
-  STAGE_2_COMPLIANCE: 'Stage 2 Compliance',
-  CLIENT_INTERVIEW: 'Client Interview',
-  OFFER: 'Offer',
-  HIRED: 'Hired',
-  REJECTED: 'Rejected',
-  WITHDRAWN: 'Withdrawn',
-};
+import { formatStageLabel } from '../../lib/format';
 
 const SOURCE_LABELS: Record<string, string> = {
   DIRECT: 'Direct',
@@ -160,7 +143,7 @@ export default function ApplicantsPage() {
   if (stage)
     chips.push({
       key: 'stage',
-      label: STAGE_LABELS[stage] ?? stage,
+      label: formatStageLabel(stage),
       onRemove: () => void setStage(null),
     });
   if (departmentId) {

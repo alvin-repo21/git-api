@@ -18,21 +18,23 @@ function initials(firstName: string, lastName: string): string {
 
 // ── Stage badge styles ──────────────────────────────────────────────────────
 
-// PE-310 universal 12-stage pipeline.
+import { APPLICATION_STATUS_LABELS } from '../../lib/format';
+
+// PE-310 universal 12-stage pipeline. Labels sourced from APPLICATION_STATUS_LABELS (PE-311).
 const STAGE_STYLE: Record<string, { color: string; label: string }> = {
-  APPLIED:            { color: '#6366F1', label: 'New' },
-  SCREENING:          { color: '#6366F1', label: 'Screening' },
-  SENT_TO_CLIENT:     { color: '#A78BFA', label: 'Sent to Client' },
-  INTERVIEW:          { color: '#0EA5E9', label: 'Interview' },
-  REFERENCE_CHECK:    { color: '#F59E0B', label: 'Reference Check' },
-  TRAINING:           { color: '#F59E0B', label: 'Training' },
-  DBS:                { color: '#F59E0B', label: 'DBS' },
+  APPLIED: { color: '#6366F1', label: 'New' },
+  SCREENING: { color: '#6366F1', label: 'Screening' },
+  SENT_TO_CLIENT: { color: '#A78BFA', label: 'Sent to Client' },
+  INTERVIEW: { color: '#0EA5E9', label: 'Interview' },
+  REFERENCE_CHECK: { color: '#F59E0B', label: 'Reference Check' },
+  TRAINING: { color: '#F59E0B', label: 'Training' },
+  DBS: { color: '#F59E0B', label: 'DBS' },
   STAGE_2_COMPLIANCE: { color: '#F59E0B', label: 'Stage 2 Compliance' },
-  CLIENT_INTERVIEW:   { color: '#0EA5E9', label: 'Client Interview' },
-  OFFER:              { color: '#22C55E', label: 'Offer' },
-  HIRED:              { color: '#22C55E', label: 'Hired' },
-  REJECTED:           { color: '#EF4444', label: 'Rejected' },
-  WITHDRAWN:          { color: '#64748B', label: 'Withdrawn' },
+  CLIENT_INTERVIEW: { color: '#0EA5E9', label: 'Client Interview' },
+  OFFER: { color: '#22C55E', label: 'Offer' },
+  HIRED: { color: '#22C55E', label: 'Hired' },
+  REJECTED: { color: '#EF4444', label: 'Rejected' },
+  WITHDRAWN: { color: '#64748B', label: 'Withdrawn' },
 };
 
 // ── Props ───────────────────────────────────────────────────────────────────
@@ -118,7 +120,9 @@ function ApplicantRow({
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
 
-  const fullName = [applicant.firstName, applicant.middleName, applicant.lastName].filter(Boolean).join(' ');
+  const fullName = [applicant.firstName, applicant.middleName, applicant.lastName]
+    .filter(Boolean)
+    .join(' ');
   const [g1, g2] = candidateGradient(fullName);
   const stageKey = applicant.stage ?? '';
   const stage = STAGE_STYLE[stageKey] ?? { color: '#6B7280', label: stageKey };

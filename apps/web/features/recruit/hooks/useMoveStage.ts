@@ -6,6 +6,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useUiStore } from '../stores/uiStore';
 import { moveCandidateToStage } from '../api/candidates';
 import type { ApplicantDetailResponse } from '../api/applicants';
+import { APPLICATION_STATUS_LABELS } from '../lib/format';
 
 // Maps UI lowercase stage names → API uppercase stage values
 // PE-310 canonical universal pipeline.
@@ -26,23 +27,6 @@ const STAGE_MAP: Record<string, string> = {
   withdrawn:          'WITHDRAWN',
 };
 
-const STAGE_LABELS: Record<string, string> = {
-  new:                'Applied',
-  applied:            'Applied',
-  screening:          'Screening',
-  sent_to_client:     'Sent to Client',
-  interview:          'Interview',
-  reference_check:    'Reference Check',
-  training:           'Training',
-  dbs:                'DBS',
-  stage_2_compliance: 'Stage 2 Compliance',
-  client_interview:   'Client Interview',
-  offer:              'Offer',
-  hired:              'Hired',
-  rejected:           'Rejected',
-  withdrawn:          'Withdrawn',
-};
-
 export interface MoveStageInput {
   candidateId: string;
   applicationId: string;
@@ -55,7 +39,8 @@ function toApiStage(uiStage: string): string {
 }
 
 function toStageLabel(uiStage: string): string {
-  return STAGE_LABELS[uiStage.toLowerCase()] ?? uiStage;
+  const apiStage = toApiStage(uiStage);
+  return APPLICATION_STATUS_LABELS[apiStage as keyof typeof APPLICATION_STATUS_LABELS] ?? uiStage;
 }
 
 function parseErrorToast(error: unknown): string {
