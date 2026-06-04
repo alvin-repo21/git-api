@@ -17,9 +17,13 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 // PE-310 universal 12-stage pipeline.
+// PE-311: labels here are intentionally abbreviated for the compact widget column
+// (e.g. "Sent" not "Sent to Client"). They diverge from APPLICATION_STATUS_LABELS
+// by design — not a bug. If canonical labels are ever needed here, introduce
+// APPLICATION_STATUS_SHORT_LABELS in @payezy/contracts instead of widening this map.
 const STAGE_STYLES: Record<string, { label: string; bg: string; color: string }> = {
   APPLIED: { label: 'Applied', bg: '#F3F4F6', color: '#4B5563' },
-  SCREENING: { label: 'Screening', bg: '#EFF6FF', color: '#1D4ED8' },
+  SCREENING: { label: 'Screened', bg: '#EFF6FF', color: '#1D4ED8' },
   SENT_TO_CLIENT: { label: 'Sent', bg: '#F5F3FF', color: '#7C3AED' },
   INTERVIEW: { label: 'Interview', bg: '#FFFBEB', color: '#B45309' },
   REFERENCE_CHECK: { label: 'Reference', bg: '#F0F9FF', color: '#0369A1' },
@@ -27,7 +31,7 @@ const STAGE_STYLES: Record<string, { label: string; bg: string; color: string }>
   DBS: { label: 'DBS', bg: '#F0FDFA', color: '#0F766E' },
   STAGE_2_COMPLIANCE: { label: 'Stage 2', bg: '#F0FDFA', color: '#0F766E' },
   CLIENT_INTERVIEW: { label: 'Client', bg: '#FFF7ED', color: '#C2410C' },
-  OFFER: { label: 'Offer', bg: '#F0FDF4', color: '#15803D' },
+  OFFER: { label: 'Offered', bg: '#F0FDF4', color: '#15803D' },
   HIRED: { label: 'Hired', bg: '#DCFCE7', color: '#166534' },
   REJECTED: { label: 'Rejected', bg: '#FEF2F2', color: '#DC2626' },
   WITHDRAWN: { label: 'Withdrawn', bg: '#F3F4F6', color: '#6B7280' },

@@ -18,21 +18,23 @@ function initials(firstName: string, lastName: string): string {
 
 // ── Stage badge styles ──────────────────────────────────────────────────────
 
-// PE-310 universal 12-stage pipeline.
+import { APPLICATION_STATUS_LABELS } from '../../lib/format';
+
+// PE-310 universal 12-stage pipeline. Labels sourced from APPLICATION_STATUS_LABELS (PE-311).
 const STAGE_STYLE: Record<string, { color: string; label: string }> = {
-  APPLIED: { color: '#3B82F6', label: 'New' },
-  SCREENING: { color: '#F59E0B', label: 'Screening' },
-  SENT_TO_CLIENT: { color: '#A78BFA', label: 'Sent to Client' },
-  INTERVIEW: { color: '#6366F1', label: 'Interview' },
-  REFERENCE_CHECK: { color: '#06B6D4', label: 'Reference Check' },
-  TRAINING: { color: '#0EA5E9', label: 'Training' },
-  DBS: { color: '#14B8A6', label: 'DBS' },
-  STAGE_2_COMPLIANCE: { color: '#0D9488', label: 'Stage 2 Compliance' },
-  CLIENT_INTERVIEW: { color: '#F97316', label: 'Client Interview' },
-  OFFER: { color: '#0EA5E9', label: 'Offer' },
-  HIRED: { color: '#10B981', label: 'Hired' },
-  REJECTED: { color: '#EF4444', label: 'Rejected' },
-  WITHDRAWN: { color: '#9CA3AF', label: 'Withdrawn' },
+  APPLIED:            { color: '#3B82F6', label: APPLICATION_STATUS_LABELS.APPLIED },
+  SCREENING:          { color: '#F59E0B', label: APPLICATION_STATUS_LABELS.SCREENING },
+  SENT_TO_CLIENT:     { color: '#A78BFA', label: APPLICATION_STATUS_LABELS.SENT_TO_CLIENT },
+  INTERVIEW:          { color: '#6366F1', label: APPLICATION_STATUS_LABELS.INTERVIEW },
+  REFERENCE_CHECK:    { color: '#06B6D4', label: APPLICATION_STATUS_LABELS.REFERENCE_CHECK },
+  TRAINING:           { color: '#0EA5E9', label: APPLICATION_STATUS_LABELS.TRAINING },
+  DBS:                { color: '#14B8A6', label: APPLICATION_STATUS_LABELS.DBS },
+  STAGE_2_COMPLIANCE: { color: '#0D9488', label: APPLICATION_STATUS_LABELS.STAGE_2_COMPLIANCE },
+  CLIENT_INTERVIEW:   { color: '#F97316', label: APPLICATION_STATUS_LABELS.CLIENT_INTERVIEW },
+  OFFER:              { color: '#0EA5E9', label: APPLICATION_STATUS_LABELS.OFFER },
+  HIRED:              { color: '#10B981', label: APPLICATION_STATUS_LABELS.HIRED },
+  REJECTED:           { color: '#EF4444', label: APPLICATION_STATUS_LABELS.REJECTED },
+  WITHDRAWN:          { color: '#9CA3AF', label: APPLICATION_STATUS_LABELS.WITHDRAWN },
 };
 
 // ── Props ───────────────────────────────────────────────────────────────────

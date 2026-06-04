@@ -13,19 +13,21 @@ import type { JobPosting } from '../../types';
 // PE-310: canonical 12-stage pipeline (11 active + REJECTED). Mirrors
 // ApplicationStatusSchema.options minus terminals not shown in this filter.
 
+import { APPLICATION_STATUS_LABELS } from '../../lib/format';
+
 const STAGE_OPTIONS = [
-  { value: 'APPLIED', label: 'Applied' },
-  { value: 'SCREENING', label: 'Screening' },
-  { value: 'SENT_TO_CLIENT', label: 'Sent to Client' },
-  { value: 'INTERVIEW', label: 'Interview' },
-  { value: 'REFERENCE_CHECK', label: 'Reference Check' },
-  { value: 'TRAINING', label: 'Training' },
-  { value: 'DBS', label: 'DBS' },
-  { value: 'STAGE_2_COMPLIANCE', label: 'Stage 2 Compliance' },
-  { value: 'CLIENT_INTERVIEW', label: 'Client Interview' },
-  { value: 'OFFER', label: 'Offer' },
-  { value: 'HIRED', label: 'Hired' },
-  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'APPLIED',           label: APPLICATION_STATUS_LABELS.APPLIED },
+  { value: 'SCREENING',         label: APPLICATION_STATUS_LABELS.SCREENING },
+  { value: 'SENT_TO_CLIENT',    label: APPLICATION_STATUS_LABELS.SENT_TO_CLIENT },
+  { value: 'INTERVIEW',         label: APPLICATION_STATUS_LABELS.INTERVIEW },
+  { value: 'REFERENCE_CHECK',   label: APPLICATION_STATUS_LABELS.REFERENCE_CHECK },
+  { value: 'TRAINING',          label: APPLICATION_STATUS_LABELS.TRAINING },
+  { value: 'DBS',               label: APPLICATION_STATUS_LABELS.DBS },
+  { value: 'STAGE_2_COMPLIANCE',label: APPLICATION_STATUS_LABELS.STAGE_2_COMPLIANCE },
+  { value: 'CLIENT_INTERVIEW',  label: APPLICATION_STATUS_LABELS.CLIENT_INTERVIEW },
+  { value: 'OFFER',             label: APPLICATION_STATUS_LABELS.OFFER },
+  { value: 'HIRED',             label: APPLICATION_STATUS_LABELS.HIRED },
+  { value: 'REJECTED',          label: APPLICATION_STATUS_LABELS.REJECTED },
 ];
 
 // ── Source enum options (matches candidates.source in DB) ───────────────────
