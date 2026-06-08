@@ -23,7 +23,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, LogOut, Settings as SettingsIcon, Check } from 'lucide-react';
+import { Menu, X, LogOut, Check, ChevronDown } from 'lucide-react';
 
 import { NotificationDropdown } from '../../features/recruit/components/notifications/NotificationDropdown';
 import { useLogout } from '../../features/recruit/hooks/useLogout';
@@ -101,6 +101,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [viewingAsOpen, setViewingAsOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const logout = useLogout();
 
@@ -117,11 +118,16 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
   const ability = useAbility();
   const canViewTeam = ability.can('view_team', 'Dashboard');
   const { data: refMembers } = useDashboardTeamMembersRef();
-  const { scope, viewingUserId, setView } = useDashboardViewStore();
+  const { scope, viewingUserId, viewingUserName, setView } = useDashboardViewStore();
   // PE-303 follow-up: shared hook (also used by PersonalGreeting). Sorts
   // colleagues A-Z, pushes nameless rows to the bottom, dedupes the fetch
   // via TanStack Query.
   const sortedColleagues = useSortedColleagues();
+
+  // Collapsed-header summary for the "Viewing as" accordion — surfaces the
+  // active scope so the current selection is visible without expanding.
+  const viewingScopeLabel =
+    scope === 'team' ? 'All Team' : viewingUserId ? viewingUserName : 'Me';
 
   const currentUser = useMemo(() => {
     const tm = teamMembers?.find((m) => m.id === userId);
@@ -220,7 +226,14 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
               type="button"
               className="flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br from-primary to-secondary text-sm font-bold text-white transition-transform hover:scale-105"
               aria-label="User menu"
-              onClick={() => setUserMenuOpen((prev) => !prev)}
+              onClick={() => {
+                // Smart default: on open, expand the picker only when a
+                // non-default scope is active so the selection is visible.
+                if (!userMenuOpen) {
+                  setViewingAsOpen(scope === 'team' || viewingUserId !== null);
+                }
+                setUserMenuOpen((prev) => !prev);
+              }}
             >
               {currentUser.initials}
             </button>
@@ -248,62 +261,86 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                     mobile segmented control gate. Prevents a partial-flash
                     where "Me / All Team" appear without colleagues mid-load. */}
                 {canViewTeam && refMembers && (
-                  <div className="min-h-0 overflow-y-auto border-t border-border">
-                    <div className="sticky top-0 bg-surface px-4 pt-2.5 pb-1 text-[11px] font-semibold text-muted uppercase tracking-wider">
-                      Viewing as
+                  <div className="min-h-0 max-h-72 overflow-y-auto">
+                    {/* Collapsible trigger — toggles the picker inline (pushes the
+                        footer down rather than overlaying). Sticky so the header
+                        stays put while a long colleague list scrolls. */}
+                    <button
+                      type="button"
+                      onClick={() => setViewingAsOpen((o) => !o)}
+                      aria-expanded={viewingAsOpen}
+                      aria-controls="viewing-as-panel"
+                      className="sticky top-0 z-10 flex w-full items-center justify-between gap-2 bg-surface px-4 pt-2.5 pb-1.5 text-[11px] font-semibold text-muted uppercase tracking-wider hover:text-foreground transition-colors"
+                    >
+                      <span className="truncate">
+                        Viewing as{' '}
+                        <span className="normal-case text-foreground">· {viewingScopeLabel}</span>
+                      </span>
+                      <ChevronDown
+                        size={14}
+                        strokeWidth={2}
+                        className={`shrink-0 transition-transform duration-200 ${viewingAsOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    {/* Collapsible body — height animates via grid-rows (0fr→1fr),
+                        no JS measurement and no extra dependency. */}
+                    <div
+                      id="viewing-as-panel"
+                      className={`grid transition-[grid-template-rows] duration-200 ease-out ${viewingAsOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+                    >
+                      {/* `inert` while collapsed keeps the clipped options out of
+                          the tab order and the a11y tree — the grid-rows height
+                          still animates. The parent caps height + scrolls. */}
+                      <div className="overflow-hidden" inert={!viewingAsOpen}>
+                        {/* Me option */}
+                        <button
+                          type="button"
+                          onClick={() => { setView('me'); setUserMenuOpen(false); }}
+                          className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
+                        >
+                          <span>Me</span>
+                          {scope === 'me' && !viewingUserId && (
+                            <Check size={14} className="text-primary shrink-0" />
+                          )}
+                        </button>
+                        {/* Per-colleague options (sorted A-Z) — role chip after name */}
+                        {sortedColleagues.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => { setView('me', m.id, colleagueLabel(m)); setUserMenuOpen(false); }}
+                            className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
+                          >
+                            <span className="min-w-0 flex-1 truncate text-left">{colleagueLabel(m)}</span>
+                            <span className="flex shrink-0 items-center gap-2">
+                              {viewingUserId === m.id && (
+                                <Check size={14} className="text-primary shrink-0" />
+                              )}
+                              <span className="inline-flex shrink-0 items-center rounded-full bg-primary/8 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                                {ROLE_LABELS[m.role] ?? m.role}
+                              </span>
+                            </span>
+                          </button>
+                        ))}
+                        {/* All Team option */}
+                        <button
+                          type="button"
+                          onClick={() => { setView('team'); setUserMenuOpen(false); }}
+                          className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
+                        >
+                          <span>All Team</span>
+                          {scope === 'team' && (
+                            <Check size={14} className="text-primary shrink-0" />
+                          )}
+                        </button>
+                      </div>
                     </div>
-                    {/* Me option */}
-                    <button
-                      type="button"
-                      onClick={() => { setView('me'); setUserMenuOpen(false); }}
-                      className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
-                    >
-                      <span>Me</span>
-                      {scope === 'me' && !viewingUserId && (
-                        <Check size={14} className="text-primary shrink-0" />
-                      )}
-                    </button>
-                    {/* Per-colleague options (sorted A-Z) */}
-                    {sortedColleagues.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => { setView('me', m.id, m.fullName ?? undefined); setUserMenuOpen(false); }}
-                        className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
-                      >
-                        <span className="truncate">{colleagueLabel(m)}</span>
-                        {viewingUserId === m.id && (
-                          <Check size={14} className="text-primary shrink-0" />
-                        )}
-                      </button>
-                    ))}
-                    {/* All Team option */}
-                    <button
-                      type="button"
-                      onClick={() => { setView('team'); setUserMenuOpen(false); }}
-                      className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
-                    >
-                      <span>All Team</span>
-                      {scope === 'team' && (
-                        <Check size={14} className="text-primary shrink-0" />
-                      )}
-                    </button>
                   </div>
                 )}
 
                 {/* Footer actions — pinned (never scroll off-screen, however
                     long the "Viewing as" list grows). */}
                 <div className="shrink-0">
-                  {/* Settings link */}
-                  <Link
-                    href="/recruit/settings"
-                    onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-subtle transition-colors border-t border-border"
-                  >
-                    <SettingsIcon size={16} strokeWidth={1.8} />
-                    Settings
-                  </Link>
-
                   {/* Sign out */}
                   <button
                     type="button"
