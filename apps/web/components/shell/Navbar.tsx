@@ -127,7 +127,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
   // Collapsed-header summary for the "Viewing as" accordion — surfaces the
   // active scope so the current selection is visible without expanding.
   const viewingScopeLabel =
-    scope === 'team' ? 'All Team' : viewingUserId ? (viewingUserName ?? 'Unnamed') : 'Me';
+    scope === 'team' ? 'All Team' : viewingUserId ? viewingUserName : 'Me';
 
   const currentUser = useMemo(() => {
     const tm = teamMembers?.find((m) => m.id === userId);
@@ -269,6 +269,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                       type="button"
                       onClick={() => setViewingAsOpen((o) => !o)}
                       aria-expanded={viewingAsOpen}
+                      aria-controls="viewing-as-panel"
                       className="sticky top-0 z-10 flex w-full items-center justify-between gap-2 bg-surface px-4 pt-2.5 pb-1.5 text-[11px] font-semibold text-muted uppercase tracking-wider hover:text-foreground transition-colors"
                     >
                       <span className="truncate">
@@ -284,6 +285,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                     {/* Collapsible body — height animates via grid-rows (0fr→1fr),
                         no JS measurement and no extra dependency. */}
                     <div
+                      id="viewing-as-panel"
                       className={`grid transition-[grid-template-rows] duration-200 ease-out ${viewingAsOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
                     >
                       {/* `inert` while collapsed keeps the clipped options out of
@@ -306,7 +308,7 @@ export default function Navbar({ navItems, moduleName, logoHref }: NavbarProps) 
                           <button
                             key={m.id}
                             type="button"
-                            onClick={() => { setView('me', m.id, m.fullName ?? undefined); setUserMenuOpen(false); }}
+                            onClick={() => { setView('me', m.id, colleagueLabel(m)); setUserMenuOpen(false); }}
                             className="flex w-full items-center justify-between gap-2 px-4 py-2 text-sm font-medium text-foreground hover:bg-subtle transition-colors"
                           >
                             <span className="min-w-0 flex-1 truncate text-left">{colleagueLabel(m)}</span>
