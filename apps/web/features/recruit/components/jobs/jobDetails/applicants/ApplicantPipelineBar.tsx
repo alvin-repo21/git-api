@@ -32,8 +32,7 @@ export default function ApplicantPipelineBar({
       <button
         onClick={() => scroll('left')}
         disabled={!canScrollLeft}
-        className="flex items-center justify-center w-7 h-7 shrink-0 rounded-full border border-slate-200 transition-opacity mx-1"
-        style={{ opacity: canScrollLeft ? 1 : 0.3, cursor: canScrollLeft ? 'pointer' : 'default' }}
+        className="flex items-center justify-center w-7 h-7 shrink-0 rounded-full border border-slate-200 transition-opacity mx-1 cursor-pointer disabled:opacity-30 disabled:cursor-default"
         aria-label="Scroll stages left"
       >
         <ChevronLeft size={16} className="text-slate-500" />
@@ -77,8 +76,7 @@ export default function ApplicantPipelineBar({
       <button
         onClick={() => scroll('right')}
         disabled={!canScrollRight}
-        className="flex items-center justify-center w-7 h-7 shrink-0 rounded-full border border-slate-200 transition-opacity mx-1"
-        style={{ opacity: canScrollRight ? 1 : 0.3, cursor: canScrollRight ? 'pointer' : 'default' }}
+        className="flex items-center justify-center w-7 h-7 shrink-0 rounded-full border border-slate-200 transition-opacity mx-1 cursor-pointer disabled:opacity-30 disabled:cursor-default"
         aria-label="Scroll stages right"
       >
         <ChevronRight size={16} className="text-slate-500" />
