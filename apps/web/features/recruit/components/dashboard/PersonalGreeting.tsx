@@ -1,16 +1,21 @@
 'use client';
 import { useMemo } from 'react';
+import { useQueryState, parseAsStringLiteral } from 'nuqs';
+import type { EmploymentTypeFilter } from '@payezy/contracts';
 import CompactKPIRow from './CompactKPIRow';
 import HiringPipeline from './HiringPipeline';
 import ActiveJobsTable from './ActiveJobsTable';
 import TodaySchedule from './TodaySchedule';
 import YourActions from './YourActions';
 import RecentApplicants from './RecentApplicants';
+import { DashboardEmploymentFilter } from './DashboardEmploymentFilter';
 import { useDashboard } from '../../hooks/useDashboard';
 import { useDashboardViewStore } from '../../stores/dashboardViewStore';
 import { useDashboardTeamMembersRef } from '../../hooks/useDashboardTeamMembersRef';
 import { useAbility } from '../../hooks/useAbility';
 import { useSortedColleagues, colleagueLabel } from '../../hooks/useSortedColleagues';
+
+const EMPLOYMENT_VALUES = ['all', 'perm', 'temp'] as const;
 
 function timeGreeting() {
   const h = new Date().getHours();
@@ -18,10 +23,15 @@ function timeGreeting() {
 }
 
 export function PersonalGreeting() {
-  const { data, isLoading: loading, error } = useDashboard();
+  // PE-304: employment filter — URL-persisted via nuqs (?type=), default 'all'.
+  const [employmentFilter, setEmploymentFilter] = useQueryState(
+    'type',
+    parseAsStringLiteral(EMPLOYMENT_VALUES).withDefault('all'),
+  );
+
+  const { data, isLoading: loading, error } = useDashboard({ employmentFilter });
   const { scope, viewingUserId, viewingUserName, setView } = useDashboardViewStore();
   const { data: refMembers } = useDashboardTeamMembersRef();
-
   // PE-303 follow-up: shared hooks (also used by Navbar).
   const ability = useAbility();
   const canViewTeam = ability.can('view_team', 'Dashboard');
@@ -38,6 +48,10 @@ export function PersonalGreeting() {
     return match?.fullName ?? match?.email ?? null;
   }, [scope, viewingUserId, viewingUserName, refMembers]);
 
+  function handleFilterChange(value: EmploymentTypeFilter) {
+    void setEmploymentFilter(value === 'all' ? null : value);
+  }
+
   return (
     <>
       {error && (
@@ -45,7 +59,7 @@ export function PersonalGreeting() {
           Failed to load dashboard data. Please refresh the page.
         </div>
       )}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
         <div>
           <h1 className="text-[26px] font-extrabold text-gray-900 leading-tight">
             {data ? `${timeGreeting()}, ${data.greeting.first_name}` : timeGreeting()}
@@ -71,6 +85,11 @@ export function PersonalGreeting() {
               </button>
             </span>
           )}
+        </div>
+
+        {/* PE-304: employment type filter — desktop: right-aligned in header row */}
+        <div className="md:shrink-0">
+          <DashboardEmploymentFilter value={employmentFilter} onChange={handleFilterChange} />
         </div>
       </div>
 
