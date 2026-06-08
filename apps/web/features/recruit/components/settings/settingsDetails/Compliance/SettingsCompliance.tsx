@@ -36,7 +36,7 @@ const DEFAULTS: Omit<Notice, 'text' | 'enabled'>[] = [
   },
   {
     id: 'dbs',
-    label: 'DBS Check Notice (Optional)',
+    label: 'DBS Check Notice',
     toggleLabel: 'Include DBS Notice When Applicable',
   },
 ];
@@ -65,6 +65,22 @@ function noticesToApi(notices: Notice[]): UpdateComplianceSettings {
   };
 }
 
+function hasAlphanumeric(text: string): boolean {
+  return /[a-zA-Z0-9]/.test(text);
+}
+
+function validateNotices(notices: Notice[]): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const notice of notices) {
+    if (notice.text.trim().length === 0) {
+      errors[notice.id] = 'This field is required. Please enter a valid statement.';
+    } else if (!hasAlphanumeric(notice.text)) {
+      errors[notice.id] = 'Please enter valid text. Fields cannot contain only special characters.';
+    }
+  }
+  return errors;
+}
+
 function Toggle({ enabled, onChange }: { enabled: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
@@ -89,6 +105,7 @@ export default function SettingsCompliance() {
   const addToast = useUiStore((s) => s.addToast);
 
   const [notices, setNotices] = useState<Notice[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const savedNotices = useMemo(() => (data ? apiToNotices(data) : []), [data]);
   const isDirty =
@@ -100,6 +117,7 @@ export default function SettingsCompliance() {
 
   function updateText(id: string, text: string) {
     setNotices((prev) => prev.map((n) => (n.id === id ? { ...n, text } : n)));
+    if (errors[id]) setErrors((prev) => { const next = { ...prev }; delete next[id]; return next; });
   }
 
   function updateEnabled(id: string, enabled: boolean) {
@@ -107,6 +125,11 @@ export default function SettingsCompliance() {
   }
 
   function handleSave() {
+    const validationErrors = validateNotices(notices);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
     save(noticesToApi(notices), {
       onSuccess: () => addToast({ type: 'success', title: 'Compliance settings saved' }),
       onError: (err) => {
@@ -197,36 +220,42 @@ export default function SettingsCompliance() {
       <div className="rounded-2xl bg-white" style={{ border: '1px solid #E5E7EB' }}>
         {/* Notice blocks */}
         <div className="divide-y divide-gray-100">
-          {notices.map((notice) => (
-            <div key={notice.id} className="px-6 py-5 space-y-3">
-              <label className="block text-[14px] font-semibold text-gray-700">
-                {notice.label}
-              </label>
-              <textarea
-                value={notice.text}
-                onChange={(e) => updateText(notice.id, e.target.value)}
-                rows={3}
-                className="w-full rounded-[10px] text-[13px] font-medium text-gray-800 resize-vertical focus:outline-none"
-                style={{
-                  border: '1.5px solid #E5E7EB',
-                  padding: '10px 12px',
-                  minHeight: 88,
-                  background: 'white',
-                  transition: 'border-color 0.15s',
-                }}
-                onFocus={(e) => {
-                  e.currentTarget.style.borderColor = '#6366F1';
-                }}
-                onBlur={(e) => {
-                  e.currentTarget.style.borderColor = '#E5E7EB';
-                }}
-              />
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-medium text-gray-600">{notice.toggleLabel}</span>
-                <Toggle enabled={notice.enabled} onChange={(v) => updateEnabled(notice.id, v)} />
+          {notices.map((notice) => {
+            const error = errors[notice.id];
+            return (
+              <div key={notice.id} className="px-6 py-5 space-y-3">
+                <label className="block text-[14px] font-semibold text-gray-700">
+                  {notice.label} <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  value={notice.text}
+                  onChange={(e) => updateText(notice.id, e.target.value)}
+                  rows={3}
+                  className="w-full rounded-[10px] text-[13px] font-medium text-gray-800 resize-vertical focus:outline-none"
+                  style={{
+                    border: `1.5px solid ${error ? '#EF4444' : '#E5E7EB'}`,
+                    padding: '10px 12px',
+                    minHeight: 88,
+                    background: 'white',
+                    transition: 'border-color 0.15s',
+                  }}
+                  onFocus={(e) => {
+                    if (!error) e.currentTarget.style.borderColor = '#6366F1';
+                  }}
+                  onBlur={(e) => {
+                    if (!error) e.currentTarget.style.borderColor = '#E5E7EB';
+                  }}
+                />
+                {error && (
+                  <p className="text-[12px] text-red-500 font-medium">{error}</p>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] font-medium text-gray-600">{notice.toggleLabel}</span>
+                  <Toggle enabled={notice.enabled} onChange={(v) => updateEnabled(notice.id, v)} />
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Info footer */}
