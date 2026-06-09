@@ -18,7 +18,7 @@ export const EMPTY_FORM: DepartmentFormData = {
 export function normalizeDeptName(value: string): string {
   const v = value.trim();
   if (!v) return v;
-  return v.replace(/\b\w/g, (c) => c.toUpperCase());
+  return v.replace(/\b\w\S*/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
 }
 
 function getNameError(value: string): string {

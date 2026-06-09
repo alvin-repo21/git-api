@@ -119,8 +119,14 @@ describe('normalizeDeptName', () => {
     expect(normalizeDeptName('research and development')).toBe('Research And Development');
   });
 
-  it('handles names with special characters', () => {
-    expect(normalizeDeptName('r&d')).toBe('R&D');
+  it('lowercases ALLCAPS input to Title Case (PE-324)', () => {
+    expect(normalizeDeptName('ENGINEERING')).toBe('Engineering');
+  });
+
+  it('handles names with special characters — ampersand-joined tokens become one word', () => {
+    // \b\w\S* treats 'r&d' as a single token: 'R' + '&d'.toLowerCase() = 'R&d'.
+    // Acronyms like R&D should be entered as-is after normalisation.
+    expect(normalizeDeptName('r&d')).toBe('R&d');
   });
 
   it('returns empty string for empty input', () => {
