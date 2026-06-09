@@ -119,6 +119,7 @@ export default function DynamicConfigForm({
 
 type FieldKind =
   | { kind: 'string'; multiline: boolean }
+  | { kind: 'password' }
   | { kind: 'enum'; options: string[] }
   | { kind: 'array-of-string' }
   | { kind: 'boolean' }
@@ -132,6 +133,8 @@ interface Field {
   /** Value from `.default(...)` if the schema declared one, else undefined. */
   defaultValue: unknown | undefined;
   type: FieldKind;
+  /** Label override from a `.describe('{"label":"…"}')` JSON tag (PE-279). */
+  label?: string;
 }
 
 // Zod schemas can come from a different `zod` instance than the one the UI
@@ -147,6 +150,7 @@ type ZodInternal = ZodTypeAny & {
     checks?: ReadonlyArray<{ kind: string; value?: unknown }>;
     values?: readonly string[];
     defaultValue?: () => unknown;
+    description?: string;
   };
   shape?: Record<string, ZodTypeAny>;
   options?: readonly string[];
@@ -156,6 +160,29 @@ type ZodInternal = ZodTypeAny & {
 
 function typeNameOf(schema: ZodTypeAny): string {
   return ((schema as ZodInternal)._def?.typeName as string) ?? '';
+}
+
+/**
+ * PE-279 — per-field UI hints ride in Zod's `.describe()` as a JSON tag, e.g.
+ * `.describe('{"widget":"password","label":"API Key"}')`. Keeps the contract a
+ * plain browser-safe Zod schema (no parallel meta map). A non-JSON description
+ * is treated as plain helper text and ignored here.
+ */
+function parseFieldMeta(node: ZodTypeAny): { widget?: string; label?: string } {
+  const desc = (node as ZodInternal)._def?.description;
+  if (typeof desc !== 'string') return {};
+  try {
+    const parsed = JSON.parse(desc) as Record<string, unknown>;
+    if (parsed && typeof parsed === 'object') {
+      const meta: { widget?: string; label?: string } = {};
+      if (typeof parsed['widget'] === 'string') meta.widget = parsed['widget'];
+      if (typeof parsed['label'] === 'string') meta.label = parsed['label'];
+      return meta;
+    }
+  } catch {
+    // Non-JSON `.describe(...)` is plain helper text — no structured meta.
+  }
+  return {};
 }
 
 /**
@@ -211,7 +238,14 @@ function describeSchema(schema: ZodTypeAny): Field[] {
   if (!shape) return [];
   return Object.entries(shape).map(([name, inner]) => {
     const { core, optional, defaultValue } = unwrapField(inner);
-    return { name, optional, defaultValue, type: describeField(core) };
+    const meta = parseFieldMeta(core);
+    return {
+      name,
+      optional,
+      defaultValue,
+      type: describeField(core),
+      ...(meta.label ? { label: meta.label } : {}),
+    };
   });
 }
 
@@ -225,6 +259,9 @@ function describeField(node: ZodTypeAny): FieldKind {
     return { kind: 'enum', options: [...options] };
   }
   if (tn === 'ZodString') {
+    // PE-279 — `.describe('{"widget":"password"}')` renders a masked input
+    // instead of a plain text field. Checked before the textarea heuristic.
+    if (parseFieldMeta(node).widget === 'password') return { kind: 'password' };
     // Multiline if max length isn't tight (no max counts as "long enough to
     // need a textarea" — descriptive copy fits this). Zod's check union
     // includes string-valued kinds (`includes`, `startsWith`) so we treat
@@ -258,6 +295,7 @@ function defaultValueForField(field: Field): unknown {
   if (field.defaultValue !== undefined) return field.defaultValue;
   switch (field.type.kind) {
     case 'string':
+    case 'password':
     case 'enum':
       return '';
     case 'array-of-string':
@@ -324,6 +362,17 @@ function renderControl(
         );
       }
       return <Input id={id} {...register(name)} className="text-[13px]" />;
+    }
+    case 'password': {
+      return (
+        <Input
+          id={id}
+          type="password"
+          autoComplete="off"
+          {...register(name)}
+          className="text-[13px]"
+        />
+      );
     }
     case 'enum': {
       return (
@@ -449,7 +498,7 @@ function renderField({
   return (
     <div key={path} className="flex flex-col gap-1.5">
       <Label htmlFor={path} className="text-[12px] font-semibold text-slate-700">
-        {humanise(field.name)}
+        {field.label ?? humanise(field.name)}
         {field.optional && <span className="ml-1 text-slate-400 font-normal">(optional)</span>}
       </Label>
       {renderControl(field, path, register, control, valueAtPath(defaults, path))}

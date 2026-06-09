@@ -13,6 +13,7 @@
 
 import type {
   AuthorizeUrlResponse,
+  CredentialsConnectResponse,
   IntegrationEventDirection,
   IntegrationEventStatus,
   IntegrationEventsListResponse,
@@ -95,6 +96,24 @@ export async function updateProviderConfig(
   return apiClient<ProviderConfigResponse>(`/recruit/integrations/${provider}/config`, {
     method: 'PUT',
     body,
+    tenantId,
+  });
+}
+
+/**
+ * Connects a credentials-flow provider (PE-279) by pasting a per-tenant secret
+ * bag. The plaintext is sent over TLS, encrypted server-side into the vault,
+ * and never echoed back. Returns 400 (CREDENTIALS_INVALID) on bad credentials,
+ * 409 if already connected, 501 for an OAuth/not-wired provider.
+ */
+export async function connectProviderCredentials(
+  tenantId: string,
+  provider: IntegrationProvider,
+  credentials: Record<string, string>,
+): Promise<CredentialsConnectResponse> {
+  return apiClient<CredentialsConnectResponse>(`/recruit/integrations/${provider}/credentials`, {
+    method: 'POST',
+    body: { credentials },
     tenantId,
   });
 }
