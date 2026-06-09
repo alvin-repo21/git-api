@@ -3,6 +3,13 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, MoreHorizontal, Users, FileEdit, Layers, Archive, PauseCircle } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@payezy/ui';
 import type { JobPosting } from '../../types';
 import { deptGradient, getInitials } from '../../lib/format';
 
@@ -76,9 +83,7 @@ function MoreMenu({
   job: JobPosting;
   onAction: (a: JobAction, j: JobPosting) => void;
 }) {
-  const [open, setOpen] = useState(false);
-
-  const items: { label: string; action: JobAction; danger?: boolean }[] = [
+  const regularItems: { label: string; action: JobAction }[] = [
     { label: 'Edit', action: 'edit' },
     { label: 'Duplicate', action: 'duplicate' },
     ...(job.status === 'ACTIVE' ? [{ label: 'Pause Job', action: 'pause' as JobAction }] : []),
@@ -86,47 +91,41 @@ function MoreMenu({
     ...(job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
       ? [{ label: 'Close Job', action: 'close' as JobAction }]
       : []),
-    ...(job.status === 'DRAFT' || job.status === 'ARCHIVED'
-      ? [{ label: 'Delete Job', action: 'delete' as JobAction, danger: true }]
-      : []),
   ];
+  const showDelete = job.status === 'DRAFT' || job.status === 'ARCHIVED';
 
   return (
-    <div className="relative">
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((v) => !v);
-        }}
-        className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-gray-100"
-      >
-        <MoreHorizontal size={14} className="text-gray-400" />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div
-            className="absolute right-0 top-8 z-20 w-44 rounded-xl shadow-lg py-1"
-            style={{ background: 'white', border: '1px solid #F1F5F9' }}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          onClick={(e) => e.stopPropagation()}
+          className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-gray-100 outline-none focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:ring-offset-1"
+        >
+          <MoreHorizontal size={14} className="text-gray-400" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {regularItems.map((item) => (
+          <DropdownMenuItem
+            key={item.action}
+            onClick={(e) => { e.stopPropagation(); onAction(item.action, job); }}
           >
-            {items.map((item) => (
-              <button
-                key={item.action}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(false);
-                  onAction(item.action, job);
-                }}
-                className="w-full text-left px-4 py-2 text-[13px] font-medium transition-colors hover:bg-gray-50"
-                style={{ color: item.danger ? '#DC2626' : '#374151' }}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+        {showDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={(e) => { e.stopPropagation(); onAction('delete', job); }}
+            >
+              Delete Job
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
