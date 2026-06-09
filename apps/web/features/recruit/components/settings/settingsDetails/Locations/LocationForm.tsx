@@ -66,7 +66,7 @@ export function normalizeField(key: TextField, value: string): string {
     const result = UkPostcodeSchema.safeParse(v);
     return result.success ? result.data : v.toUpperCase();
   }
-  return v.replace(/\b\w/g, (c) => c.toUpperCase());
+  return v.replace(/\b\w\S*/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
 }
 
 export function getFieldError(key: TextField, value: string): string {
