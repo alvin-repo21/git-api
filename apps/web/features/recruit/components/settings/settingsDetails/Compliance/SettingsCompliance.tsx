@@ -53,28 +53,32 @@ function apiToNotices(data: ComplianceSettingsResponse): Notice[] {
 
 function noticesToApi(notices: Notice[]): UpdateComplianceSettings {
   const get = (id: string) => notices.find((n) => n.id === id);
+  const eqText   = get('equal_opps')?.text   ?? '';
+  const rtwText  = get('right_to_work')?.text ?? '';
+  const gdprText = get('gdpr')?.text          ?? '';
+  const dbsText  = get('dbs')?.text           ?? '';
   return {
-    equalOppsStatement: get('equal_opps')?.text ?? '',
-    includeEqualOpps: get('equal_opps')?.enabled ?? false,
-    rightToWorkNotice: get('right_to_work')?.text ?? '',
+    ...(eqText   ? { equalOppsStatement: eqText }  : {}),
+    includeEqualOpps:   get('equal_opps')?.enabled    ?? false,
+    ...(rtwText  ? { rightToWorkNotice: rtwText }  : {}),
     includeRightToWork: get('right_to_work')?.enabled ?? false,
-    gdprNotice: get('gdpr')?.text ?? '',
-    includeGdprNotice: get('gdpr')?.enabled ?? false,
-    dbsNotice: get('dbs')?.text ?? '',
-    includeDbsNotice: get('dbs')?.enabled ?? false,
+    ...(gdprText ? { gdprNotice: gdprText }        : {}),
+    includeGdprNotice:  get('gdpr')?.enabled          ?? false,
+    ...(dbsText  ? { dbsNotice: dbsText }          : {}),
+    includeDbsNotice:   get('dbs')?.enabled           ?? false,
   };
 }
 
 function hasAlphanumeric(text: string): boolean {
-  return /[a-zA-Z0-9]/.test(text);
+  return /\p{L}|\p{N}/u.test(text);
 }
 
 function validateNotices(notices: Notice[]): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const notice of notices) {
-    if (notice.text.trim().length === 0) {
+    if (notice.enabled && notice.text.trim().length === 0) {
       errors[notice.id] = 'This field is required. Please enter a valid statement.';
-    } else if (!hasAlphanumeric(notice.text)) {
+    } else if (notice.text.trim().length > 0 && !hasAlphanumeric(notice.text)) {
       errors[notice.id] = 'Please enter valid text. Fields cannot contain only special characters.';
     }
   }
@@ -224,10 +228,13 @@ export default function SettingsCompliance() {
             const error = errors[notice.id];
             return (
               <div key={notice.id} className="px-6 py-5 space-y-3">
-                <label className="block text-[14px] font-semibold text-gray-700">
-                  {notice.label} <span className="text-red-500">*</span>
+                <label htmlFor={`notice-${notice.id}`} className="block text-[14px] font-semibold text-gray-700">
+                  {notice.label}
+                  {notice.enabled && <span className="text-red-500" aria-hidden="true"> *</span>}
                 </label>
                 <textarea
+                  id={`notice-${notice.id}`}
+                  aria-required={notice.enabled}
                   value={notice.text}
                   onChange={(e) => updateText(notice.id, e.target.value)}
                   rows={3}
