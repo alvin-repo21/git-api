@@ -14,11 +14,12 @@ interface Props {
 
 export function DashboardEmploymentFilter({ value, onChange }: Props) {
   return (
-    <div className="flex w-full md:w-auto rounded-xl overflow-hidden bg-gray-100 border border-gray-200 shadow-inner p-1 gap-0.5">
+    <div role="group" aria-label="Filter by employment type" className="flex w-full md:w-auto rounded-xl overflow-hidden bg-gray-100 border border-gray-200 shadow-inner p-1 gap-0.5">
       {OPTIONS.map((opt) => (
         <button
           key={opt.value}
           type="button"
+          aria-pressed={value === opt.value}
           onClick={() => onChange(opt.value)}
           className={`flex-1 md:flex-none px-3 py-1.5 text-[12px] font-semibold rounded-[10px] transition-colors ${
             value === opt.value

@@ -25,11 +25,11 @@ function timeGreeting() {
 export function PersonalGreeting() {
   // PE-304: employment filter — URL-persisted via nuqs (?type=), default 'all'.
   const [employmentFilter, setEmploymentFilter] = useQueryState(
-    'type',
+    'employmentType',
     parseAsStringLiteral(EMPLOYMENT_VALUES).withDefault('all'),
   );
 
-  const { data, isLoading: loading, error } = useDashboard({ employmentFilter });
+  const { data, isLoading: loading, isFetching, error } = useDashboard({ employmentFilter });
   const { scope, viewingUserId, viewingUserName, setView } = useDashboardViewStore();
   const { data: refMembers } = useDashboardTeamMembersRef();
   // PE-303 follow-up: shared hooks (also used by Navbar).
@@ -87,8 +87,8 @@ export function PersonalGreeting() {
           )}
         </div>
 
-        {/* PE-304: employment type filter — desktop: right-aligned in header row */}
-        <div className="md:shrink-0">
+        {/* PE-304: employment type filter — right-aligned on all screen sizes */}
+        <div className="self-end md:self-auto md:shrink-0">
           <DashboardEmploymentFilter value={employmentFilter} onChange={handleFilterChange} />
         </div>
       </div>
@@ -137,10 +137,10 @@ export function PersonalGreeting() {
         </div>
       )}
 
-      <div className="mt-5">
+      <div className={`mt-5 transition-opacity${isFetching ? ' opacity-70' : ''}`}>
         <CompactKPIRow kpis={data?.kpis ?? null} loading={loading} />
       </div>
-      <div className="mt-6 grid gap-6" style={{ gridTemplateColumns: '1fr 400px' }}>
+      <div className={`mt-6 grid gap-6 transition-opacity${isFetching ? ' opacity-70' : ''}`} style={{ gridTemplateColumns: '1fr 400px' }}>
         <div className="space-y-6 min-w-0">
           <TodaySchedule todayInterviews={data?.todays_schedule ?? []} loading={loading} />
           <HiringPipeline pipeline={data?.pipeline ?? []} loading={loading} />
