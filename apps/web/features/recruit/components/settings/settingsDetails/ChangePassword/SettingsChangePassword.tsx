@@ -83,6 +83,9 @@ export default function SettingsChangePassword() {
     } else if (passwordRules.some((r) => !r.test(values.new))) {
       next.new = 'Password does not meet all requirements';
       valid = false;
+    } else if (values.new === values.current) {
+      next.new = 'New password must be different from the current password';
+      valid = false;
     }
     if (values.new !== values.confirm) {
       next.confirm = 'Passwords do not match';
