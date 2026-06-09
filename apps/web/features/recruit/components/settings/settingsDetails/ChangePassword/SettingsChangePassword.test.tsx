@@ -145,6 +145,22 @@ describe('SettingsChangePassword', () => {
     expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
   });
 
+  it('shows inline error when new password equals current password without calling API', async () => {
+    const user = userEvent.setup();
+    render(<SettingsChangePassword />);
+
+    await user.click(screen.getByRole('button', { name: /Edit Password/ }));
+    await user.type(screen.getByPlaceholderText('Enter current password'), VALID_PASSWORD);
+    await user.type(screen.getByPlaceholderText('Enter new password'), VALID_PASSWORD);
+    await user.type(screen.getByPlaceholderText('Enter confirm password'), VALID_PASSWORD);
+    await user.click(screen.getByRole('button', { name: /Update Password/ }));
+
+    expect(
+      screen.getByText('New password must be different from the current password'),
+    ).toBeInTheDocument();
+    expect(mockChangePassword).not.toHaveBeenCalled();
+  });
+
   it('does not call changePassword when validation fails', async () => {
     const user = userEvent.setup();
     render(<SettingsChangePassword />);
@@ -344,18 +360,22 @@ describe('SettingsChangePassword', () => {
     });
   });
 
-  it('sets field error on NEW_PASSWORD_SAME_AS_CURRENT', async () => {
+  it('sets field error on NEW_PASSWORD_SAME_AS_CURRENT from API (bcrypt-identical case)', async () => {
+    // Uses distinct plain-text passwords so the client-side guard does NOT fire,
+    // ensuring the catch block (not the pre-validation) is what's under test.
+    const DIFFERENT_VALID_PASSWORD = 'OtherPass1!';
     mockChangePassword.mockRejectedValue({ error: { code: 'NEW_PASSWORD_SAME_AS_CURRENT' } });
     const user = userEvent.setup();
     render(<SettingsChangePassword />);
 
     await user.click(screen.getByRole('button', { name: /Edit Password/ }));
-    await user.type(screen.getByPlaceholderText('Enter current password'), VALID_PASSWORD);
+    await user.type(screen.getByPlaceholderText('Enter current password'), DIFFERENT_VALID_PASSWORD);
     await user.type(screen.getByPlaceholderText('Enter new password'), VALID_PASSWORD);
     await user.type(screen.getByPlaceholderText('Enter confirm password'), VALID_PASSWORD);
     await user.click(screen.getByRole('button', { name: /Update Password/ }));
 
     await waitFor(() => {
+      expect(mockChangePassword).toHaveBeenCalled();
       expect(
         screen.getByText('New password must be different from the current password'),
       ).toBeInTheDocument();
