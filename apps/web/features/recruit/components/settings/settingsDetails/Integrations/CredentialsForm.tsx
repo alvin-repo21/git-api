@@ -38,6 +38,11 @@ export default function CredentialsForm({
       <DynamicConfigForm
         schema={schema}
         initialConfig={{}}
+        // DynamicConfigForm is generic (Record<string, unknown>) because it also
+        // renders booleans/enums/arrays for `config` jsonb. Credential schemas are
+        // flat ZodString leaves by convention, so the bag is always string-valued
+        // here — the cast reflects that enforced shape (mirrors the backend cast in
+        // integrations.controller.ts connectCredentials).
         onSubmit={(data) => onSubmit(data as Record<string, string>)}
         busy={busy}
         formId={formId}
