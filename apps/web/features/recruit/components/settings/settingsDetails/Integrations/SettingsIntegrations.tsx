@@ -23,7 +23,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Activity, ArrowLeft, Plug, Search } from 'lucide-react';
 import { useQueryState } from 'nuqs';
 import { Input } from '@payezy/ui';
-import type { IntegrationCategory, IntegrationProvider, ProviderListItem } from '@payezy/contracts';
+import {
+  INTEGRATION_PROVIDER_REGISTRY,
+  type IntegrationCategory,
+  type IntegrationProvider,
+  type ProviderListItem,
+} from '@payezy/contracts';
 
 import { useDisconnectIntegration } from '@/features/recruit/hooks/useDisconnectIntegration';
 import { useIntegrationsOverview } from '@/features/recruit/hooks/useIntegrationsOverview';
@@ -33,6 +38,7 @@ import { useUiStore } from '@/features/recruit/stores/uiStore';
 
 import CategoryTabStrip, { type CategoryTab } from './CategoryTabStrip';
 import ConfigureDrawer from './ConfigureDrawer';
+import CredentialsConnectDrawer from './CredentialsConnectDrawer';
 import { visibleCategories } from './integration-feature-flags';
 import { hasIntegrationsManage, hasIntegrationsRead } from './permissions';
 import ProviderCard from './ProviderCard';
@@ -114,6 +120,9 @@ function SettingsIntegrationsAuthorized({ canManage, addToast, returnTo }: Autho
   const [activeTab, setActiveTab] = useState<CategoryTab>('ALL');
   const [search, setSearch] = useState('');
   const [configuringKey, setConfiguringKey] = useState<IntegrationProvider | null>(null);
+  // PE-279 — credentials-paste connect drawer target (separate from the OAuth flow).
+  const [connectingCredentialsKey, setConnectingCredentialsKey] =
+    useState<IntegrationProvider | null>(null);
 
   // PE-264 — deep link from the job wizard's "Connect LinkedIn to enable"
   // CTA (PublishingStep → LinkedInBoardRow). When the URL carries
@@ -143,6 +152,13 @@ function SettingsIntegrationsAuthorized({ canManage, addToast, returnTo }: Autho
   }
 
   async function handleConnect(key: IntegrationProvider): Promise<void> {
+    // PE-279 — credentials-paste providers connect via a form drawer, not the
+    // OAuth authorize popup. Branch before touching authorize/popup. (Covers
+    // both CONNECT and RECONNECT — ProviderCard routes both to onConnect.)
+    if (INTEGRATION_PROVIDER_REGISTRY[key].authFlow === 'credentials') {
+      setConnectingCredentialsKey(key);
+      return;
+    }
     try {
       const { url } = await authorizeMutation.mutateAsync(key);
       const result = await openPopup(url);
@@ -271,6 +287,13 @@ function SettingsIntegrationsAuthorized({ canManage, addToast, returnTo }: Autho
 
       {configuringKey && (
         <ConfigureDrawer providerKey={configuringKey} onClose={() => setConfiguringKey(null)} />
+      )}
+
+      {connectingCredentialsKey && (
+        <CredentialsConnectDrawer
+          providerKey={connectingCredentialsKey}
+          onClose={() => setConnectingCredentialsKey(null)}
+        />
       )}
     </div>
   );
