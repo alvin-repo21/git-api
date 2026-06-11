@@ -55,6 +55,7 @@ type AddressOverrides = {
 
 const BASE_APPLICANT = {
   id: 'cand-1',
+  applicationId: 'app-1',
   first_name: 'Jane',
   last_name: 'Doe',
   email: 'jane@example.com',

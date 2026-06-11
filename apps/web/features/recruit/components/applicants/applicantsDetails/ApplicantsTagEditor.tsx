@@ -3,20 +3,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Search, X } from 'lucide-react';
 import { useCreateTag } from '../../../hooks/useCreateTag';
-import { useAddCandidateTag } from '../../../hooks/useAddCandidateTag';
-import { useRemoveCandidateTag } from '../../../hooks/useRemoveCandidateTag';
+import { useAddApplicationTag } from '../../../hooks/useAddApplicationTag';
+import { useRemoveApplicationTag } from '../../../hooks/useRemoveApplicationTag';
 import { useTags } from '../../../hooks/useTags';
 import { useUiStore } from '../../../stores/uiStore';
 import type { CandidateTag, TagResponse } from '../../../api/applicants';
 
 interface ApplicantTagEditorProps {
-  candidateId: string;
+  applicationId: string;
   tags: CandidateTag[];
   onTagsChange: (tags: CandidateTag[]) => void;
 }
 
 export default function ApplicantTagEditor({
-  candidateId,
+  applicationId,
   tags,
   onTagsChange,
 }: ApplicantTagEditorProps) {
@@ -27,8 +27,8 @@ export default function ApplicantTagEditor({
 
   const { data: globalTags = [] } = useTags();
   const { mutateAsync: createTag, isPending: isCreating } = useCreateTag();
-  const { mutateAsync: addToCandidate, isPending: isAdding } = useAddCandidateTag(candidateId);
-  const { mutateAsync: removeFromCandidate } = useRemoveCandidateTag(candidateId);
+  const { mutateAsync: addToCandidate, isPending: isAdding } = useAddApplicationTag(applicationId);
+  const { mutateAsync: removeFromCandidate } = useRemoveApplicationTag(applicationId);
   const addToast = useUiStore((s) => s.addToast);
   const isPending = isCreating || isAdding;
   const [removingId, setRemovingId] = useState<string | null>(null);

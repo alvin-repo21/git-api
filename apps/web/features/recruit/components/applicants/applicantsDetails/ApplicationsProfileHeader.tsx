@@ -8,6 +8,7 @@ import type { CandidateTag } from '../../../api/applicants';
 
 interface Applicant {
   id: string;
+  applicationId: string;
   first_name: string;
   last_name: string;
   current_title?: string | null;
@@ -147,7 +148,7 @@ export default function ApplicationsProfileHeader({
 
         {/* Tags */}
         <div className="mt-2">
-          <ApplicantTagEditor candidateId={applicant.id} tags={tags} onTagsChange={onTagsChange} />
+          <ApplicantTagEditor applicationId={applicant.applicationId} tags={tags} onTagsChange={onTagsChange} />
         </div>
       </div>
 
