@@ -106,6 +106,14 @@ export default function ProviderCard({
         </div>
       )}
 
+      {/* PE-286 — show the connected account (e.g. the Apple ID / OAuth email)
+          for non-derived providers. Derived providers show theirs in the footer. */}
+      {isConnected && !isDerived && item.accountLabel && (
+        <p className="text-[12px] text-slate-500 truncate" title={item.accountLabel}>
+          Connected as {item.accountLabel}
+        </p>
+      )}
+
       {canManage && isDerived && (
         // PE-287: Google Meet is a derived provider — it shares Google
         // Calendar's OAuth grant. When connected it has no Configure (no
@@ -179,6 +187,7 @@ const TINT_BY_PROVIDER: Record<string, string> = {
   TOTALJOBS: 'bg-violet-50 text-violet-700',
   GOOGLE_CALENDAR: 'bg-blue-50 text-blue-700',
   MICROSOFT_OUTLOOK: 'bg-sky-50 text-sky-700',
+  ICLOUD_CALENDAR: 'bg-slate-100 text-slate-700',
   ZOOM: 'bg-blue-50 text-blue-700',
   MS_TEAMS: 'bg-violet-50 text-violet-700',
   GOOGLE_MEET: 'bg-emerald-50 text-emerald-700',

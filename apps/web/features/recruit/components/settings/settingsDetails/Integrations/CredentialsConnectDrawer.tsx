@@ -12,7 +12,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import { Button } from '@payezy/ui';
 import { INTEGRATION_PROVIDER_REGISTRY, type IntegrationProvider } from '@payezy/contracts';
 
@@ -49,7 +49,10 @@ export default function CredentialsConnectDrawer({
         onError: (err) => {
           const code = (err as { statusCode?: number })?.statusCode;
           if (code === 400) {
-            setFormError('The credentials were rejected. Check them and try again.');
+            // PE-286 — surface the provider's own message (e.g. iCloud's
+            // app-specific-password / 2FA guidance) when present.
+            const message = (err as { message?: string })?.message;
+            setFormError(message ?? 'The credentials were rejected. Check them and try again.');
           } else if (code === 409) {
             setFormError(
               `${meta.displayName} is already connected — disconnect first to reconnect.`,
@@ -105,6 +108,19 @@ export default function CredentialsConnectDrawer({
             >
               {formError}
             </div>
+          )}
+          {/* PE-286 — optional provider setup help link (e.g. how to create an
+              Apple app-specific password). */}
+          {meta.credentialsHelpUrl && (
+            <a
+              href={meta.credentialsHelpUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-4 inline-flex items-center gap-1 text-[12px] font-medium text-indigo-600 hover:text-indigo-700"
+            >
+              {meta.credentialsHelpLabel ?? 'Setup help'}
+              <ExternalLink size={12} />
+            </a>
           )}
           <CredentialsForm
             schema={meta.credentialsSchema}

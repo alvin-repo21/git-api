@@ -41,6 +41,7 @@ import {
   Switch,
   Textarea,
 } from '@payezy/ui';
+import { Eye, EyeOff } from 'lucide-react';
 import { type ZodTypeAny } from 'zod';
 
 export interface DynamicConfigFormProps {
@@ -341,6 +342,43 @@ function buildDefaultValue(field: Field, existing: unknown): unknown {
 type RegisterFn = ReturnType<typeof useForm>['register'];
 type ControlObj = ReturnType<typeof useForm>['control'];
 
+/**
+ * PE-286 — masked credential/config input with a show/hide toggle (PR #141
+ * review follow-up). Its own component so the reveal `useState` is legal —
+ * hooks can't live inside renderControl's switch. `tabIndex={-1}` keeps the
+ * toggle out of the form tab order; `autoComplete="off"` stops the browser
+ * offering to save the pasted secret.
+ */
+function PasswordField({
+  id,
+  registration,
+}: {
+  id: string;
+  registration: ReturnType<RegisterFn>;
+}): ReactElement {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input
+        id={id}
+        type={show ? 'text' : 'password'}
+        autoComplete="off"
+        {...registration}
+        className="text-[13px] pr-9"
+      />
+      <button
+        type="button"
+        onClick={() => setShow((s) => !s)}
+        aria-label={show ? 'Hide value' : 'Show value'}
+        tabIndex={-1}
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+      >
+        {show ? <EyeOff size={16} /> : <Eye size={16} />}
+      </button>
+    </div>
+  );
+}
+
 function renderControl(
   field: Field,
   name: string,
@@ -364,15 +402,7 @@ function renderControl(
       return <Input id={id} {...register(name)} className="text-[13px]" />;
     }
     case 'password': {
-      return (
-        <Input
-          id={id}
-          type="password"
-          autoComplete="off"
-          {...register(name)}
-          className="text-[13px]"
-        />
-      );
+      return <PasswordField id={id} registration={register(name)} />;
     }
     case 'enum': {
       return (

@@ -53,6 +53,25 @@ describe('ProviderCard CTA logic', () => {
     expect(screen.getByRole('button', { name: /more actions/i })).toBeInTheDocument();
   });
 
+  it('CONNECTED (non-derived) → shows "Connected as {accountLabel}" (PE-286)', () => {
+    render(
+      <ProviderCard
+        item={makeItem({
+          key: 'ICLOUD_CALENDAR',
+          category: 'CALENDAR',
+          displayName: 'Apple iCloud Calendar',
+          status: 'CONNECTED',
+          accountLabel: 'recruiter@icloud.com',
+        })}
+        canManage={true}
+        onConnect={NOOP}
+        onConfigure={NOOP}
+        onDisconnect={NOOP}
+      />,
+    );
+    expect(screen.getByText(/Connected as recruiter@icloud\.com/i)).toBeInTheDocument();
+  });
+
   it('EXPIRED → Reconnect button (Jira AC)', () => {
     const onConnect = vi.fn();
     render(
