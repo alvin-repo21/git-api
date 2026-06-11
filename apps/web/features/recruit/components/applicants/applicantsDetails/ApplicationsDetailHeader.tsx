@@ -45,6 +45,7 @@ export function ApplicationsDetailHeader({ candidateId }: Props) {
   const applicant = data
     ? {
         id: data.candidate.id,
+        applicationId: data.application.id,
         first_name: data.candidate.firstName,
         middle_name: data.candidate.middleName ?? null,
         last_name: data.candidate.lastName,
