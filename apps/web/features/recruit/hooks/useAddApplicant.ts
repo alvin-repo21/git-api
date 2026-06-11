@@ -6,7 +6,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useUiStore } from '../stores/uiStore';
 import { createCandidate, lookupCandidatesByEmail, uploadCandidateCv } from '../api/candidates';
 import { createApplication } from '../api/applications';
-import { addCandidateTag } from '../api/applicants';
+import { addApplicationTag } from '../api/applicants';
 import type { AddApplicantFormValues } from '../schemas/add-applicant.schema';
 
 /**
@@ -18,8 +18,8 @@ import type { AddApplicantFormValues } from '../schemas/add-applicant.schema';
  *      sequential because we need the new candidate id)
  *   3. POST /recruit/applications           → links the candidate to the
  *      selected job + stage
- *   4. POST /recruit/candidates/:id/tags    → attaches selected tags (only if
- *      any were chosen; best-effort, non-fatal)
+ *   4. POST /recruit/applicants/:id/tags    → attaches selected tags to the
+ *      application (only if any were chosen; best-effort, non-fatal)
  *
  * Failure handling for step 2: keep the candidate, surface a toast prompting a
  * retry from the Applicant Detail page, and continue to step 3. The CV is
@@ -85,17 +85,17 @@ export function useAddApplicant() {
       }
 
       // Step 3 — create application linking candidate → job
-      await createApplication(tenantId, {
+      const application = await createApplication(tenantId, {
         candidateId,
         jobPostingId: values.jobPostingId,
         status: values.stage,
         ...(values.source ? { source: values.source } : {}),
       });
 
-      // Step 4 — attach tags (best-effort — failure is non-fatal)
+      // Step 4 — attach tags to the application (best-effort — failure is non-fatal)
       if (values.tagIds.length > 0) {
         try {
-          await addCandidateTag(tenantId, candidateId, { tagIds: values.tagIds });
+          await addApplicationTag(tenantId, application.id, { tagIds: values.tagIds });
         } catch {
           addToast({ type: 'error', title: 'Tags could not be saved', description: 'Open the applicant to add tags manually.' });
         }
