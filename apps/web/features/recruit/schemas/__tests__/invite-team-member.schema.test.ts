@@ -71,6 +71,20 @@ describe('inviteTeamMemberFormSchema', () => {
     });
   });
 
+  // ── PE-379: Access Level must be chosen explicitly (no preselected default) ──
+  describe('access level is required', () => {
+    it('fails when accessLevel is missing', () => {
+      const { accessLevel: _omit, ...withoutAccessLevel } = VALID;
+      const errors = fieldErrors(withoutAccessLevel);
+      expect(errors.accessLevel).toContain('Select an access level');
+    });
+
+    it('fails when accessLevel is an empty string (placeholder state)', () => {
+      const errors = fieldErrors({ ...VALID, accessLevel: '' });
+      expect(errors.accessLevel).toContain('Select an access level');
+    });
+  });
+
   describe('length', () => {
     it('fails when fullName exceeds 200 characters', () => {
       const errors = fieldErrors({ ...VALID, fullName: 'a'.repeat(201) });
