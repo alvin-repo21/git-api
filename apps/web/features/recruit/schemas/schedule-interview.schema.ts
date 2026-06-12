@@ -55,7 +55,13 @@ const baseSchema = z.object({
   scheduleMode: ScheduleModeSchema.default('MANUAL'),
   applicationId: z.string().uuid('Please select a candidate'),
   interviewType: FullInterviewTypeSchema,
-  title: z.string().max(200, 'Title must be 200 characters or fewer').optional(),
+  title: z
+    .string()
+    .max(200, 'Title must be 200 characters or fewer')
+    .refine((v) => v.trim() === '' || /[a-zA-Z0-9]/.test(v), {
+      message: 'Title must contain at least one letter or number',
+    })
+    .optional(),
   // Manual mode fields
   date: z.string().optional(),
   startTime: z.string().optional(),
