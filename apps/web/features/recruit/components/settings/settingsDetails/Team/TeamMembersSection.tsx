@@ -32,7 +32,7 @@ type StatusFilter = 'ALL' | TeamMemberStatus;
 export default function TeamMembersSection() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [editMember, setEditMember] = useState<TeamMemberResponse | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ACTIVE');
   const [search, setSearch] = useState('');
 
   const { data, isLoading, error } = useTeamMembers({ page: 1, limit: 200 });
