@@ -24,9 +24,12 @@ describe('scheduleInterviewSchema — title', () => {
     expect(scheduleInterviewSchema.safeParse(base).success).toBe(true);
   });
 
-  it.each(['', '   ', 'Round 2: Design', 'Tech Screen — Backend'])('accepts %j', (value) => {
-    expect(titleError(value)).toBeUndefined();
-  });
+  it.each(['', '   ', 'Round 2: Design', 'Tech Screen — Backend', '技术面试', 'Cyfweliad Llŷn'])(
+    'accepts %j',
+    (value) => {
+      expect(titleError(value)).toBeUndefined();
+    },
+  );
 
   it.each(['@#$%', '!!!', '----'])('rejects content-free title %j', (value) => {
     expect(titleError(value)).toBe('Title must contain at least one letter or number');

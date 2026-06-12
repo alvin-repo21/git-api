@@ -58,7 +58,7 @@ const baseSchema = z.object({
   title: z
     .string()
     .max(200, 'Title must be 200 characters or fewer')
-    .refine((v) => v.trim() === '' || /[a-zA-Z0-9]/.test(v), {
+    .refine((v) => v.trim() === '' || /\p{L}|\p{N}/u.test(v), {
       message: 'Title must contain at least one letter or number',
     })
     .optional(),
