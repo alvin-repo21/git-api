@@ -48,7 +48,9 @@ export default function InviteTeamMemberSheet({ open, onOpenChange }: Props) {
       email: '',
       title: '',
       department: '',
-      accessLevel: 'RECRUITER',
+      // No preselected access level — the user must choose one explicitly (PE-379).
+      // The Select renders its placeholder while this is unset; submitting without a
+      // choice fails the schema's required-enum check.
     },
   });
 
