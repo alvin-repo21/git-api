@@ -478,20 +478,27 @@ export function JobWizard({ mode, initialData }: JobWizardProps) {
 
     const values = form.getValues();
 
-    // Check job boards first — fast feedback before running full validation
-    if (values.jobBoards.length === 0) {
+    // PE-400 — validate the ENTIRE form first so a single Publish click surfaces
+    // every missing mandatory field across all steps at once. Running the
+    // job-board check as an early return (as before) short-circuited this pass,
+    // so a blank form revealed only the job-board error and forced the user to
+    // click Publish again to discover the rest, section by section.
+    // Full form validation — runs all Zod rules including superRefine cross-field checks
+    const valid = await form.trigger();
+    enforceCrossFieldErrors();
+
+    // "At least one job board" is a publish-only rule that is intentionally NOT in
+    // the Zod schema (drafts may legitimately have zero boards). Raise it as part
+    // of the SAME pass — alongside the schema errors — rather than ahead of them.
+    const jobBoardsMissing = values.jobBoards.length === 0;
+    if (jobBoardsMissing) {
       form.setError('jobBoards', {
         type: 'manual',
         message: 'Please select at least one job board',
       });
-      setActiveStep(WIZARD_STEPS.length - 1);
-      return;
     }
 
-    // Full form validation — runs all Zod rules including superRefine cross-field checks
-    const valid = await form.trigger();
-    enforceCrossFieldErrors();
-    if (!valid) {
+    if (!valid || jobBoardsMissing) {
       // form.formState.errors is a proxy that may be stale in callbacks.
       // form.getFieldState() reads the internal store directly and is always current.
       const firstFailingStepIndex = WIZARD_STEPS.findIndex((step) =>

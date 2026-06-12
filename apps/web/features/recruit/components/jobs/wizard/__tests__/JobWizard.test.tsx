@@ -368,7 +368,16 @@ describe('AC2 — Save Draft', () => {
 describe('AC3 — Publish requires at least one job board', () => {
   it('shows "Please select at least one job board" and stays off the success path', async () => {
     const user = userEvent.setup();
-    renderWizard();
+    // Everything valid EXCEPT job boards, so Publishing is the first (and only)
+    // failing step — the wizard lands there to show the job-board error.
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <JobWizard
+          mode="create"
+          initialData={{ ...PUBLISH_READY_DATA, jobBoards: [] } as unknown as JobPosting}
+        />
+      </QueryClientProvider>,
+    );
 
     // Click Publish Job without selecting any job boards
     await user.click(screen.getByRole('button', { name: /publish job/i }));
@@ -384,6 +393,38 @@ describe('AC3 — Publish requires at least one job board', () => {
       ).toBeInTheDocument();
     });
 
+    expect(mockPublishJob).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
+// ── PE-400: Publish validates the entire form in a single attempt ─────────
+describe('PE-400 — Publish surfaces all missing mandatory fields at once', () => {
+  it('flags fields across multiple steps on the first Publish click', async () => {
+    const user = userEvent.setup();
+    // Blank form (only employmentType seeded): title is empty (step 1),
+    // description is empty (step 2) and no job boards are selected (step 6) —
+    // all invalid simultaneously.
+    renderWizard();
+
+    await user.click(screen.getByRole('button', { name: /publish job/i }));
+
+    // The wizard must land on the FIRST failing step (Job Details) and show its
+    // error immediately — NOT jump to the Publishing step to reveal only the
+    // job-board error and hide the rest until another Publish click.
+    await waitFor(() => {
+      expect(screen.getByTestId('step-details')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(/job title is required/i);
+
+    // The job-board error was raised in the SAME validation pass: navigating to
+    // the Publishing step shows it without a second Publish click.
+    await user.click(screen.getByText('Publishing'));
+    expect(
+      screen.getByText(/please select at least one job board/i),
+    ).toBeInTheDocument();
+
+    // Publishing never proceeded.
     expect(mockPublishJob).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
   });
