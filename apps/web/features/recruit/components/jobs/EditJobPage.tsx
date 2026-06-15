@@ -1,6 +1,7 @@
 'use client';
 
 import { JobWizard } from './wizard/JobWizard';
+import { RequireAbility } from '../shared/RequireAbility';
 import { useJobForEdit } from '../../hooks/useJob';
 
 interface EditJobPageProps {
@@ -28,5 +29,10 @@ export function EditJobPage({ jobId }: EditJobPageProps) {
 
   // key on the job id forces a clean wizard mount per job (and on the return
   // trip from Connect-LinkedIn), so RHF defaults are rebuilt from fresh data.
-  return <JobWizard key={job.id} mode="edit" initialData={job} />;
+  // PE-393: editing a job requires the Edit Job Posting permission.
+  return (
+    <RequireAbility action="update" subject="JobPosting">
+      <JobWizard key={job.id} mode="edit" initialData={job} />
+    </RequireAbility>
+  );
 }

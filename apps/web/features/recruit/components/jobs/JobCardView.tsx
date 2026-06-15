@@ -6,6 +6,7 @@ import { Users, MapPin, MoreHorizontal, FileEdit, Eye } from 'lucide-react';
 import type { JobPosting } from '../../types';
 import { type JobAction } from './JobListView';
 import { deptGradient, getInitials } from '../../lib/format';
+import { useAbility } from '../../hooks/useAbility';
 
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
   if (!min && !max) return '';
@@ -54,15 +55,29 @@ function MoreMenu({
   onAction: (a: JobAction, j: JobPosting) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // PE-393: only surface actions the user's role can perform (mirrors the
+  // backend @RequirePermission per jobs endpoint; pause/resume/close = publish).
+  const ability = useAbility();
+  const canEdit = ability.can('update', 'JobPosting');
+  const canDuplicate = ability.can('create', 'JobPosting');
+  const canManageStatus = ability.can('publish', 'JobPosting');
+  const canDelete = ability.can('delete', 'JobPosting');
 
   const items: { label: string; action: JobAction; danger?: boolean }[] = [
-    { label: 'Edit', action: 'edit' },
-    { label: 'Duplicate', action: 'duplicate' },
-    ...(job.status === 'ACTIVE' ? [{ label: 'Pause', action: 'pause' as JobAction }] : []),
-    ...(job.status === 'PAUSED' ? [{ label: 'Resume', action: 'resume' as JobAction }] : []),
-    { label: 'Close', action: 'close' },
-    { label: 'Delete', action: 'delete', danger: true },
+    ...(canEdit ? [{ label: 'Edit', action: 'edit' as JobAction }] : []),
+    ...(canDuplicate ? [{ label: 'Duplicate', action: 'duplicate' as JobAction }] : []),
+    ...(canManageStatus && job.status === 'ACTIVE'
+      ? [{ label: 'Pause', action: 'pause' as JobAction }]
+      : []),
+    ...(canManageStatus && job.status === 'PAUSED'
+      ? [{ label: 'Resume', action: 'resume' as JobAction }]
+      : []),
+    ...(canManageStatus ? [{ label: 'Close', action: 'close' as JobAction }] : []),
+    ...(canDelete ? [{ label: 'Delete', action: 'delete' as JobAction, danger: true }] : []),
   ];
+
+  // No actionable items for this role — hide the kebab entirely.
+  if (items.length === 0) return null;
 
   return (
     <div className="relative">

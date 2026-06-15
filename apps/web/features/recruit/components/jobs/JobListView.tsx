@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Eye, MoreHorizontal, Users, FileEdit, Layers, Archive, PauseCircle } from 'lucide-react';
 import type { JobPosting } from '../../types';
 import { deptGradient, getInitials } from '../../lib/format';
+import { useAbility } from '../../hooks/useAbility';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -77,19 +78,34 @@ function MoreMenu({
   onAction: (a: JobAction, j: JobPosting) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // PE-393: only surface actions the user's role can actually perform. These
+  // mirror the backend @RequirePermission on each jobs endpoint (pause/resume/
+  // close all require the publish permission).
+  const ability = useAbility();
+  const canEdit = ability.can('update', 'JobPosting');
+  const canDuplicate = ability.can('create', 'JobPosting');
+  const canManageStatus = ability.can('publish', 'JobPosting');
+  const canDelete = ability.can('delete', 'JobPosting');
 
   const items: { label: string; action: JobAction; danger?: boolean }[] = [
-    { label: 'Edit', action: 'edit' },
-    { label: 'Duplicate', action: 'duplicate' },
-    ...(job.status === 'ACTIVE' ? [{ label: 'Pause Job', action: 'pause' as JobAction }] : []),
-    ...(job.status === 'PAUSED' ? [{ label: 'Resume Job', action: 'resume' as JobAction }] : []),
-    ...(job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
+    ...(canEdit ? [{ label: 'Edit', action: 'edit' as JobAction }] : []),
+    ...(canDuplicate ? [{ label: 'Duplicate', action: 'duplicate' as JobAction }] : []),
+    ...(canManageStatus && job.status === 'ACTIVE'
+      ? [{ label: 'Pause Job', action: 'pause' as JobAction }]
+      : []),
+    ...(canManageStatus && job.status === 'PAUSED'
+      ? [{ label: 'Resume Job', action: 'resume' as JobAction }]
+      : []),
+    ...(canManageStatus && job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
       ? [{ label: 'Close Job', action: 'close' as JobAction }]
       : []),
-    ...(job.status === 'DRAFT' || job.status === 'ARCHIVED'
+    ...(canDelete && (job.status === 'DRAFT' || job.status === 'ARCHIVED')
       ? [{ label: 'Delete Job', action: 'delete' as JobAction, danger: true }]
       : []),
   ];
+
+  // No actionable items for this role — hide the kebab entirely.
+  if (items.length === 0) return null;
 
   return (
     <div className="relative">
