@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@payezy/ui';
 import { Plus } from 'lucide-react';
 
+import { useAbility } from '../../hooks/useAbility';
+
 interface JobsHeaderProps {
   totalPositions: number;
   activeCount: number;
@@ -11,6 +13,9 @@ interface JobsHeaderProps {
 
 export default function JobsHeader({ totalPositions, activeCount }: JobsHeaderProps) {
   const router = useRouter();
+  // PE-393: only show Post New Job when the user can actually create one,
+  // honouring the tenant's admin-customised role permissions.
+  const canCreateJob = useAbility().can('create', 'JobPosting');
 
   return (
     <div className="flex items-center justify-between gap-4 mb-6">
@@ -20,13 +25,15 @@ export default function JobsHeader({ totalPositions, activeCount }: JobsHeaderPr
           {totalPositions} positions · {activeCount} active
         </p>
       </div>
-      <Button
-        className="rounded-full"
-        variant="primary"
-        onClick={() => router.push('/recruit/jobs/new')}
-      >
-        <Plus size={14} /> Post New Job
-      </Button>
+      {canCreateJob && (
+        <Button
+          className="rounded-full"
+          variant="primary"
+          onClick={() => router.push('/recruit/jobs/new')}
+        >
+          <Plus size={14} /> Post New Job
+        </Button>
+      )}
     </div>
   );
 }
