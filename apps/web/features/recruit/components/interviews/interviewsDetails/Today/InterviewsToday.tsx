@@ -28,6 +28,7 @@ import type {
 import { useInterviewSchedule } from '../../../../hooks/useInterviewSchedule';
 import { useInterviewActions } from '../../../../hooks/useInterviewActions';
 import { useDateTimeFormat } from '../../../../hooks/useDateTimeFormat';
+import { useAbility } from '../../../../hooks/useAbility';
 import { fetchAllInterviews } from '../../../../api/interviews';
 import { useAuthStore } from '../../../../stores/authStore';
 import { InterviewDetailPanel } from '../AllInterviews/InterviewDetailPanel';
@@ -275,9 +276,11 @@ function DayCalendarView({
           <div className="text-[13px] text-gray-400 mb-5">
             Use the button above to schedule an interview
           </div>
-          <Button className="rounded-full text-[13px] font-bold px-5" onClick={onSchedule}>
-            Schedule Interview
-          </Button>
+          {onSchedule && (
+            <Button className="rounded-full text-[13px] font-bold px-5" onClick={onSchedule}>
+              Schedule Interview
+            </Button>
+          )}
         </div>
       ) : (
         <div className="overflow-y-auto" style={{ maxHeight: 576 }}>
@@ -598,6 +601,8 @@ export default function InterviewsToday() {
   );
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const tenantId = useAuthStore((s) => s.activeTenantId);
+  // PE-402: only expose the Schedule Interview affordance with create permission.
+  const canScheduleInterview = useAbility().can('create', 'Interview');
 
   const { data: schedule, isLoading: loadingSchedule } = useInterviewSchedule();
   const { data: actions, isLoading: loadingActions } = useInterviewActions();
@@ -641,7 +646,7 @@ export default function InterviewsToday() {
             onNext={() => setCurrentDate((d) => addDays(d, 1))}
             onToday={() => setCurrentDate(new Date())}
             onSelectId={handleSelectId}
-            onSchedule={() => setScheduleOpen(true)}
+            {...(canScheduleInterview ? { onSchedule: () => setScheduleOpen(true) } : {})}
           />
         </div>
         <Sidebar
@@ -657,11 +662,13 @@ export default function InterviewsToday() {
         onClose={() => setSelectedInterview(null)}
       />
 
-      <ScheduleInterviewPanel
-        open={scheduleOpen}
-        onClose={() => setScheduleOpen(false)}
-        onScheduled={() => setScheduleOpen(false)}
-      />
+      {canScheduleInterview && (
+        <ScheduleInterviewPanel
+          open={scheduleOpen}
+          onClose={() => setScheduleOpen(false)}
+          onScheduled={() => setScheduleOpen(false)}
+        />
+      )}
     </div>
   );
 }
