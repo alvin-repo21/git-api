@@ -13,14 +13,27 @@ import { useOffers } from '../../hooks/useOffers';
 import { useOfferStats } from '../../hooks/useOfferStats';
 import { useJobs } from '../../hooks/useJobs';
 import { useApproveOffer } from '../../hooks/useApproveOffer';
+import { useAbility } from '../../hooks/useAbility';
 import PaginatedFooter from '../shared/PaginatedFooter';
+import { RequireAbility } from '../shared/RequireAbility';
 import type { OfferSummaryResponse } from '../../api/offers';
 
 const PAGE_SIZE = 10;
 const OFFERS_FETCH_LIMIT = 100;
 
 export function OffersPage() {
+  // PE-395: block the whole module for roles that can't view offers.
+  return (
+    <RequireAbility action="read" subject="Offer" redirectTo="/recruit/dashboard">
+      <OffersPageContent />
+    </RequireAbility>
+  );
+}
+
+function OffersPageContent() {
   const [open, setOpen] = useState(false);
+  // PE-395: only show Create Offer affordances when the role can create offers.
+  const canCreateOffer = useAbility().can('create', 'Offer');
 
   const [search, setSearch] = useQueryState('search', parseAsString.withDefault(''));
   const [status, setStatus] = useQueryState('status', parseAsString.withDefault(''));
@@ -93,13 +106,16 @@ export function OffersPage() {
           <h1 className="text-[24px] font-black text-gray-900 leading-tight">Offers</h1>
           <p className="text-[14px] text-gray-500 mt-0.5">Manage all job offers</p>
         </div>
-        <Button
-          className="flex items-center gap-2 rounded-full text-[13px] font-bold text-white transition-all active:scale-95 hover:opacity-90"
-          onClick={() => setOpen(true)}
-        >
-          <FilePlus size={16} /> Create Offer
-        </Button>
-        {typeof window !== 'undefined' &&
+        {canCreateOffer && (
+          <Button
+            className="flex items-center gap-2 rounded-full text-[13px] font-bold text-white transition-all active:scale-95 hover:opacity-90"
+            onClick={() => setOpen(true)}
+          >
+            <FilePlus size={16} /> Create Offer
+          </Button>
+        )}
+        {canCreateOffer &&
+          typeof window !== 'undefined' &&
           createPortal(<CreateOfferSheet open={open} onOpenChange={setOpen} />, document.body)}
       </div>
       <div className="mb-5" style={{ animation: 'pipelineFadeUp 0.3s ease 100ms both' }}>
@@ -141,7 +157,7 @@ export function OffersPage() {
                 ? 'Try adjusting your search or filters'
                 : 'Create your first offer to get started'}
             </div>
-            {!search && !status && !job && (
+            {!search && !status && !job && canCreateOffer && (
               <Button
                 className="px-5 py-2.5 rounded-[12px] text-[13px] font-bold text-white transition-all active:scale-95"
                 style={{ background: 'linear-gradient(135deg,#1D4ED8,#2563EB)' }}
