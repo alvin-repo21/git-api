@@ -109,10 +109,10 @@ export default function RecentApplicants({
 
               return (
                 <div
-                  key={applicant.id}
+                  key={applicant.applicationId}
                   className="flex items-center gap-3 px-5 py-3.5 cursor-pointer"
                   style={{ transition: 'all 0.2s' }}
-                  onClick={() => router.push(`/recruit/applicants/${applicant.id}`)}
+                  onClick={() => router.push(`/recruit/applicants/${applicant.applicationId}`)}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'translateX(4px)';
                     e.currentTarget.style.background =
