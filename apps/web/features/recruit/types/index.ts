@@ -9,6 +9,14 @@
 
 import type { WorkModel, ExperienceLevel, JobType, SalaryPeriod } from '@payezy/contracts';
 
+export type HiringTeamRole = 'HIRING_MANAGER' | 'RECRUITER' | 'INTERVIEWER' | 'OBSERVER';
+
+export type HiringTeamMemberResponse = {
+  userId: string;
+  role: HiringTeamRole;
+  fullName: string | null;
+};
+
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
 export type CandidateStatus =
@@ -61,7 +69,7 @@ export interface JobPosting {
   internalNotes?: string | null;
   jobBoards?: string[];
   screeningQuestions?: Array<{ id: string; question: string; type: string; required: boolean; options?: string[] }>;
-  hiringTeam?: Array<{ userId: string; role: string }>;
+  hiringTeam?: Array<HiringTeamMemberResponse>;
   applicationCount: number;
   vacancies?: number;
   viewCount?: number;

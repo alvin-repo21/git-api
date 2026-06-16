@@ -1,0 +1,54 @@
+/*
+ * Global scrollbar — modern, minimal SaaS style.
+ *
+ * Two-layer coverage:
+ *  1. scrollbar-width / scrollbar-color  — Firefox + Safari 16.4+ (W3C standard)
+ *  2. ::-webkit-scrollbar-*             — Chrome, Edge, older Safari
+ *
+ * Both idle and hover states use linear-gradient() so that CSS can smoothly
+ * transition between them (color↔gradient type mismatch breaks transitions).
+ * Idle uses low-opacity brand colors; hover uses full-opacity brand colors.
+ */
+
+/* ── Standard (Firefox, Safari 16.4+) ───────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(99, 102, 241, 0.3) transparent;
+}
+
+/* ── WebKit (Chrome, Edge, Safari) ──────────────────────────────────── */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, rgba(99, 102, 241, 0.3), rgba(139, 92, 246, 0.3));
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #6366f1, #8b5cf6);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ── Dark mode ───────────────────────────────────────────────────────── */
+.dark * {
+  scrollbar-color: rgba(99, 102, 241, 0.35) transparent;
+}
+
+.dark *::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, rgba(99, 102, 241, 0.35), rgba(139, 92, 246, 0.35));
+}
+
+.dark *::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #6366f1, #8b5cf6);
+}
