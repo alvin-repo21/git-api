@@ -4,9 +4,12 @@ import { useState } from 'react';
 import { Button } from '@payezy/ui';
 import { CalendarPlus } from 'lucide-react';
 import ScheduleInterviewPanel from '../ScheduleInterviewPanel';
+import { useAbility } from '../../../hooks/useAbility';
 
 export default function InterviewDetailHeader() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  // PE-402: only show Schedule Interview when the role can create interviews.
+  const canScheduleInterview = useAbility().can('create', 'Interview');
 
   return (
     <>
@@ -17,20 +20,21 @@ export default function InterviewDetailHeader() {
             Schedule and track all interviews
           </p>
         </div>
-        <Button
-          variant="primary"
-          onClick={() => setScheduleOpen(true)}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90"
-        >
-          <CalendarPlus size={15} />
-          Schedule Interview
-        </Button>
+        {canScheduleInterview && (
+          <Button
+            variant="primary"
+            onClick={() => setScheduleOpen(true)}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-bold text-white transition-all hover:opacity-90"
+          >
+            <CalendarPlus size={15} />
+            Schedule Interview
+          </Button>
+        )}
       </div>
 
-      <ScheduleInterviewPanel
-        open={scheduleOpen}
-        onClose={() => setScheduleOpen(false)}
-      />
+      {canScheduleInterview && (
+        <ScheduleInterviewPanel open={scheduleOpen} onClose={() => setScheduleOpen(false)} />
+      )}
     </>
   );
 }

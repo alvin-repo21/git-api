@@ -124,6 +124,29 @@ export async function addCandidateTag(
   });
 }
 
+export async function addApplicationTag(
+  tenantId: string,
+  applicationId: string,
+  payload: { tagIds: string[] },
+): Promise<void> {
+  return apiClient<void>(`/recruit/applicants/${applicationId}/tags`, {
+    method: 'POST',
+    body: payload,
+    tenantId,
+  });
+}
+
+export async function removeApplicationTag(
+  tenantId: string,
+  applicationId: string,
+  tagId: string,
+): Promise<void> {
+  return apiClient<void>(`/recruit/applicants/${applicationId}/tags/${tagId}`, {
+    method: 'DELETE',
+    tenantId,
+  });
+}
+
 // ── PE-207: Candidate picker for the Interviews-tab schedule modal ─────────
 
 export interface FetchCandidatesForInterviewParams {

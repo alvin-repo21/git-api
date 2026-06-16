@@ -40,6 +40,7 @@ import { useJobs } from '@/features/recruit/hooks/useJobs';
 import { useApplicants } from '@/features/recruit/hooks/useApplicants';
 import { useInterviewOverview } from '@/features/recruit/hooks/useInterviewOverview';
 import { useOfferStats } from '@/features/recruit/hooks/useOfferStats';
+import { useAbility } from '@/features/recruit/hooks/useAbility';
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
@@ -60,6 +61,14 @@ export default function RecruitLayout({ children }: RecruitLayoutProps) {
   const { data: offerStats, isSuccess: offerStatsReady } = useOfferStats();
   const activeOfferCount = offerStatsReady ? (offerStats?.pendingApproval || null) : null;
 
+  // PE-395: hide the Offers tab when the role can't view offers (mirrors the
+  // backend, which 403s every offers endpoint). Effective permissions come from
+  // GET /recruit/me/permissions via useAbility.
+  const ability = useAbility();
+  const canViewOffers = ability.can('read', 'Offer');
+  // PE-402: hide the Interviews tab when the role can't view interviews.
+  const canViewInterviews = ability.can('read', 'Interview');
+
   const navItems: NavItem[] = useMemo(
     () => [
       {
@@ -79,18 +88,26 @@ export default function RecruitLayout({ children }: RecruitLayoutProps) {
         icon: Users,
         badge: applicantCount,
       },
-      {
-        label: 'Interviews',
-        href: '/recruit/interviews',
-        icon: Calendar,
-        badge: todayInterviewCount,
-      },
-      {
-        label: 'Offers',
-        href: '/recruit/offers',
-        icon: FileCheck,
-        badge: activeOfferCount,
-      },
+      ...(canViewInterviews
+        ? [
+            {
+              label: 'Interviews',
+              href: '/recruit/interviews',
+              icon: Calendar,
+              badge: todayInterviewCount,
+            },
+          ]
+        : []),
+      ...(canViewOffers
+        ? [
+            {
+              label: 'Offers',
+              href: '/recruit/offers',
+              icon: FileCheck,
+              badge: activeOfferCount,
+            },
+          ]
+        : []),
       {
         label: 'Reports',
         href: '/recruit/reports',
@@ -102,7 +119,7 @@ export default function RecruitLayout({ children }: RecruitLayoutProps) {
         icon: Settings,
       },
     ],
-    [jobCount, applicantCount, todayInterviewCount, activeOfferCount],
+    [jobCount, applicantCount, todayInterviewCount, activeOfferCount, canViewOffers, canViewInterviews],
   );
 
   return (

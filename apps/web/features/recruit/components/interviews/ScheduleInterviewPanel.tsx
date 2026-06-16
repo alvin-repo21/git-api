@@ -104,12 +104,6 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-function tomorrowDate(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
-
 function todayDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -184,10 +178,14 @@ export default function ScheduleInterviewPanel({
       applicationId: applicant?.applicationId ?? '',
       interviewType: 'VIDEO',
       title: '',
-      date: tomorrowDate(),
-      startTime: '09:00',
-      durationMinutes: 60,
-      round: 1,
+      // PE-399: open with a clean form — no pre-filled date/time/round/duration,
+      // so the user consciously enters every detail (avoids accidental scheduling).
+      // Date/time are enforced on submit by the schema's MANUAL-mode refine;
+      // round/duration fall back to the schema defaults (1 / 60 min) if untouched.
+      date: '',
+      startTime: '',
+      // durationMinutes / round intentionally omitted — shown empty (placeholder),
+      // schema .default() fills them on submit if untouched.
       interviewerIds: [],
       notes: '',
       location: '',
@@ -220,10 +218,9 @@ export default function ScheduleInterviewPanel({
         applicationId: applicant?.applicationId ?? '',
         interviewType: 'VIDEO',
         title: '',
-        date: tomorrowDate(),
-        startTime: '09:00',
-        durationMinutes: 60,
-        round: 1,
+        // PE-399: clean state on open — see defaultValues above.
+        date: '',
+        startTime: '',
         interviewerIds: [],
         notes: '',
         location: '',
@@ -568,11 +565,11 @@ export default function ScheduleInterviewPanel({
                     control={control}
                     render={({ field }) => (
                       <Select
-                        value={String(field.value)}
+                        value={field.value ? String(field.value) : ''}
                         onValueChange={(v) => field.onChange(Number(v))}
                       >
                         <SelectTrigger className="h-9.5! w-full rounded-xl">
-                          <SelectValue />
+                          <SelectValue placeholder="Select round" />
                         </SelectTrigger>
                         <SelectContent>
                           {ROUND_OPTIONS.map((r) => (
@@ -591,11 +588,11 @@ export default function ScheduleInterviewPanel({
                     control={control}
                     render={({ field }) => (
                       <Select
-                        value={String(field.value)}
+                        value={field.value ? String(field.value) : ''}
                         onValueChange={(v) => field.onChange(Number(v))}
                       >
                         <SelectTrigger className="h-9.5! w-full rounded-xl">
-                          <SelectValue />
+                          <SelectValue placeholder="Select duration" />
                         </SelectTrigger>
                         <SelectContent>
                           {DURATION_OPTIONS.map((d) => (

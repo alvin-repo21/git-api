@@ -1,41 +1,23 @@
 'use client';
 
-import { useState } from 'react';
-import { MapPin, Pencil, Star, Trash2 } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import { MapPin, Star } from 'lucide-react';
 import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
 import type { ApplicantListItem } from '../../api/applicants';
-import { candidateGradient } from '../../lib/format';
+import { candidateGradient, STAGE_STYLE } from '../../lib/format';
+import { useGroupedApplicants } from '../../hooks/useGroupedApplicants';
 
 import PaginatedFooter from '../shared/PaginatedFooter';
-import { Button } from '@payezy/ui';
 import EmploymentPreferenceBadge from './EmploymentPreferenceBadge';
+import ApplicantActionsMenu from './ApplicantActionsMenu';
+import GroupedApplicantHeader from './GroupedApplicantHeader';
+import ApplicationSubRow from './ApplicationSubRow';
 
 function initials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
 }
-
-// ── Stage badge styles ──────────────────────────────────────────────────────
-
-import { APPLICATION_STATUS_LABELS } from '../../lib/format';
-
-// PE-310 universal 12-stage pipeline. Labels sourced from APPLICATION_STATUS_LABELS (PE-311).
-const STAGE_STYLE: Record<string, { color: string; label: string }> = {
-  APPLIED: { color: '#6366F1', label: 'New' },
-  SCREENING: { color: '#6366F1', label: 'Screening' },
-  SENT_TO_CLIENT: { color: '#A78BFA', label: 'Sent to Client' },
-  INTERVIEW: { color: '#0EA5E9', label: 'Interview' },
-  REFERENCE_CHECK: { color: '#F59E0B', label: 'Reference Check' },
-  TRAINING: { color: '#F59E0B', label: 'Training' },
-  DBS: { color: '#F59E0B', label: 'DBS' },
-  STAGE_2_COMPLIANCE: { color: '#F59E0B', label: 'Stage 2 Compliance' },
-  CLIENT_INTERVIEW: { color: '#0EA5E9', label: 'Client Interview' },
-  OFFER: { color: '#22C55E', label: 'Offer' },
-  HIRED: { color: '#22C55E', label: 'Hired' },
-  REJECTED: { color: '#EF4444', label: 'Rejected' },
-  WITHDRAWN: { color: '#64748B', label: 'Withdrawn' },
-};
 
 // ── Props ───────────────────────────────────────────────────────────────────
 
@@ -62,6 +44,21 @@ export default function ApplicantsListView({
   onEdit,
   onDelete,
 }: ApplicantsListViewProps) {
+  const grouped = useGroupedApplicants(applicants);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+
+  function toggleExpanded(candidateId: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(candidateId)) {
+        next.delete(candidateId);
+      } else {
+        next.add(candidateId);
+      }
+      return next;
+    });
+  }
+
   return (
     <div>
       {applicants.length === 0 ? (
@@ -79,14 +76,39 @@ export default function ApplicantsListView({
               <col style={{ width: '9%' }} />
             </colgroup>
             <tbody>
-              {applicants.map((a) => (
-                <ApplicantRow
-                  key={a.applicationId}
-                  applicant={a}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                />
-              ))}
+              {grouped.map((row) => {
+                if (row.type === 'single') {
+                  return (
+                    <ApplicantRow
+                      key={row.application.applicationId}
+                      applicant={row.application}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                    />
+                  );
+                }
+
+                const isExpanded = expandedIds.has(row.candidateId);
+                return (
+                  <Fragment key={row.candidateId}>
+                    <GroupedApplicantHeader
+                      candidate={row.candidate}
+                      count={row.applications.length}
+                      isExpanded={isExpanded}
+                      onToggle={() => toggleExpanded(row.candidateId)}
+                    />
+                    {isExpanded &&
+                      row.applications.map((app) => (
+                        <ApplicationSubRow
+                          key={app.applicationId}
+                          application={app}
+                          onEdit={onEdit}
+                          onDelete={onDelete}
+                        />
+                      ))}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -235,30 +257,11 @@ function ApplicantRow({
       </td>
       <td className="p-3">
         <div className="flex items-center gap-2 shrink-0">
-          <Button
-            variant="ghost"
-            title="Edit applicant"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(applicant);
-            }}
-            className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-gray-200 text-gray-500 hover:bg-gray-300"
-          >
-            <Pencil size={16} className="" />
-          </Button>
-          {stageKey === 'APPLIED' && (
-            <Button
-              variant="danger"
-              title="Remove from job"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(applicant.applicationId);
-              }}
-              className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-red-100 text-red-500 hover:bg-red-200"
-            >
-              <Trash2 size={16} className="" />
-            </Button>
-          )}
+          <ApplicantActionsMenu
+            canDelete={stageKey === 'APPLIED'}
+            onEdit={() => onEdit(applicant)}
+            onDelete={() => onDelete(applicant.applicationId)}
+          />
         </div>
       </td>
     </tr>

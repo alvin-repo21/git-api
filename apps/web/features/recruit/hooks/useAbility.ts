@@ -21,13 +21,18 @@ import { useMemo } from 'react';
 
 import { useAuthStore } from '../stores/authStore';
 import { buildAbility, type AppAbility } from '../lib/ability';
+import { usePermissions } from './usePermissions';
 
 export function useAbility(): AppAbility {
   const activeRole = useAuthStore((s) => s.activeRole);
   const isCompanyAdmin = useAuthStore((s) => s.isCompanyAdmin);
+  // Effective, tenant-customised permissions (PE-393). Undefined while loading,
+  // on error, or for company admins — buildAbility falls back to defaults then.
+  const { data } = usePermissions();
+  const effectivePermissions = data?.permissions ?? null;
 
   return useMemo(
-    () => buildAbility({ activeRole, isCompanyAdmin }),
-    [activeRole, isCompanyAdmin],
+    () => buildAbility({ activeRole, isCompanyAdmin }, effectivePermissions),
+    [activeRole, isCompanyAdmin, effectivePermissions],
   );
 }

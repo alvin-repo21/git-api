@@ -6,6 +6,7 @@ import { nameToColor } from '../applicants/applicantsDetails/applicantUtils';
 import OfferStatusBadge from './OfferStatusBadge';
 import { formatSalaryWithPeriod, formatOfferDate, relativeTime } from './offerUtils';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
+import { useAbility } from '../../hooks/useAbility';
 import type { OfferSummaryResponse } from '../../api/offers';
 
 const WORK_MODEL_LABELS: Record<string, string> = {
@@ -25,6 +26,10 @@ export default function OfferCard({
 }) {
   const router = useRouter();
   const { formatDate } = useDateTimeFormat();
+  // PE-395: gate per-offer actions on the role's effective offer permissions.
+  const ability = useAbility();
+  const canApprove = ability.can('approve', 'Offer');
+  const canEditOffer = ability.can('update', 'Offer');
   const [hovered, setHovered] = useState(false);
   const fullName = offer.candidateName || 'Unknown';
   const [g1 = '#818CF8', g2 = '#60A5FA'] = nameToColor(fullName) ?? [];
@@ -148,7 +153,7 @@ export default function OfferCard({
       </td>
       <td className="p-3">
         <div className="flex items-center gap-2 justify-end">
-          {offer.status === 'PENDING_APPROVAL' && (
+          {offer.status === 'PENDING_APPROVAL' && canApprove && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -160,7 +165,7 @@ export default function OfferCard({
               Approve
             </button>
           )}
-          {offer.status === 'DRAFT' && (
+          {offer.status === 'DRAFT' && canEditOffer && (
             <button
               onClick={(e) => {
                 e.stopPropagation();

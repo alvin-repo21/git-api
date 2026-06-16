@@ -42,7 +42,9 @@ export const createOfferSchema = z.object({
     .regex(monetaryRegex, 'Enter a valid amount (e.g. 45000 or 45000.00)')
     .min(1, 'Salary is required'),
   currency: z.string().length(3).default('GBP'),
-  salaryPeriod: SalaryPeriodSchema.default('ANNUAL'),
+  salaryPeriod: z.enum(SalaryPeriodSchema.options, {
+    required_error: 'Select a salary period',
+  }),
   bonusAmount: z
     .string()
     .regex(monetaryRegex, 'Enter a valid amount')
@@ -111,7 +113,9 @@ export type CreateOfferFormValues = z.infer<typeof createOfferSchema>;
 
 export const createOfferDefaults: Partial<CreateOfferFormValues> = {
   currency: 'GBP',
-  salaryPeriod: 'ANNUAL',
+  // salaryPeriod intentionally unset so the field shows its "Select Period"
+  // placeholder instead of auto-selecting ANNUAL (PE-359). The schema's
+  // .default('ANNUAL') still fills it on submit if the user leaves it untouched.
   hoursPerWeek: 37.5,
   probationMonths: 3,
   noticeEmployer: '1 month',

@@ -42,8 +42,8 @@ importers:
         specifier: ^1.5.2
         version: 1.5.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@payezy/contracts':
-        specifier: ^0.0.91
-        version: 0.0.91
+        specifier: ^0.0.100
+        version: 0.0.100
       '@payezy/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -616,8 +616,8 @@ packages:
   '@napi-rs/wasm-runtime@0.2.12':
     resolution: {integrity: sha512-ZVWUcfwY4E/yPitQJl481FjFo3K22D6qF0DuFH6Y/nbnE11GY5uguDxZMGXPQ8WQ0128MXQD7TnfHyK4oWoIJQ==}
 
-  '@napi-rs/wasm-runtime@1.1.4':
-    resolution: {integrity: sha512-3NQNNgA1YSlJb/kMH1ildASP9HW7/7kYnRI2szWJaofaS1hWmbGI4H+d3+22aGzXXN9IJ+n+GiFVcGipJP18ow==}
+  '@napi-rs/wasm-runtime@1.1.5':
+    resolution: {integrity: sha512-AWPoBRJ9tsnVhor4sjO7rkni+7p+2IAEFj6cx06UgP10jkQHqay/36uRV/bFkgrh18D9vb4cr8Q0Pthskgzy+Q==}
     peerDependencies:
       '@emnapi/core': ^1.7.1
       '@emnapi/runtime': ^1.7.1
@@ -695,8 +695,8 @@ packages:
   '@oxc-project/types@0.122.0':
     resolution: {integrity: sha512-oLAl5kBpV4w69UtFZ9xqcmTi+GENWOcPF7FCrczTiBbmC0ibXxCwyvZGbO39rCVEuLGAZM84DH0pUIyyv/YJzA==}
 
-  '@payezy/contracts@0.0.91':
-    resolution: {integrity: sha512-K9SmZvJeTV68h4XWPIkHBdW1ya5aHpP1PYjP5zMmqAS0KugA3dB52Cw275BRjx789BxUFp7cB4+qIIwPt7GoTQ==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.91/8e6ecfec62bced7b07102363021bdfcac5e0c997}
+  '@payezy/contracts@0.0.100':
+    resolution: {integrity: sha512-Gv1UwKZRF69FkA6I2QA5oBporSuRtW2faXrCryaX2XmVIPyfDOpQWyWkhujK5sqqgF9spzF4uAwRyV6nAP5UQw==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.100/ef054d0ef458b0037f817a14f5ec0f1e9bf43b8b}
 
   '@radix-ui/number@1.1.1':
     resolution: {integrity: sha512-MkKCwxlXTgz6CFoJx3pCwn07GKp36+aZyu/u2Ln2VrA5DcdyCZkASEDBTd8x5whTQQL5CiYf4prXKLcgQdv29g==}
@@ -4570,7 +4570,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.1
     optional: true
 
-  '@napi-rs/wasm-runtime@1.1.4(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)':
+  '@napi-rs/wasm-runtime@1.1.5(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)':
     dependencies:
       '@emnapi/core': 1.9.1
       '@emnapi/runtime': 1.9.1
@@ -4623,7 +4623,7 @@ snapshots:
 
   '@oxc-project/types@0.122.0': {}
 
-  '@payezy/contracts@0.0.91':
+  '@payezy/contracts@0.0.100':
     dependencies:
       '@casl/ability': 6.8.0
       zod: 3.25.76
@@ -5422,7 +5422,7 @@ snapshots:
 
   '@rolldown/binding-wasm32-wasi@1.0.0-rc.12(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)':
     dependencies:
-      '@napi-rs/wasm-runtime': 1.1.4(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)
+      '@napi-rs/wasm-runtime': 1.1.5(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'

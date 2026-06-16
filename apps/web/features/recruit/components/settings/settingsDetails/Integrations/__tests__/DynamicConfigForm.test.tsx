@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { INTEGRATION_PROVIDER_REGISTRY } from '@payezy/contracts';
+import { z } from 'zod';
 
 import DynamicConfigForm from '../DynamicConfigForm';
 
@@ -163,5 +164,16 @@ describe('DynamicConfigForm — Google Calendar schema (ZodDefault unwrap)', () 
       expect(onSubmit).toHaveBeenCalledOnce();
     });
     expect(onSubmit.mock.calls[0]?.[0]).toEqual({ autoCreateMeetLink: true });
+  });
+});
+
+describe('DynamicConfigForm — password widget (PE-279)', () => {
+  it('renders a field tagged {"widget":"password"} as a masked input with the label override', () => {
+    const schema = z.object({
+      apiKey: z.string().min(1).describe('{"widget":"password","label":"API Key"}'),
+    });
+    render(<DynamicConfigForm schema={schema} initialConfig={{}} onSubmit={vi.fn()} />);
+    const input = screen.getByLabelText(/api key/i) as HTMLInputElement;
+    expect(input.type).toBe('password');
   });
 });

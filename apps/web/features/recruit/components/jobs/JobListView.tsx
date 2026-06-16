@@ -12,6 +12,7 @@ import {
 } from '@payezy/ui';
 import type { JobPosting } from '../../types';
 import { deptGradient, getInitials } from '../../lib/format';
+import { useAbility } from '../../hooks/useAbility';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -108,7 +109,10 @@ function MoreMenu({
         {regularItems.map((item) => (
           <DropdownMenuItem
             key={item.action}
-            onClick={(e) => { e.stopPropagation(); onAction(item.action, job); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAction(item.action, job);
+            }}
           >
             {item.label}
           </DropdownMenuItem>
@@ -118,7 +122,10 @@ function MoreMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
-              onClick={(e) => { e.stopPropagation(); onAction('delete', job); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onAction('delete', job);
+              }}
             >
               Delete Job
             </DropdownMenuItem>
@@ -153,7 +160,11 @@ function JobTableRow({
 
   const [g1, g2] = deptGradient(job.department || job.title);
   const st = STATUS_STYLE[job.status] ?? STATUS_STYLE['DRAFT']!;
-  const salary = formatSalary(job.salaryMin ?? undefined, job.salaryMax ?? undefined, job.salaryCurrency);
+  const salary = formatSalary(
+    job.salaryMin ?? undefined,
+    job.salaryMax ?? undefined,
+    job.salaryCurrency,
+  );
   const wm = job.workModel ? WORK_MODEL_STYLE[job.workModel] : null;
   const expLabel = formatExperience(job.experienceLevel);
   const typeLabel = formatType(job.type);

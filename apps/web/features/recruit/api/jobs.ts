@@ -381,3 +381,34 @@ export async function fetchJobApplicants(
     tenantId,
   });
 }
+
+// ── PE-401: AI job-description generation ─────────────────────────────────────
+// Local request/response types (the backend validates with its own Zod schema;
+// kept out of @payezy/contracts to avoid a cross-repo version bump).
+
+export interface GenerateJobDescriptionPayload {
+  title: string;
+  jobType?: string;
+  workModel?: string;
+  experienceLevel?: string;
+  location?: string;
+  department?: string;
+}
+
+export interface GenerateJobDescriptionResult {
+  /** Each is an HTML fragment for its own wizard box (sanitise before rendering). */
+  description: string;
+  requirements: string;
+  benefits: string;
+}
+
+export function generateJobDescription(
+  tenantId: string,
+  payload: GenerateJobDescriptionPayload,
+): Promise<GenerateJobDescriptionResult> {
+  return apiClient<GenerateJobDescriptionResult>('/recruit/jobs/generate-description', {
+    method: 'POST',
+    body: payload,
+    tenantId,
+  });
+}

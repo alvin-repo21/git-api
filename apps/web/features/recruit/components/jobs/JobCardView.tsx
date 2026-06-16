@@ -13,6 +13,7 @@ import {
 import type { JobPosting } from '../../types';
 import { type JobAction } from './JobListView';
 import { deptGradient, getInitials } from '../../lib/format';
+import { useAbility } from '../../hooks/useAbility';
 
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
   if (!min && !max) return '';
@@ -68,6 +69,9 @@ function MoreMenu({
     { label: 'Close', action: 'close' },
   ];
 
+  // No actionable items for this role — hide the kebab entirely.
+  if (items.length === 0) return null;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -82,7 +86,10 @@ function MoreMenu({
         {regularItems.map((item) => (
           <DropdownMenuItem
             key={item.action}
-            onClick={(e) => { e.stopPropagation(); onAction(item.action, job); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAction(item.action, job);
+            }}
           >
             {item.label}
           </DropdownMenuItem>
@@ -90,7 +97,10 @@ function MoreMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
-          onClick={(e) => { e.stopPropagation(); onAction('delete', job); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onAction('delete', job);
+          }}
         >
           Delete
         </DropdownMenuItem>
@@ -113,7 +123,11 @@ function JobCard({
 
   const [g1, g2] = deptGradient(job.department || job.title);
   const st = STATUS_STYLE[job.status] ?? STATUS_STYLE['DRAFT']!;
-  const salary = formatSalary(job.salaryMin ?? undefined, job.salaryMax ?? undefined, job.salaryCurrency);
+  const salary = formatSalary(
+    job.salaryMin ?? undefined,
+    job.salaryMax ?? undefined,
+    job.salaryCurrency,
+  );
   const href = `/recruit/jobs/${job.id}`;
 
   return (

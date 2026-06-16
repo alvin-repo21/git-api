@@ -8,6 +8,7 @@
  */
 
 import type { WorkModel, ExperienceLevel, JobType, SalaryPeriod } from '@payezy/contracts';
+import type { ApplicantListItem } from '../api/applicants';
 
 export type HiringTeamRole = 'HIRING_MANAGER' | 'RECRUITER' | 'INTERVIEWER' | 'OBSERVER';
 
@@ -246,3 +247,14 @@ export interface RefLocation {
   name: string;
   isActive: boolean;
 }
+
+// ── Applicants List Grouping ───────────────────────────────────────────────
+
+export type GroupedApplicantRow =
+  | { type: 'single'; application: ApplicantListItem }
+  | {
+      type: 'grouped';
+      candidateId: string;
+      candidate: ApplicantListItem;
+      applications: ApplicantListItem[];
+    };
