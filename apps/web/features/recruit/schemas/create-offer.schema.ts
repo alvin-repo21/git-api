@@ -42,7 +42,9 @@ export const createOfferSchema = z.object({
     .regex(monetaryRegex, 'Enter a valid amount (e.g. 45000 or 45000.00)')
     .min(1, 'Salary is required'),
   currency: z.string().length(3).default('GBP'),
-  salaryPeriod: SalaryPeriodSchema.default('ANNUAL'),
+  salaryPeriod: z.enum(SalaryPeriodSchema.options, {
+    required_error: 'Select a salary period',
+  }),
   bonusAmount: z
     .string()
     .regex(monetaryRegex, 'Enter a valid amount')
