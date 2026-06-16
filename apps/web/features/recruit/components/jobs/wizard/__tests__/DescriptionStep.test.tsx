@@ -42,11 +42,29 @@ vi.mock('../RichTextEditor', () => ({
 }));
 
 vi.mock('@payezy/ui', () => ({
-  Button: ({ children, disabled }: { children: React.ReactNode; disabled?: boolean }) => (
-    <button type="button" disabled={disabled}>
+  Button: ({
+    children,
+    disabled,
+    onClick,
+  }: {
+    children: React.ReactNode;
+    disabled?: boolean;
+    onClick?: () => void;
+  }) => (
+    <button type="button" disabled={disabled} onClick={onClick}>
       {children}
     </button>
   ),
+}));
+
+// PE-401: stub the AI generation hook + toast so the step renders offline.
+const generateMock = vi.fn();
+vi.mock('../../../../hooks/useGenerateJobDescription', () => ({
+  useGenerateJobDescription: () => ({ mutate: generateMock, isPending: false }),
+}));
+vi.mock('../../../../stores/uiStore', () => ({
+  useUiStore: (selector: (s: { addToast: () => void }) => unknown) =>
+    selector({ addToast: vi.fn() }),
 }));
 
 // ── Defaults ──────────────────────────────────────────────────────────────
@@ -236,16 +254,34 @@ describe('Description Validation Error', () => {
   });
 });
 
-// ── AI generation button ──────────────────────────────────────────────────
+// ── AI generation button (PE-401) ─────────────────────────────────────────
 describe('Generate with AI Button', () => {
   it('renders the "Generate with AI" button', () => {
     renderStep();
     expect(screen.getByText(/Generate with AI/i)).toBeInTheDocument();
   });
 
-  it('the "Generate with AI" button is disabled', () => {
-    renderStep();
+  it('is enabled when a job title is present', () => {
+    renderStep({ title: 'Senior Engineer' });
+    const btn = screen.getByText(/Generate with AI/i).closest('button');
+    expect(btn).not.toBeDisabled();
+  });
+
+  it('is disabled when there is no job title', () => {
+    renderStep({ title: '' });
     const btn = screen.getByText(/Generate with AI/i).closest('button');
     expect(btn).toBeDisabled();
+  });
+
+  it('calls the generation hook with the job fields when clicked', async () => {
+    const user = userEvent.setup();
+    renderStep({ title: 'Senior Engineer', employmentType: 'FULL_TIME', workModel: 'REMOTE' });
+    await user.click(screen.getByText(/Generate with AI/i));
+    expect(generateMock).toHaveBeenCalledTimes(1);
+    expect(generateMock.mock.calls[0]![0]).toMatchObject({
+      title: 'Senior Engineer',
+      jobType: 'FULL_TIME',
+      workModel: 'REMOTE',
+    });
   });
 });

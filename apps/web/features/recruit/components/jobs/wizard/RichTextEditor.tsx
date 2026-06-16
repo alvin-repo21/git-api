@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -64,6 +65,17 @@ export function RichTextEditor({ value, onChange, onBlur, placeholder, error }: 
     },
     onBlur: () => onBlur?.(),
   });
+
+  // PE-401: reflect external value changes (AI-generated content, edit re-sync)
+  // in the editor. tiptap only reads `content` at init, so without this an
+  // out-of-band setValue() never shows. Guarded against the typing loop: when
+  // the change originated from the editor, value already equals getHTML().
+  useEffect(() => {
+    if (editor && value !== editor.getHTML()) {
+      editor.commands.setContent(value || '', { emitUpdate: false });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, editor]);
 
   if (!editor) return null;
 
