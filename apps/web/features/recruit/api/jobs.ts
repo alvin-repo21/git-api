@@ -392,8 +392,10 @@ export interface GenerateJobDescriptionPayload {
 }
 
 export interface GenerateJobDescriptionResult {
-  /** Generated description as an HTML fragment (sanitise before rendering). */
+  /** Each is an HTML fragment for its own wizard box (sanitise before rendering). */
   description: string;
+  requirements: string;
+  benefits: string;
 }
 
 export function generateJobDescription(
