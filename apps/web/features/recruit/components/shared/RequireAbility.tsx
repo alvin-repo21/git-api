@@ -29,6 +29,12 @@ interface RequireAbilityProps {
   subject: Subject;
   children: React.ReactNode;
   redirectTo?: string;
+  /**
+   * When provided, a denied user sees this node instead of being redirected.
+   * Used for the Settings sub-pages (PE-404) so the settings shell/sidebar stays
+   * and the content area shows a "no permission" message, rather than bouncing.
+   */
+  fallback?: React.ReactNode;
 }
 
 export function RequireAbility({
@@ -36,6 +42,7 @@ export function RequireAbility({
   subject,
   children,
   redirectTo = '/recruit/jobs',
+  fallback,
 }: RequireAbilityProps) {
   const router = useRouter();
   const ability = useAbility();
@@ -43,12 +50,14 @@ export function RequireAbility({
   // (the query is disabled — never loading — for company admins).
   const { isLoading } = usePermissions();
   const allowed = ability.can(action, subject);
+  const hasFallback = fallback !== undefined;
 
   useEffect(() => {
-    if (!isLoading && !allowed) {
+    // Only redirect when there's no in-place fallback to show.
+    if (!isLoading && !allowed && !hasFallback) {
       router.replace(redirectTo);
     }
-  }, [isLoading, allowed, redirectTo, router]);
+  }, [isLoading, allowed, hasFallback, redirectTo, router]);
 
   if (isLoading) {
     return (
@@ -59,8 +68,8 @@ export function RequireAbility({
   }
 
   if (!allowed) {
-    // Redirect effect is firing — render nothing so the page never flashes.
-    return null;
+    // Show the fallback in place, or render nothing while the redirect fires.
+    return <>{hasFallback ? fallback : null}</>;
   }
 
   return <>{children}</>;
