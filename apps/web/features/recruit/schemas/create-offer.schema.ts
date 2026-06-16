@@ -111,7 +111,9 @@ export type CreateOfferFormValues = z.infer<typeof createOfferSchema>;
 
 export const createOfferDefaults: Partial<CreateOfferFormValues> = {
   currency: 'GBP',
-  salaryPeriod: 'ANNUAL',
+  // salaryPeriod intentionally unset so the field shows its "Select Period"
+  // placeholder instead of auto-selecting ANNUAL (PE-359). The schema's
+  // .default('ANNUAL') still fills it on submit if the user leaves it untouched.
   hoursPerWeek: 37.5,
   probationMonths: 3,
   noticeEmployer: '1 month',

@@ -481,7 +481,7 @@ export default function CreateOfferSheet({
                         <SelectTrigger
                           className={`${triggerClass(!!errors.employmentType)} h-9.5! rounded-xl w-full`}
                         >
-                          <SelectValue placeholder="Select…" />
+                          <SelectValue placeholder="Select Employment Type" />
                         </SelectTrigger>
                         <SelectContent>
                           {EMPLOYMENT_TYPE_OPTIONS.map((o) => (
@@ -503,7 +503,7 @@ export default function CreateOfferSheet({
                         <SelectTrigger
                           className={`${triggerClass(!!errors.offerType)} h-9.5! rounded-xl w-full`}
                         >
-                          <SelectValue placeholder="Select…" />
+                          <SelectValue placeholder="Select Offer Type" />
                         </SelectTrigger>
                         <SelectContent>
                           {OFFER_TYPE_OPTIONS.map((o) => (
@@ -535,12 +535,12 @@ export default function CreateOfferSheet({
                     name="salaryPeriod"
                     control={control}
                     render={({ field }) => (
-                      <Select value={field.value ?? 'ANNUAL'} onValueChange={field.onChange}>
+                      <Select value={field.value ?? ''} onValueChange={field.onChange}>
                         <SelectTrigger
                           className={`${triggerClass(!!errors.salaryPeriod)} h-9.5! rounded-xl`}
                           style={{ minWidth: 110 }}
                         >
-                          <SelectValue />
+                          <SelectValue placeholder="Select Period" />
                         </SelectTrigger>
                         <SelectContent>
                           {SALARY_PERIOD_OPTIONS.map((o) => (
@@ -610,7 +610,7 @@ export default function CreateOfferSheet({
                         <SelectTrigger
                           className={`${triggerClass(!!errors.workModel)} h-9.5! rounded-xl w-full`}
                         >
-                          <SelectValue placeholder="Select…" />
+                          <SelectValue placeholder="Select Work Model" />
                         </SelectTrigger>
                         <SelectContent>
                           {WORK_MODEL_OPTIONS.map((o) => (
