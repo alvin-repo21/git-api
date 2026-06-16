@@ -69,9 +69,6 @@ function MoreMenu({
     { label: 'Close', action: 'close' },
   ];
 
-  // No actionable items for this role — hide the kebab entirely.
-  if (items.length === 0) return null;
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
