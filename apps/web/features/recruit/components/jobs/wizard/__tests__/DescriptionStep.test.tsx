@@ -275,6 +275,7 @@ describe('Generate with AI Button', () => {
 
   it('calls the generation hook with the job fields when clicked', async () => {
     const user = userEvent.setup();
+    generateMock.mockReset();
     renderStep({ title: 'Senior Engineer', employmentType: 'FULL_TIME', workModel: 'REMOTE' });
     await user.click(screen.getByText(/Generate with AI/i));
     expect(generateMock).toHaveBeenCalledTimes(1);
@@ -283,5 +284,28 @@ describe('Generate with AI Button', () => {
       jobType: 'FULL_TIME',
       workModel: 'REMOTE',
     });
+  });
+
+  it('fills description, requirements and benefits boxes from the AI result', async () => {
+    const user = userEvent.setup();
+    generateMock.mockImplementation(
+      (
+        _payload: unknown,
+        opts: { onSuccess: (r: { description: string; requirements: string; benefits: string }) => void },
+      ) => {
+        opts.onSuccess({
+          description: '<p>Overview</p>',
+          requirements: '<ul><li>5+ years</li></ul>',
+          benefits: '<ul><li>Remote</li></ul>',
+        });
+      },
+    );
+    renderStep({ title: 'Senior Engineer', description: '', requirements: '', benefits: '' });
+    await user.click(screen.getByText(/Generate with AI/i));
+
+    const editors = screen.getAllByTestId('rich-text-editor');
+    expect(editors[0]).toHaveValue('<p>Overview</p>');
+    expect(editors[1]).toHaveValue('<ul><li>5+ years</li></ul>');
+    expect(editors[2]).toHaveValue('<ul><li>Remote</li></ul>');
   });
 });

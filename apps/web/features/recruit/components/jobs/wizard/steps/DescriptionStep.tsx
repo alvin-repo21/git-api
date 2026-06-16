@@ -60,12 +60,25 @@ export function DescriptionStep({ form }: Props) {
 
     generate(payload, {
       onSuccess: (res) => {
-        const clean = sanitizeHtml(res.description, SANITIZE_OPTIONS);
-        setValue('description', clean, { shouldValidate: true, shouldDirty: true });
+        // Populate each box with its own section (PE-401), sanitising every fragment.
+        setValue('description', sanitizeHtml(res.description, SANITIZE_OPTIONS), {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+        if (res.requirements) {
+          setValue('requirements', sanitizeHtml(res.requirements, SANITIZE_OPTIONS), {
+            shouldDirty: true,
+          });
+        }
+        if (res.benefits) {
+          setValue('benefits', sanitizeHtml(res.benefits, SANITIZE_OPTIONS), {
+            shouldDirty: true,
+          });
+        }
         addToast({
           type: 'success',
           title: 'Description generated',
-          description: 'Review and edit it before publishing.',
+          description: 'Review the description, requirements and benefits before publishing.',
         });
       },
       onError: () => {
