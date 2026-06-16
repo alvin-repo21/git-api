@@ -1,12 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
 import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import type { ApplicantListItem } from '../../api/applicants';
 import { STAGE_STYLE } from '../../lib/format';
-import { Button } from '@payezy/ui';
+import ApplicantActionsMenu from './ApplicantActionsMenu';
 
 interface ApplicationSubRowProps {
   application: ApplicantListItem;
@@ -86,30 +85,11 @@ export default function ApplicationSubRow({
 
       <td className="p-3">
         <div className="flex items-center gap-2 shrink-0">
-          <Button
-            variant="ghost"
-            title="Edit applicant"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(application);
-            }}
-            className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-gray-200 text-gray-500 hover:bg-gray-300"
-          >
-            <Pencil size={16} />
-          </Button>
-          {stageKey === 'APPLIED' && (
-            <Button
-              variant="danger"
-              title="Remove from job"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(application.applicationId);
-              }}
-              className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-red-100 text-red-500 hover:bg-red-200"
-            >
-              <Trash2 size={16} />
-            </Button>
-          )}
+          <ApplicantActionsMenu
+            canDelete={stageKey === 'APPLIED'}
+            onEdit={() => onEdit(application)}
+            onDelete={() => onDelete(application.applicationId)}
+          />
         </div>
       </td>
     </tr>

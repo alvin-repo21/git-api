@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useState } from 'react';
-import { MapPin, Pencil, Star, Trash2 } from 'lucide-react';
+import { MapPin, Star } from 'lucide-react';
 import { formatDistanceToNow, parseISO, isValid } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
@@ -10,8 +10,8 @@ import { candidateGradient, STAGE_STYLE } from '../../lib/format';
 import { useGroupedApplicants } from '../../hooks/useGroupedApplicants';
 
 import PaginatedFooter from '../shared/PaginatedFooter';
-import { Button } from '@payezy/ui';
 import EmploymentPreferenceBadge from './EmploymentPreferenceBadge';
+import ApplicantActionsMenu from './ApplicantActionsMenu';
 import GroupedApplicantHeader from './GroupedApplicantHeader';
 import ApplicationSubRow from './ApplicationSubRow';
 
@@ -257,30 +257,11 @@ function ApplicantRow({
       </td>
       <td className="p-3">
         <div className="flex items-center gap-2 shrink-0">
-          <Button
-            variant="ghost"
-            title="Edit applicant"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(applicant);
-            }}
-            className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-gray-200 text-gray-500 hover:bg-gray-300"
-          >
-            <Pencil size={16} className="" />
-          </Button>
-          {stageKey === 'APPLIED' && (
-            <Button
-              variant="danger"
-              title="Remove from job"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(applicant.applicationId);
-              }}
-              className="w-8.5 h-8.5 rounded-lg flex items-center justify-center transition-colors p-0 bg-red-100 text-red-500 hover:bg-red-200"
-            >
-              <Trash2 size={16} className="" />
-            </Button>
-          )}
+          <ApplicantActionsMenu
+            canDelete={stageKey === 'APPLIED'}
+            onEdit={() => onEdit(applicant)}
+            onDelete={() => onDelete(applicant.applicationId)}
+          />
         </div>
       </td>
     </tr>
