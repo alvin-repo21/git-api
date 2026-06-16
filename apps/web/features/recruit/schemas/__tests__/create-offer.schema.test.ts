@@ -125,10 +125,12 @@ describe('salaryPeriod', () => {
     expect(createOfferSchema.safeParse({ ...VALID, salaryPeriod: 'WEEKLY' }).success).toBe(false);
   });
 
-  it('defaults to ANNUAL when omitted', () => {
+  // PE-359 follow-up: the period is no longer auto-defaulted to ANNUAL — it is a
+  // required field, so an omitted period is a validation error.
+  it('is required', () => {
     const { salaryPeriod: _s, ...rest } = VALID;
-    const result = createOfferSchema.safeParse(rest);
-    if (result.success) expect(result.data.salaryPeriod).toBe('ANNUAL');
+    const errors = fieldErrors(rest);
+    expect(errors.salaryPeriod).toBeDefined();
   });
 });
 
