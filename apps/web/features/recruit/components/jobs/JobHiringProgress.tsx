@@ -1,24 +1,7 @@
 'use client';
 
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@payezy/ui';
-
-type HiringState = 'empty' | 'in-progress' | 'nearly-full' | 'filled' | 'over';
-
-const STATE_COLORS: Record<HiringState, string> = {
-  empty:         '#9ca3af',
-  'in-progress': '#3b82f6',
-  'nearly-full': '#f59e0b',
-  filled:        '#10b981',
-  over:          '#ef4444',
-};
-
-function getState(hiredCount: number, headcount: number, pct: number): HiringState {
-  if (headcount === 0 || pct === 0) return 'empty';
-  if (hiredCount > headcount)       return 'over';
-  if (hiredCount >= headcount)      return 'filled';
-  if (pct >= 80)                    return 'nearly-full';
-  return 'in-progress';
-}
+import { type HiringState, STATE_COLORS, getHiringState } from '../../lib/hiring-state';
 
 function getTooltip(
   state: HiringState,
@@ -44,7 +27,7 @@ export function JobHiringProgress({
   const pct       = headcount > 0 ? Math.round((hiredCount / headcount) * 100) : 0;
   const remaining = Math.max(headcount - hiredCount, 0);
   const overBy    = hiredCount - headcount;
-  const state     = getState(hiredCount, headcount, pct);
+  const state     = getHiringState(hiredCount, headcount, pct);
   const color     = STATE_COLORS[state];
   const barWidth  = Math.min(pct, 100);
   const tooltip   = getTooltip(state, hiredCount, headcount, remaining);

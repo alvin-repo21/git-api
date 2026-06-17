@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/authStore';
 import { useUiStore } from '../stores/uiStore';
 import { pauseJob, resumeJob, duplicateJob, closeJob, deleteJob, reopenJob } from '../api/jobs';
-import type { JobPosting, PaginatedResponse } from '../types';
 
 export function useJobActions() {
   const tenantId = useAuthStore((state) => state.activeTenantId);
@@ -83,14 +82,7 @@ export function useJobActions() {
       if (!tenantId) throw new Error('No tenantId');
       return reopenJob(tenantId, jobId, { headcount });
     },
-    onSuccess: (updatedJob, { jobId }) => {
-      queryClient.setQueriesData<PaginatedResponse<JobPosting>>(
-        { queryKey: ['jobs'] },
-        (old) => {
-          if (!old) return old;
-          return { ...old, data: old.data.map((j) => (j.id === jobId ? updatedJob : j)) };
-        },
-      );
+    onSuccess: () => {
       invalidateJobQueries();
       addToast({ type: 'success', title: 'Job reopened successfully.' });
     },

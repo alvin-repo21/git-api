@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, X, Users, Target, Briefcase, Lock } from 'lucide-react';
 import type { JobPosting } from '../../types';
 import { deptGradient } from '../../lib/format';
+import { type Scenario, getScenario, validate } from './ReopenJobModal.logic';
 
 interface Props {
   open: boolean;
@@ -21,14 +22,6 @@ const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
   INTERNSHIP: 'Internship',
 };
 
-type Scenario = 'optional' | 'mandatory-equal' | 'mandatory-exceeded';
-
-function getScenario(headcount: number, hiredCount: number): Scenario {
-  if (headcount > hiredCount) return 'optional';
-  if (headcount === hiredCount) return 'mandatory-equal';
-  return 'mandatory-exceeded';
-}
-
 const SCENARIO_MESSAGE: Record<Scenario, { text: string; style: 'info' | 'warning' }> = {
   optional: {
     text: 'This job can be reopened. Updating the headcount is optional because the current headcount is greater than the hired count.',
@@ -43,17 +36,6 @@ const SCENARIO_MESSAGE: Record<Scenario, { text: string; style: 'info' | 'warnin
     style: 'warning',
   },
 };
-
-function validate(value: string, scenario: Scenario, hiredCount: number): string {
-  const trimmed = value.trim();
-  if (!trimmed) return 'Please enter a valid headcount.';
-  const num = Number(trimmed);
-  if (!Number.isInteger(num) || num < 1) return 'Please enter a valid headcount.';
-  if (scenario !== 'optional' && num <= hiredCount) {
-    return 'Headcount must be greater than the current hired count to reopen this job.';
-  }
-  return '';
-}
 
 export function ReopenJobModal({ open, job, isPending, onConfirm, onClose }: Props) {
   const [value, setValue] = useState('');

@@ -7,6 +7,7 @@ import type { HiringTeamRole, JobPosting } from '@/features/recruit/types';
 import { getInitials } from '@/features/recruit/lib/format';
 
 import { isLinkedInUrn, PostedToLinkedInBadge } from './PostedToLinkedInBadge';
+import { type HiringState, STATE_COLORS, getHiringState } from '@/features/recruit/lib/hiring-state';
 
 const HIRING_TEAM_ROLE_LABELS: Record<HiringTeamRole, string> = {
   HIRING_MANAGER: 'Hiring Manager',
@@ -53,24 +54,6 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 // ── Hiring Progress Card ──────────────────────────────────────────────────────
-
-type HiringState = 'empty' | 'in-progress' | 'nearly-full' | 'filled' | 'over';
-
-const STATE_COLORS: Record<HiringState, string> = {
-  empty:           '#9ca3af',
-  'in-progress':   '#3b82f6',
-  'nearly-full':   '#f59e0b',
-  filled:          '#10b981',
-  over:            '#ef4444',
-};
-
-function getHiringState(hiredCount: number, headcount: number, pct: number): HiringState {
-  if (headcount === 0 || pct === 0) return 'empty';
-  if (hiredCount > headcount)       return 'over';
-  if (hiredCount >= headcount)      return 'filled';
-  if (pct >= 80)                    return 'nearly-full';
-  return 'in-progress';
-}
 
 function HiringProgressCard({ headcount, hiredCount }: { headcount: number; hiredCount: number }) {
   const pct      = headcount > 0 ? Math.round((hiredCount / headcount) * 100) : 0;
