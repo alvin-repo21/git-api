@@ -4,6 +4,7 @@ import { useJob } from '@/features/recruit/hooks/useJob';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import { Avatar, AvatarFallback, Badge, Card, CardContent, CardHeader } from '@payezy/ui';
 import type { HiringTeamRole, JobPosting } from '@/features/recruit/types';
+import { getInitials } from '@/features/recruit/lib/format';
 
 import { isLinkedInUrn, PostedToLinkedInBadge } from './PostedToLinkedInBadge';
 
@@ -17,18 +18,9 @@ const HIRING_TEAM_ROLE_LABELS: Record<HiringTeamRole, string> = {
 const AVATAR_BG_PALETTE = ['#14b8a6', '#6366f1', '#f97316', '#8b5cf6', '#ec4899'] as const;
 
 function avatarBg(userId: string): string {
-  const code = userId.charCodeAt(0);
-  return AVATAR_BG_PALETTE[isNaN(code) ? 0 : code % AVATAR_BG_PALETTE.length] ?? '#14b8a6';
-}
-
-function getInitials(fullName: string | null): string {
-  if (!fullName) return '?';
-  return fullName
-    .split(' ')
-    .map((n) => n[0] ?? '')
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  let h = 0;
+  for (let i = 0; i < userId.length; i++) h = (h * 31 + userId.charCodeAt(i)) >>> 0;
+  return AVATAR_BG_PALETTE[h % AVATAR_BG_PALETTE.length] ?? '#14b8a6';
 }
 
 const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {

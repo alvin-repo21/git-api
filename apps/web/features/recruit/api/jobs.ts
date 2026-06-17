@@ -11,6 +11,7 @@
 import type {
   CreateJobPosting,
   ExperienceLevel,
+  HiringTeamMemberResponse,
   JobListItemResponse,
   JobPostingResponse,
   JobStatsResponse,
@@ -20,7 +21,7 @@ import type {
 } from '@payezy/contracts';
 
 import { apiClient } from './client';
-import type { HiringTeamMemberResponse, HiringTeamRole, JobPosting, PaginatedResponse, StageCounts } from '../types';
+import type { HiringTeamRole, JobPosting, PaginatedResponse, StageCounts } from '../types';
 
 // ── Raw API shapes (as returned by recruit-service) ───────────────────────────
 // The API uses camelCase but different field names from the frontend JobPosting type.

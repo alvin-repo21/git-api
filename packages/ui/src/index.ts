@@ -88,6 +88,9 @@ export {
   DropdownMenuRadioItem,
 } from './primitives/dropdown-menu';
 
+// ── Tooltip ───────────────────────────────────────────────────────────────────
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './primitives/tooltip';
+
 // ── Charts ───────────────────────────────────────────────────────────────────
 export { DonutChart } from './charts/DonutChart';
 export {

@@ -61,13 +61,26 @@ function MoreMenu({
   job: JobPosting;
   onAction: (a: JobAction, j: JobPosting) => void;
 }) {
+  const ability = useAbility();
+
+  const canEdit         = ability.can('update', 'JobPosting');
+  const canDuplicate    = ability.can('create',  'JobPosting');
+  const canManageStatus = ability.can('update', 'JobPosting');
+  const canClose        = ability.can('close',  'JobPosting');
+  const canDelete       = ability.can('delete', 'JobPosting');
+
   const regularItems: { label: string; action: JobAction }[] = [
-    { label: 'Edit', action: 'edit' },
-    { label: 'Duplicate', action: 'duplicate' },
-    ...(job.status === 'ACTIVE' ? [{ label: 'Pause', action: 'pause' as JobAction }] : []),
-    ...(job.status === 'PAUSED' ? [{ label: 'Resume', action: 'resume' as JobAction }] : []),
-    { label: 'Close', action: 'close' },
+    ...(canEdit      ? [{ label: 'Edit',      action: 'edit'      as JobAction }] : []),
+    ...(canDuplicate ? [{ label: 'Duplicate', action: 'duplicate' as JobAction }] : []),
+    ...(canManageStatus && job.status === 'ACTIVE'  ? [{ label: 'Pause',  action: 'pause'  as JobAction }] : []),
+    ...(canManageStatus && job.status === 'PAUSED'  ? [{ label: 'Resume', action: 'resume' as JobAction }] : []),
+    ...(canClose && job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
+      ? [{ label: 'Close', action: 'close' as JobAction }]
+      : []),
   ];
+  const showDelete = canDelete && (job.status === 'DRAFT' || job.status === 'ARCHIVED');
+
+  if (regularItems.length === 0 && !showDelete) return null;
 
   return (
     <DropdownMenu>
@@ -91,16 +104,20 @@ function MoreMenu({
             {item.label}
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={(e) => {
-            e.stopPropagation();
-            onAction('delete', job);
-          }}
-        >
-          Delete
-        </DropdownMenuItem>
+        {showDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={(e) => {
+                e.stopPropagation();
+                onAction('delete', job);
+              }}
+            >
+              Delete
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

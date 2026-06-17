@@ -84,16 +84,26 @@ function MoreMenu({
   job: JobPosting;
   onAction: (a: JobAction, j: JobPosting) => void;
 }) {
+  const ability = useAbility();
+
+  const canEdit         = ability.can('update', 'JobPosting');
+  const canDuplicate    = ability.can('create',  'JobPosting');
+  const canManageStatus = ability.can('update', 'JobPosting');
+  const canClose        = ability.can('close',  'JobPosting');
+  const canDelete       = ability.can('delete', 'JobPosting');
+
   const regularItems: { label: string; action: JobAction }[] = [
-    { label: 'Edit', action: 'edit' },
-    { label: 'Duplicate', action: 'duplicate' },
-    ...(job.status === 'ACTIVE' ? [{ label: 'Pause Job', action: 'pause' as JobAction }] : []),
-    ...(job.status === 'PAUSED' ? [{ label: 'Resume Job', action: 'resume' as JobAction }] : []),
-    ...(job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
+    ...(canEdit      ? [{ label: 'Edit',       action: 'edit'      as JobAction }] : []),
+    ...(canDuplicate ? [{ label: 'Duplicate',  action: 'duplicate' as JobAction }] : []),
+    ...(canManageStatus && job.status === 'ACTIVE'  ? [{ label: 'Pause Job',  action: 'pause'  as JobAction }] : []),
+    ...(canManageStatus && job.status === 'PAUSED'  ? [{ label: 'Resume Job', action: 'resume' as JobAction }] : []),
+    ...(canClose && job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
       ? [{ label: 'Close Job', action: 'close' as JobAction }]
       : []),
   ];
-  const showDelete = job.status === 'DRAFT' || job.status === 'ARCHIVED';
+  const showDelete = canDelete && (job.status === 'DRAFT' || job.status === 'ARCHIVED');
+
+  if (regularItems.length === 0 && !showDelete) return null;
 
   return (
     <DropdownMenu>
