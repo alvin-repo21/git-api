@@ -65,11 +65,13 @@ function StarRating({
   onChange,
   readOnly = false,
   size = 18,
+  label,
 }: {
   value: number;
   onChange?: (v: number) => void;
   readOnly?: boolean;
   size?: number;
+  label?: string;
 }) {
   return (
     <div className="flex items-center gap-0.5">
@@ -79,6 +81,7 @@ function StarRating({
           type="button"
           disabled={readOnly}
           onClick={() => onChange?.(star)}
+          aria-label={label ? `${label} ${star} star${star === 1 ? '' : 's'}` : undefined}
           className={
             readOnly ? 'cursor-default' : 'cursor-pointer hover:scale-110 transition-transform'
           }
@@ -114,6 +117,11 @@ function CriterionRow({
         <div className="flex-1">
           <div className="text-[13px] font-bold text-gray-800">
             {criterion.label}
+            {criterion.required && (
+              <span className="ml-0.5" style={{ color: '#DC2626' }} aria-hidden="true">
+                *
+              </span>
+            )}
             <span className="ml-2 text-[10px] font-semibold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">
               {criterion.weight}%
             </span>
@@ -124,7 +132,7 @@ function CriterionRow({
         </div>
 
         <div className="flex items-center gap-1">
-          <StarRating value={score} onChange={onScoreChange} size={20} />
+          <StarRating value={score} onChange={onScoreChange} size={20} label={criterion.label} />
         </div>
       </div>
       <textarea
@@ -185,7 +193,11 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
 
   if (!open || !interview) return null;
 
-  const criteria = getScorecardTemplate(interview.interview_type.toUpperCase() as InterviewType);
+  // `?? []` guards an unknown/mis-cased interview_type: getScorecardTemplate does a
+  // bare map lookup and returns undefined for non-enum keys, which would crash the
+  // criteria .filter/.map below.
+  const criteria =
+    getScorecardTemplate(interview.interview_type.toUpperCase() as InterviewType) ?? [];
   const questions = SUGGESTED_QUESTIONS;
 
   const weightedAverage = (() => {
@@ -201,6 +213,20 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
   function handleSubmit() {
     if (!recommendation) {
       addToast({ type: 'error', title: 'Recommendation is required' });
+      return;
+    }
+
+    // PE-377: the backend rejects (422 MISSING_REQUIRED_SECTIONS) unless every
+    // required template section carries a rating. Enforce + name them here so the
+    // interviewer sees exactly what to complete instead of a generic failure.
+    const missingRequired = criteria.filter(
+      (c) => c.required && !((criteriaScores[c.key] ?? 0) >= 1),
+    );
+    if (missingRequired.length > 0) {
+      addToast({
+        type: 'error',
+        title: `Please rate: ${missingRequired.map((c) => c.label).join(', ')}`,
+      });
       return;
     }
 
@@ -228,7 +254,9 @@ export default function ScorecardPanel({ open, onClose, interview, onSubmitted }
       const issue = result.error.issues[0];
       const path = issue?.path ?? [];
       const criterionKey = path[0] === 'sections' && typeof path[1] === 'string' ? path[1] : null;
-      const label = criterionKey ? (criteria.find((c) => c.key === criterionKey)?.label ?? null) : null;
+      const label = criterionKey
+        ? (criteria.find((c) => c.key === criterionKey)?.label ?? null)
+        : null;
       const title = label
         ? `${label} notes must contain at least one letter or number`
         : (issue?.message ?? 'Please review your input');
