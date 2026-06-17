@@ -13,6 +13,7 @@ import {
 import type { JobPosting } from '../../types';
 import { deptGradient, getInitials } from '../../lib/format';
 import { useAbility } from '../../hooks/useAbility';
+import { JobHiringProgress } from './JobHiringProgress';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -273,6 +274,17 @@ function JobTableRow({
           <Layers size={12} className="text-gray-300" />
           {job.boardsCount ?? 0}
         </div>
+      </td>
+
+      {/* Hiring Progress */}
+      <td
+        className="px-4 py-3.5 hidden lg:table-cell"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
+        <JobHiringProgress
+          headcount={job.headcount ?? 0}
+          hiredCount={job.hiredCount ?? 0}
+        />
       </td>
 
       {/* Salary */}
