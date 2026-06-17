@@ -39,6 +39,7 @@ import { useAuthStore } from '../../../../stores/authStore';
 import { useCompleteInterview } from '../../../../hooks/useCompleteInterview';
 import ConfirmDialog from '../../../settings/settingsDetails/Team/ConfirmDialog';
 import { InterviewDetailPanel } from './InterviewDetailPanel';
+import ScorecardPanel from '../PendingFeedback/ScorecardPanel';
 
 // PE-206: Calendar entries (TASK / REMINDER) cannot be marked completed.
 const NON_INTERVIEW_TYPES: ReadonlySet<string> = new Set(['TASK', 'REMINDER']);
@@ -388,6 +389,7 @@ function InterviewRow({
 }) {
   const [hovered, setHovered] = useState(false);
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
+  const [scorecardOpen, setScorecardOpen] = useState(false);
   const completeMutation = useCompleteInterview();
   const { formatTime, formatDate } = useDateTimeFormat();
 
@@ -427,6 +429,16 @@ function InterviewRow({
   const jobTitle = (r['jobTitle'] as string | undefined) ?? '—';
   const interviewerNames = (r['interviewerNames'] as string[] | undefined) ?? [];
   const hasScorecard = !!item.feedback || r['scorecard'] != null || r['scorecardId'] != null;
+
+  const scorecardInterview = {
+    id: item.id,
+    title: (r['title'] as string | undefined) ?? typeConf.label,
+    interview_type: item.interviewType,
+    scheduled_at: item.scheduledAt,
+    applicants: firstName || lastName
+      ? { first_name: firstName, middle_name: middleName ?? undefined, last_name: lastName }
+      : null,
+  };
 
   const TypeIcon = typeConf.Icon;
 
@@ -559,7 +571,12 @@ function InterviewRow({
               </DropdownMenuItem>
             )}
             {item.status === 'COMPLETED' && !hasScorecard && (
-              <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setScorecardOpen(true);
+                }}
+              >
                 Submit Scorecard
               </DropdownMenuItem>
             )}
@@ -577,6 +594,12 @@ function InterviewRow({
             })
           }
           onClose={() => setCompleteConfirmOpen(false)}
+        />
+        <ScorecardPanel
+          open={scorecardOpen}
+          onClose={() => setScorecardOpen(false)}
+          interview={scorecardInterview}
+          onSubmitted={() => setScorecardOpen(false)}
         />
       </td>
     </tr>
