@@ -77,7 +77,13 @@ export default function SettingsLocations() {
           addToast({ type: 'success', title: 'Location updated' });
           closeEdit();
         },
-        onError: () => addToast({ type: 'error', title: 'Failed to update location' }),
+        onError: (err) => {
+          const isDupe = (err as { statusCode?: number }).statusCode === 409;
+          addToast({
+            type: 'error',
+            title: isDupe ? 'Location name already exists in this branch' : 'Failed to update location',
+          });
+        },
       },
     );
   }
@@ -147,7 +153,13 @@ export default function SettingsLocations() {
           setAddForm(EMPTY_FORM);
           setPage(1);
         },
-        onError: () => addToast({ type: 'error', title: 'Failed to add location' }),
+        onError: (err) => {
+          const isDupe = (err as { statusCode?: number }).statusCode === 409;
+          addToast({
+            type: 'error',
+            title: isDupe ? 'Location name already exists in this branch' : 'Failed to add location',
+          });
+        },
       },
     );
   }
