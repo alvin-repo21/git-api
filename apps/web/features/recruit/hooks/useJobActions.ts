@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useAuthStore } from '../stores/authStore';
 import { useUiStore } from '../stores/uiStore';
-import { pauseJob, resumeJob, duplicateJob, closeJob, deleteJob } from '../api/jobs';
+import { pauseJob, resumeJob, duplicateJob, closeJob, deleteJob, reopenJob } from '../api/jobs';
+import type { JobPosting, PaginatedResponse } from '../types';
 
 export function useJobActions() {
   const tenantId = useAuthStore((state) => state.activeTenantId);
@@ -77,5 +78,28 @@ export function useJobActions() {
     onError: () => addToast({ type: 'error', title: 'Failed to delete job' }),
   });
 
-  return { pause, resume, duplicate, close, remove };
+  const reopen = useMutation({
+    mutationFn: ({ jobId, headcount }: { jobId: string; headcount: number }) => {
+      if (!tenantId) throw new Error('No tenantId');
+      return reopenJob(tenantId, jobId, { headcount });
+    },
+    onSuccess: (updatedJob, { jobId }) => {
+      queryClient.setQueriesData<PaginatedResponse<JobPosting>>(
+        { queryKey: ['jobs'] },
+        (old) => {
+          if (!old) return old;
+          return { ...old, data: old.data.map((j) => (j.id === jobId ? updatedJob : j)) };
+        },
+      );
+      invalidateJobQueries();
+      addToast({ type: 'success', title: 'Job reopened successfully.' });
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error ? err.message : 'Unable to reopen the job. Please try again.';
+      addToast({ type: 'error', title: message });
+    },
+  });
+
+  return { pause, resume, duplicate, close, remove, reopen };
 }

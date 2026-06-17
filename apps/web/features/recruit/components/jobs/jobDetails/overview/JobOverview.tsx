@@ -52,6 +52,91 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
+// ── Hiring Progress Card ──────────────────────────────────────────────────────
+
+type HiringState = 'empty' | 'in-progress' | 'nearly-full' | 'filled' | 'over';
+
+const STATE_COLORS: Record<HiringState, string> = {
+  empty:           '#9ca3af',
+  'in-progress':   '#3b82f6',
+  'nearly-full':   '#f59e0b',
+  filled:          '#10b981',
+  over:            '#ef4444',
+};
+
+function getHiringState(hiredCount: number, headcount: number, pct: number): HiringState {
+  if (headcount === 0 || pct === 0) return 'empty';
+  if (hiredCount > headcount)       return 'over';
+  if (hiredCount >= headcount)      return 'filled';
+  if (pct >= 80)                    return 'nearly-full';
+  return 'in-progress';
+}
+
+function HiringProgressCard({ headcount, hiredCount }: { headcount: number; hiredCount: number }) {
+  const pct      = headcount > 0 ? Math.round((hiredCount / headcount) * 100) : 0;
+  const barWidth = Math.min(pct, 100);
+  const state    = getHiringState(hiredCount, headcount, pct);
+  const color    = STATE_COLORS[state];
+  const remaining = Math.max(headcount - hiredCount, 0);
+  const overBy    = hiredCount - headcount;
+
+  const stateLabel =
+    state === 'filled'  ? '✓ All Filled'
+    : state === 'over'  ? `+${overBy} Over Target`
+    : state === 'empty' ? 'No hires yet'
+    : `${remaining} Remaining`;
+
+  return (
+    <Card className="rounded-xl border-subtle shadow-none gap-0 p-2">
+      <CardHeader className="px-4 pb-0 pt-4">
+        <p className="text-[11px] font-black uppercase tracking-widest text-[#9ca3af]">
+          Hiring Progress
+        </p>
+      </CardHeader>
+      <CardContent className="px-4 pb-4 pt-3 space-y-3">
+        {/* Ratio + percentage */}
+        <div className="flex items-center justify-between">
+          <span className="text-[15px] font-extrabold text-[#111827]">
+            {hiredCount} / {headcount}
+          </span>
+          <span className="text-[13px] font-bold" style={{ color }}>
+            {pct}%
+          </span>
+        </div>
+
+        {/* Progress bar */}
+        <div className="h-2 w-full overflow-hidden rounded-full bg-subtle">
+          <div
+            className="h-full rounded-full transition-all duration-300"
+            style={{ width: `${barWidth}%`, background: color }}
+          />
+        </div>
+
+        {/* State label */}
+        <p className="text-[12px] font-semibold" style={{ color }}>
+          {stateLabel}
+        </p>
+
+        {/* Mini stat cards */}
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-lg border border-subtle bg-white px-3 py-2.5">
+            <p className="text-[10px] text-[#9ca3af]">Hired count</p>
+            <p className="mt-0.5 text-[20px] font-extrabold leading-none text-[#111827]">
+              {hiredCount}
+            </p>
+          </div>
+          <div className="rounded-lg border border-subtle bg-white px-3 py-2.5">
+            <p className="text-[10px] text-[#9ca3af]">Headcount</p>
+            <p className="mt-0.5 text-[20px] font-extrabold leading-none text-[#111827]">
+              {headcount}
+            </p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 // Right panel: simple label + value row
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
@@ -87,10 +172,16 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
         )}
       </div>
 
-      {/* ── Right — job details + hiring team + published on ─────────── */}
+      {/* ── Right — hiring progress + job details + hiring team + published on ─ */}
       <div className="space-y-7">
+        {/* HIRING PROGRESS */}
+        <HiringProgressCard
+          headcount={job.headcount ?? job.vacancies ?? 1}
+          hiredCount={job.hiredCount ?? 0}
+        />
+
         {/* JOB DETAILS */}
-        <Card className="rounded-xl border-[#f1f5f9] bg-[#f8f9fb] shadow-none gap-0 p-2">
+        <Card className="rounded-xl border-subtle bg-[#f8f9fb] shadow-none gap-0 p-2">
           <CardHeader className="px-4 pb-0 pt-4">
             <p className="text-[11px] font-black uppercase tracking-widest text-[#9ca3af]">
               Job Details
@@ -122,7 +213,7 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
         </Card>
 
         {/* HIRING TEAM */}
-        <Card className="rounded-xl border-[#f1f5f9] shadow-none gap-0 p-2">
+        <Card className="rounded-xl border-subtle shadow-none gap-0 p-2">
           <CardHeader className="px-4 pb-0 pt-4">
             <p className="text-[11px] font-black uppercase tracking-widest text-[#9ca3af]">
               Hiring Team
@@ -157,7 +248,7 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
         </Card>
 
         {/* PUBLISHED ON */}
-        <Card className="rounded-xl border-[#f1f5f9] shadow-none gap-0 p-2">
+        <Card className="rounded-xl border-subtle shadow-none gap-0 p-2">
           <CardHeader className="px-4 pb-0 pt-4">
             <p className="text-[11px] font-black uppercase tracking-widest text-[#9ca3af]">
               Published On
@@ -173,7 +264,7 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
                 ) : (
                   <Badge
                     key={entry}
-                    className="rounded-full bg-[#eff6ff] px-3 py-1 text-[12px] font-medium text-[#6366f1] hover:bg-[#eff6ff]"
+                    className="rounded-full bg-[#eff6ff] px-3 py-1 text-[12px] font-medium text-primary hover:bg-[#eff6ff]"
                   >
                     {entry}
                   </Badge>
@@ -196,21 +287,21 @@ export function JobOverview({ jobId }: { jobId: string }) {
     return (
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 p-6">
         <div className="lg:col-span-2 space-y-3">
-          <div className="h-3 w-24 animate-pulse rounded bg-[#f1f5f9]" />
-          <div className="h-3 w-full animate-pulse rounded bg-[#f1f5f9]" />
-          <div className="h-3 w-4/5 animate-pulse rounded bg-[#f1f5f9]" />
-          <div className="h-3 w-3/5 animate-pulse rounded bg-[#f1f5f9]" />
+          <div className="h-3 w-24 animate-pulse rounded bg-subtle" />
+          <div className="h-3 w-full animate-pulse rounded bg-subtle" />
+          <div className="h-3 w-4/5 animate-pulse rounded bg-subtle" />
+          <div className="h-3 w-3/5 animate-pulse rounded bg-subtle" />
         </div>
         <div className="space-y-3">
-          <div className="h-3 w-20 animate-pulse rounded bg-[#f1f5f9]" />
-          <div className="h-36 animate-pulse rounded-xl bg-[#f1f5f9]" />
+          <div className="h-3 w-20 animate-pulse rounded bg-subtle" />
+          <div className="h-36 animate-pulse rounded-xl bg-subtle" />
         </div>
       </div>
     );
   }
 
   if (isError || !job) {
-    return <p className="text-sm text-[#ef4444]">Failed to load job details.</p>;
+    return <p className="text-sm text-danger">Failed to load job details.</p>;
   }
 
   return <JobOverviewContent job={job} />;

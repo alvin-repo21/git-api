@@ -70,7 +70,8 @@ function MoreMenu({
   const canDelete       = ability.can('delete', 'JobPosting');
 
   const regularItems: { label: string; action: JobAction }[] = [
-    ...(canEdit      ? [{ label: 'Edit',      action: 'edit'      as JobAction }] : []),
+    ...(canEdit && job.status !== 'CLOSED'        ? [{ label: 'Edit',        action: 'edit'      as JobAction }] : []),
+    ...(canManageStatus && job.status === 'CLOSED'  ? [{ label: 'Reopen Job', action: 'reopen'   as JobAction }] : []),
     ...(canDuplicate ? [{ label: 'Duplicate', action: 'duplicate' as JobAction }] : []),
     ...(canManageStatus && job.status === 'ACTIVE'  ? [{ label: 'Pause',  action: 'pause'  as JobAction }] : []),
     ...(canManageStatus && job.status === 'PAUSED'  ? [{ label: 'Resume', action: 'resume' as JobAction }] : []),

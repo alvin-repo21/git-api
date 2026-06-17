@@ -15,6 +15,7 @@ import type {
   JobListItemResponse,
   JobPostingResponse,
   JobStatsResponse,
+  ReopenJobPosting,
   SalaryPeriod,
   UpdateJobPosting,
   WorkModel,
@@ -316,6 +317,19 @@ export async function closeJob(tenantId: string, jobId: string): Promise<JobPost
   const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/close`, {
     method: 'PATCH',
     tenantId,
+  });
+  return mapJob(raw);
+}
+
+export async function reopenJob(
+  tenantId: string,
+  jobId: string,
+  body: ReopenJobPosting,
+): Promise<JobPosting> {
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/reopen`, {
+    method: 'PATCH',
+    tenantId,
+    body,
   });
   return mapJob(raw);
 }
