@@ -51,6 +51,7 @@ export interface JobPosting {
   requirements?: string | null;
   benefits?: string | null;
   headcount?: number;
+  hiredCount?: number;
   isConfidential?: boolean;
   salaryMin?: number | null;
   salaryMax?: number | null;

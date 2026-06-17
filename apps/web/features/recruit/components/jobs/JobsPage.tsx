@@ -10,6 +10,7 @@ import JobListView, { type JobAction } from './JobListView';
 import JobCardView from './JobCardView';
 import PaginatedFooter from '../shared/PaginatedFooter';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ReopenJobModal } from './ReopenJobModal';
 import { useRecruitUIStore } from '../../stores/recruitUIStore';
 import { useJobs } from '../../hooks/useJobs';
 import { useJobStats } from '../../hooks/useJobStats';
@@ -27,6 +28,7 @@ export default function JobsPage() {
   const jobActions = useJobActions();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmCloseId, setConfirmCloseId] = useState<string | null>(null);
+  const [reopenJobTarget, setReopenJobTarget] = useState<JobPosting | null>(null);
 
   const [search] = useQueryState('search', parseAsString.withDefault(''));
   const [status] = useQueryState('status', parseAsString.withDefault('ALL'));
@@ -76,6 +78,9 @@ export default function JobsPage() {
       case 'delete':
         setConfirmDeleteId(job.id);
         break;
+      case 'reopen':
+        setReopenJobTarget(job);
+        break;
     }
   }
 
@@ -115,6 +120,22 @@ export default function JobsPage() {
           onError: () => setConfirmCloseId(null),
         })}
         onCancel={() => setConfirmCloseId(null)}
+      />
+      <ReopenJobModal
+        open={!!reopenJobTarget}
+        job={reopenJobTarget}
+        isPending={jobActions.reopen.isPending}
+        onConfirm={(headcount) => {
+          if (!reopenJobTarget) return;
+          jobActions.reopen.mutate(
+            { jobId: reopenJobTarget.id, headcount },
+            {
+              onSuccess: () => setReopenJobTarget(null),
+              onError: () => setReopenJobTarget(null),
+            },
+          );
+        }}
+        onClose={() => setReopenJobTarget(null)}
       />
       <JobsHeader totalPositions={total} activeCount={stats?.activeJobs ?? 0} />
       <JobStatsCards stats={statsData} />

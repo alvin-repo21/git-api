@@ -13,10 +13,11 @@ import {
 import type { JobPosting } from '../../types';
 import { deptGradient, getInitials } from '../../lib/format';
 import { useAbility } from '../../hooks/useAbility';
+import { JobHiringProgress } from './JobHiringProgress';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export type JobAction = 'edit' | 'duplicate' | 'pause' | 'resume' | 'close' | 'delete';
+export type JobAction = 'edit' | 'duplicate' | 'pause' | 'resume' | 'close' | 'delete' | 'reopen';
 
 function formatSalary(min?: number, max?: number, currency = 'GBP'): string {
   if (!min && !max) return '—';
@@ -93,7 +94,8 @@ function MoreMenu({
   const canDelete       = ability.can('delete', 'JobPosting');
 
   const regularItems: { label: string; action: JobAction }[] = [
-    ...(canEdit      ? [{ label: 'Edit',       action: 'edit'      as JobAction }] : []),
+    ...(canEdit && job.status !== 'CLOSED'      ? [{ label: 'Edit',        action: 'edit'      as JobAction }] : []),
+    ...(canManageStatus && job.status === 'CLOSED' ? [{ label: 'Reopen Job', action: 'reopen'   as JobAction }] : []),
     ...(canDuplicate ? [{ label: 'Duplicate',  action: 'duplicate' as JobAction }] : []),
     ...(canManageStatus && job.status === 'ACTIVE'  ? [{ label: 'Pause Job',  action: 'pause'  as JobAction }] : []),
     ...(canManageStatus && job.status === 'PAUSED'  ? [{ label: 'Resume Job', action: 'resume' as JobAction }] : []),
@@ -273,6 +275,17 @@ function JobTableRow({
           <Layers size={12} className="text-gray-300" />
           {job.boardsCount ?? 0}
         </div>
+      </td>
+
+      {/* Hiring Progress */}
+      <td
+        className="px-4 py-3.5 hidden lg:table-cell"
+        style={{ borderBottom: '1px solid #F3F4F6' }}
+      >
+        <JobHiringProgress
+          headcount={job.headcount ?? 0}
+          hiredCount={job.hiredCount ?? 0}
+        />
       </td>
 
       {/* Salary */}

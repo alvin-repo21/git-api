@@ -29,6 +29,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { differenceInDays } from 'date-fns';
 import { ConfirmDialog } from '@/features/recruit/components/jobs/ConfirmDialog';
+import { ReopenJobModal } from '@/features/recruit/components/jobs/ReopenJobModal';
 
 import { useJob } from '@/features/recruit/hooks/useJob';
 import { useJobActions } from '@/features/recruit/hooks/useJobActions';
@@ -98,8 +99,9 @@ export function JobDetailHeaderContent({
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [showReopen, setShowReopen] = useState(false);
   const router = useRouter();
-  const { pause, resume, duplicate, close, remove } = useJobActions();
+  const { pause, resume, duplicate, close, remove, reopen } = useJobActions();
   const isPending = pause.isPending || resume.isPending;
 
   const { data: departments = [] } = useDepartments();
@@ -163,6 +165,21 @@ export function JobDetailHeaderContent({
       })}
       onCancel={() => setConfirmClose(false)}
     />
+    <ReopenJobModal
+      open={showReopen}
+      job={job}
+      isPending={reopen.isPending}
+      onConfirm={(headcount) =>
+        reopen.mutate(
+          { jobId: job.id, headcount },
+          {
+            onSuccess: () => setShowReopen(false),
+            onError: () => setShowReopen(false),
+          },
+        )
+      }
+      onClose={() => setShowReopen(false)}
+    />
     <div className="bg-white px-6 py-5 shadow-card rounded-modal">
       {/* Back nav */}
       <div className="mb-4">
@@ -216,12 +233,25 @@ export function JobDetailHeaderContent({
 
         {/* Right — actions */}
         <div className="flex shrink-0 items-stretch gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/recruit/jobs/${job.id}/edit`}>
-              <Pencil className="h-3.5 w-3.5" />
-              Edit
-            </Link>
-          </Button>
+          {job.status !== 'CLOSED' && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/recruit/jobs/${job.id}/edit`}>
+                <Pencil className="h-3.5 w-3.5" />
+                Edit
+              </Link>
+            </Button>
+          )}
+          {job.status === 'CLOSED' && (
+            <Button
+              size="sm"
+              disabled={reopen.isPending}
+              onClick={() => setShowReopen(true)}
+              className="bg-[#6366F1] text-white hover:bg-[#4F46E5]"
+            >
+              {reopen.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Reopen Job
+            </Button>
+          )}
 
           {nextStatus && (
             <Button
@@ -233,8 +263,8 @@ export function JobDetailHeaderContent({
               }
               className={
                 nextStatus === 'PAUSED'
-                  ? 'border-[#f59e0b] text-[#d97706] hover:bg-amber-50'
-                  : 'bg-[#4f46e5] text-white border-[#4f46e5] hover:bg-[#4338ca]'
+                  ? 'border-warning text-[#d97706] hover:bg-amber-50'
+                  : 'bg-primary-hover text-white border-primary-hover hover:bg-[#4338ca]'
               }
             >
               {isPending ? (
@@ -332,8 +362,8 @@ export function JobDetailHeader({ jobId }: JobDetailHeaderProps) {
 
   if (isError || !job) {
     return (
-      <div className="flex h-[160px] items-center justify-center rounded-modal bg-white shadow-card">
-        <span className="text-sm text-[#ef4444]">Failed to load job details.</span>
+      <div className="flex h-40 items-center justify-center rounded-modal bg-white shadow-card">
+        <span className="text-sm text-danger">Failed to load job details.</span>
       </div>
     );
   }

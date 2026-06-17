@@ -15,6 +15,7 @@ import type {
   JobListItemResponse,
   JobPostingResponse,
   JobStatsResponse,
+  ReopenJobPosting,
   SalaryPeriod,
   UpdateJobPosting,
   WorkModel,
@@ -43,6 +44,7 @@ interface ApiJobPosting {
   status: string;
   vacancies: number;
   headcount: number;
+  hiredCount: number;
   isConfidential: boolean;
   closingDate?: string | null;
   createdAt: string;
@@ -169,6 +171,7 @@ function mapJob(raw: ApiJobPosting, applicationCount = 0, department = ''): JobP
     workModel: raw.workModel as WorkModel | null,
     experienceLevel: raw.experienceLevel as ExperienceLevel | null,
     headcount: raw.headcount ?? 1,
+    hiredCount: raw.hiredCount ?? 0,
     isConfidential: raw.isConfidential ?? false,
     requireCoverLetter: raw.requireCoverLetter ?? false,
     rightToWorkCheck: raw.rightToWorkCheck ?? true,
@@ -314,6 +317,19 @@ export async function closeJob(tenantId: string, jobId: string): Promise<JobPost
   const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/close`, {
     method: 'PATCH',
     tenantId,
+  });
+  return mapJob(raw);
+}
+
+export async function reopenJob(
+  tenantId: string,
+  jobId: string,
+  body: ReopenJobPosting,
+): Promise<JobPosting> {
+  const raw = await apiClient<ApiJobPosting>(`/recruit/jobs/${jobId}/reopen`, {
+    method: 'PATCH',
+    tenantId,
+    body,
   });
   return mapJob(raw);
 }
