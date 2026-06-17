@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ChevronsUpDown } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '../primitives/popover';
@@ -45,6 +45,7 @@ export function Combobox<T>({
   className,
 }: ComboboxProps<T>) {
   const [open, setOpen] = useState(false);
+  const listboxId = useId();
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -53,6 +54,7 @@ export function Combobox<T>({
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
+          aria-controls={open ? listboxId : undefined}
           aria-invalid={invalid || undefined}
           disabled={disabled}
           className={cn(
@@ -77,7 +79,7 @@ export function Combobox<T>({
             onValueChange={onSearchChange}
             placeholder={searchPlaceholder}
           />
-          <CommandList>
+          <CommandList id={listboxId}>
             {loading ? (
               <div className="px-3 py-2.5 text-[12px] text-gray-400">Searching…</div>
             ) : items.length === 0 ? (
