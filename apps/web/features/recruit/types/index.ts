@@ -7,8 +7,11 @@
  * Rule: Never use `any`. Use `unknown` and narrow. Use these types everywhere.
  */
 
-import type { WorkModel, ExperienceLevel, JobType, SalaryPeriod } from '@payezy/contracts';
+import type { WorkModel, ExperienceLevel, JobType, SalaryPeriod, HiringTeamMemberResponse } from '@payezy/contracts';
 import type { ApplicantListItem } from '../api/applicants';
+
+export type { HiringTeamMemberResponse };
+export type HiringTeamRole = HiringTeamMemberResponse['role'];
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
@@ -62,7 +65,7 @@ export interface JobPosting {
   internalNotes?: string | null;
   jobBoards?: string[];
   screeningQuestions?: Array<{ id: string; question: string; type: string; required: boolean; options?: string[] }>;
-  hiringTeam?: Array<{ userId: string; role: string }>;
+  hiringTeam?: Array<HiringTeamMemberResponse>;
   applicationCount: number;
   vacancies?: number;
   viewCount?: number;

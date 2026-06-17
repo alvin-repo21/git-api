@@ -3,6 +3,13 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, MoreHorizontal, Users, FileEdit, Layers, Archive, PauseCircle } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@payezy/ui';
 import type { JobPosting } from '../../types';
 import { deptGradient, getInitials } from '../../lib/format';
 import { useAbility } from '../../hooks/useAbility';
@@ -77,72 +84,65 @@ function MoreMenu({
   job: JobPosting;
   onAction: (a: JobAction, j: JobPosting) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  // PE-393: only surface actions the user's role can actually perform. These
-  // mirror the backend @RequirePermission on each jobs endpoint (pause/resume/
-  // close all require the publish permission).
   const ability = useAbility();
-  const canEdit = ability.can('update', 'JobPosting');
-  const canDuplicate = ability.can('create', 'JobPosting');
-  const canManageStatus = ability.can('publish', 'JobPosting');
-  const canDelete = ability.can('delete', 'JobPosting');
 
-  const items: { label: string; action: JobAction; danger?: boolean }[] = [
-    ...(canEdit ? [{ label: 'Edit', action: 'edit' as JobAction }] : []),
-    ...(canDuplicate ? [{ label: 'Duplicate', action: 'duplicate' as JobAction }] : []),
-    ...(canManageStatus && job.status === 'ACTIVE'
-      ? [{ label: 'Pause Job', action: 'pause' as JobAction }]
-      : []),
-    ...(canManageStatus && job.status === 'PAUSED'
-      ? [{ label: 'Resume Job', action: 'resume' as JobAction }]
-      : []),
-    ...(canManageStatus && job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
+  const canEdit         = ability.can('update', 'JobPosting');
+  const canDuplicate    = ability.can('create',  'JobPosting');
+  const canManageStatus = ability.can('update', 'JobPosting');
+  const canClose        = ability.can('publish', 'JobPosting');
+  const canDelete       = ability.can('delete', 'JobPosting');
+
+  const regularItems: { label: string; action: JobAction }[] = [
+    ...(canEdit      ? [{ label: 'Edit',       action: 'edit'      as JobAction }] : []),
+    ...(canDuplicate ? [{ label: 'Duplicate',  action: 'duplicate' as JobAction }] : []),
+    ...(canManageStatus && job.status === 'ACTIVE'  ? [{ label: 'Pause Job',  action: 'pause'  as JobAction }] : []),
+    ...(canManageStatus && job.status === 'PAUSED'  ? [{ label: 'Resume Job', action: 'resume' as JobAction }] : []),
+    ...(canClose && job.status !== 'CLOSED' && job.status !== 'ARCHIVED'
       ? [{ label: 'Close Job', action: 'close' as JobAction }]
       : []),
-    ...(canDelete && (job.status === 'DRAFT' || job.status === 'ARCHIVED')
-      ? [{ label: 'Delete Job', action: 'delete' as JobAction, danger: true }]
-      : []),
   ];
+  const showDelete = canDelete && (job.status === 'DRAFT' || job.status === 'ARCHIVED');
 
-  // No actionable items for this role — hide the kebab entirely.
-  if (items.length === 0) return null;
+  if (regularItems.length === 0 && !showDelete) return null;
 
   return (
-    <div className="relative">
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((v) => !v);
-        }}
-        className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-gray-100"
-      >
-        <MoreHorizontal size={14} className="text-gray-400" />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div
-            className="absolute right-0 top-8 z-20 w-44 rounded-xl shadow-lg py-1"
-            style={{ background: 'white', border: '1px solid #F1F5F9' }}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          onClick={(e) => e.stopPropagation()}
+          className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-gray-100 outline-none focus-visible:ring-2 focus-visible:ring-gray-300 focus-visible:ring-offset-1"
+        >
+          <MoreHorizontal size={14} className="text-gray-400" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {regularItems.map((item) => (
+          <DropdownMenuItem
+            key={item.action}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAction(item.action, job);
+            }}
           >
-            {items.map((item) => (
-              <button
-                key={item.action}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(false);
-                  onAction(item.action, job);
-                }}
-                className="w-full text-left px-4 py-2 text-[13px] font-medium transition-colors hover:bg-gray-50"
-                style={{ color: item.danger ? '#DC2626' : '#374151' }}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+        {showDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={(e) => {
+                e.stopPropagation();
+                onAction('delete', job);
+              }}
+            >
+              Delete Job
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -170,7 +170,11 @@ function JobTableRow({
 
   const [g1, g2] = deptGradient(job.department || job.title);
   const st = STATUS_STYLE[job.status] ?? STATUS_STYLE['DRAFT']!;
-  const salary = formatSalary(job.salaryMin ?? undefined, job.salaryMax ?? undefined, job.salaryCurrency);
+  const salary = formatSalary(
+    job.salaryMin ?? undefined,
+    job.salaryMax ?? undefined,
+    job.salaryCurrency,
+  );
   const wm = job.workModel ? WORK_MODEL_STYLE[job.workModel] : null;
   const expLabel = formatExperience(job.experienceLevel);
   const typeLabel = formatType(job.type);

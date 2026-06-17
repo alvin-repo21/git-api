@@ -15,6 +15,7 @@ import { useJobs } from '../../hooks/useJobs';
 import { useJobStats } from '../../hooks/useJobStats';
 import { useJobActions } from '../../hooks/useJobActions';
 import { useDepartments, useLocations } from '../../hooks/useRefData';
+import { useScrollableContainer } from '../../hooks/useScrollableContainer';
 import type { JobPosting } from '../../types';
 
 const PAGE_SIZE = 10;
@@ -49,6 +50,7 @@ export default function JobsPage() {
   const { data: locations = [] } = useLocations();
 
   const { jobsViewMode } = useRecruitUIStore();
+  const { containerRef, maxHeight } = useScrollableContainer();
   const jobs = data?.data ?? [];
   const totalPages = data?.totalPages ?? 1;
   const total = data?.total ?? 0;
@@ -117,26 +119,28 @@ export default function JobsPage() {
       <JobsHeader totalPositions={total} activeCount={stats?.activeJobs ?? 0} />
       <JobStatsCards stats={statsData} />
       <div
-        className="rounded-modal overflow-hidden"
-        style={{ background: 'white', border: '1px solid #F1F5F9' }}
+        ref={containerRef}
+        className="flex flex-col rounded-modal overflow-hidden"
+        style={{ background: 'white', border: '1px solid #F1F5F9', maxHeight }}
       >
-        <div className="px-6 py-4" style={{ borderBottom: '1px solid #F3F4F6' }}>
+        <div className="shrink-0 px-6 py-4" style={{ borderBottom: '1px solid #F3F4F6' }}>
           <JobFilterBar departments={departments} locations={locations} />
         </div>
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <p className="text-sm text-gray-400">Loading jobs…</p>
-          </div>
-        ) : isError ? (
-          <div className="flex items-center justify-center py-20">
-            <p className="text-sm text-red-500">Failed to load jobs. Please try again.</p>
-          </div>
-        ) : jobsViewMode === 'card' ? (
-          <JobCardView jobs={jobs} onAction={handleAction} />
-        ) : (
-          <JobListView jobs={jobs} onAction={handleAction} />
-        )}
-
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-20">
+              <p className="text-sm text-gray-400">Loading jobs…</p>
+            </div>
+          ) : isError ? (
+            <div className="flex items-center justify-center py-20">
+              <p className="text-sm text-red-500">Failed to load jobs. Please try again.</p>
+            </div>
+          ) : jobsViewMode === 'card' ? (
+            <JobCardView jobs={jobs} onAction={handleAction} />
+          ) : (
+            <JobListView jobs={jobs} onAction={handleAction} />
+          )}
+        </div>
         {!isLoading && !isError && (
           <PaginatedFooter
             page={page}
@@ -145,6 +149,7 @@ export default function JobsPage() {
             totalPages={totalPages}
             onPageChange={setPage}
             itemLabel="jobs"
+            className="shrink-0 px-5 py-4"
             style={{ borderTop: '1px solid #F3F4F6' }}
           />
         )}

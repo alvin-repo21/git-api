@@ -11,6 +11,7 @@
 import type {
   CreateJobPosting,
   ExperienceLevel,
+  HiringTeamMemberResponse,
   JobListItemResponse,
   JobPostingResponse,
   JobStatsResponse,
@@ -20,7 +21,7 @@ import type {
 } from '@payezy/contracts';
 
 import { apiClient } from './client';
-import type { JobPosting, PaginatedResponse, StageCounts } from '../types';
+import type { HiringTeamRole, JobPosting, PaginatedResponse, StageCounts } from '../types';
 
 // ── Raw API shapes (as returned by recruit-service) ───────────────────────────
 // The API uses camelCase but different field names from the frontend JobPosting type.
@@ -62,7 +63,7 @@ interface ApiJobPosting {
   internalNotes: string | null;
   jobBoards: string[];
   screeningQuestions: Array<{ id: string; question: string; type: string; required: boolean; options?: string[] }>;
-  hiringTeam: Array<{ userId: string; role: string }>;
+  hiringTeam: Array<{ userId: string; role: string; fullName: string | null }>;
 }
 
 interface ApiJobListItem extends ApiJobPosting {
@@ -178,7 +179,11 @@ function mapJob(raw: ApiJobPosting, applicationCount = 0, department = ''): JobP
     internalNotes: raw.internalNotes ?? null,
     jobBoards: raw.jobBoards ?? [],
     screeningQuestions: raw.screeningQuestions ?? [],
-    hiringTeam: raw.hiringTeam ?? [],
+    hiringTeam: (raw.hiringTeam ?? []).map((m): HiringTeamMemberResponse => ({
+      userId: m.userId,
+      role: m.role as HiringTeamRole,
+      fullName: m.fullName,
+    })),
   };
 }
 

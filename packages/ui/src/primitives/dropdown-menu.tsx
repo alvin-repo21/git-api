@@ -32,7 +32,8 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          'z-50 min-w-[10rem] overflow-hidden rounded-xl border border-[#e5e7eb] bg-white p-1 shadow-lg',
+          'z-200 min-w-40 overflow-x-hidden overflow-y-auto rounded-xl border border-[#e5e7eb] bg-white p-1 shadow-lg',
+          'max-h-(--radix-dropdown-menu-content-available-height) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
           'data-[state=open]:animate-in data-[state=closed]:animate-out',
           'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
           'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',

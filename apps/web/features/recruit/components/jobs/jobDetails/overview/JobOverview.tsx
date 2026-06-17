@@ -3,9 +3,25 @@
 import { useJob } from '@/features/recruit/hooks/useJob';
 import { useDateTimeFormat } from '@/features/recruit/hooks/useDateTimeFormat';
 import { Avatar, AvatarFallback, Badge, Card, CardContent, CardHeader } from '@payezy/ui';
-import type { JobPosting } from '@/features/recruit/types';
+import type { HiringTeamRole, JobPosting } from '@/features/recruit/types';
+import { getInitials } from '@/features/recruit/lib/format';
 
 import { isLinkedInUrn, PostedToLinkedInBadge } from './PostedToLinkedInBadge';
+
+const HIRING_TEAM_ROLE_LABELS: Record<HiringTeamRole, string> = {
+  HIRING_MANAGER: 'Hiring Manager',
+  RECRUITER: 'Recruiter',
+  INTERVIEWER: 'Interviewer',
+  OBSERVER: 'Observer',
+};
+
+const AVATAR_BG_PALETTE = ['#14b8a6', '#6366f1', '#f97316', '#8b5cf6', '#ec4899'] as const;
+
+function avatarBg(userId: string): string {
+  let h = 0;
+  for (let i = 0; i < userId.length; i++) h = (h * 31 + userId.charCodeAt(i)) >>> 0;
+  return AVATAR_BG_PALETTE[h % AVATAR_BG_PALETTE.length] ?? '#14b8a6';
+}
 
 const JOB_TYPE_LABELS: Record<JobPosting['type'], string> = {
   FULL_TIME: 'Full-time',
@@ -113,28 +129,30 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
             </p>
           </CardHeader>
           <CardContent className="space-y-3 px-4 pb-4 pt-3">
-            <div className="flex items-center gap-3">
-              <Avatar className="h-9 w-9">
-                <AvatarFallback className="bg-[#14b8a6] text-[11px] font-bold text-white">
-                  JP
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <p className="text-[13px] font-bold text-[#111827]">James Patel</p>
-                <p className="text-[11px] text-[#9ca3af]">Recruiter</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Avatar className="h-9 w-9">
-                <AvatarFallback className="bg-[#f97316] text-[11px] font-bold text-white">
-                  AT
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <p className="text-[13px] font-bold text-[#111827]">Alex Thompson</p>
-                <p className="text-[11px] text-[#9ca3af]">Hiring Manager</p>
-              </div>
-            </div>
+            {(job.hiringTeam ?? []).length === 0 ? (
+              <p className="text-[12px] text-[#9ca3af]">No hiring team assigned.</p>
+            ) : (
+              (job.hiringTeam ?? []).map((member) => (
+                <div key={`${member.userId}-${member.role}`} className="flex items-center gap-3">
+                  <Avatar className="h-9 w-9">
+                    <AvatarFallback
+                      className="text-[11px] font-bold text-white"
+                      style={{ backgroundColor: avatarBg(member.userId) }}
+                    >
+                      {getInitials(member.fullName) || '?'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-[13px] font-bold text-[#111827]">
+                      {member.fullName ?? 'Unknown'}
+                    </p>
+                    <p className="text-[11px] text-[#9ca3af]">
+                      {HIRING_TEAM_ROLE_LABELS[member.role]}
+                    </p>
+                  </div>
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
 
