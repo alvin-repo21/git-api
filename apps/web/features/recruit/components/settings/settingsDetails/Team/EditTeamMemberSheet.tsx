@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PencilLine, X } from 'lucide-react';
@@ -23,6 +22,21 @@ interface Props {
 }
 
 export default function EditTeamMemberSheet({ open, member, onOpenChange }: Props) {
+  if (!open || !member) return null;
+  // Key on the member id so the form remounts per member, seeding defaultValues
+  // (incl. the Access Level select) directly from the member. PE-408: a
+  // post-mount reset() didn't reflect in the controlled Select, leaving Access
+  // Level blank; mounting fresh with the value avoids that entirely.
+  return <EditTeamMemberForm key={member.id} member={member} onOpenChange={onOpenChange} />;
+}
+
+function EditTeamMemberForm({
+  member,
+  onOpenChange,
+}: {
+  member: TeamMemberResponse;
+  onOpenChange: (open: boolean) => void;
+}) {
   const addToast = useUiStore((s) => s.addToast);
   const { mutateAsync, error: mutationError, reset: resetMutation } = useUpdateTeamMember();
 
@@ -30,38 +44,21 @@ export default function EditTeamMemberSheet({ open, member, onOpenChange }: Prop
     register,
     handleSubmit,
     control,
-    reset,
     formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm<EditTeamMemberFormValues>({
     resolver: zodResolver(editTeamMemberFormSchema),
     defaultValues: {
-      fullName: '',
-      title: '',
-      department: '',
-      accessLevel: 'RECRUITER',
+      fullName: member.fullName ?? '',
+      title: member.title ?? '',
+      department: member.department ?? '',
+      accessLevel: member.accessLevel,
     },
   });
-
-  // Re-seed defaults whenever the sheet opens for a new member
-  useEffect(() => {
-    if (open && member) {
-      reset({
-        fullName: member.fullName ?? '',
-        title: '',
-        department: member.department ?? '',
-        accessLevel: member.accessLevel,
-      });
-      resetMutation();
-    }
-  }, [open, member, reset, resetMutation]);
-
-  if (!open || !member) return null;
 
   const apiError = extractApiError(mutationError);
   const displayName = member.fullName ?? member.email;
 
   async function onSubmit(values: EditTeamMemberFormValues) {
-    if (!member) return;
     // Build a diff-only payload — only send fields the user actually touched
     const body: UpdateTeamMember = {};
     if (dirtyFields.fullName) body.fullName = values.fullName || undefined;

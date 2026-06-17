@@ -230,7 +230,7 @@ function JobOverviewContent({ job }: { job: JobPosting }) {
                       className="text-[11px] font-bold text-white"
                       style={{ backgroundColor: avatarBg(member.userId) }}
                     >
-                      {getInitials(member.fullName)}
+                      {getInitials(member.fullName) || '?'}
                     </AvatarFallback>
                   </Avatar>
                   <div>

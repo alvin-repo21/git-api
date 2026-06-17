@@ -90,7 +90,7 @@ function MoreMenu({
   const canEdit         = ability.can('update', 'JobPosting');
   const canDuplicate    = ability.can('create',  'JobPosting');
   const canManageStatus = ability.can('update', 'JobPosting');
-  const canClose        = ability.can('close',  'JobPosting');
+  const canClose        = ability.can('publish', 'JobPosting');
   const canDelete       = ability.can('delete', 'JobPosting');
 
   const regularItems: { label: string; action: JobAction }[] = [

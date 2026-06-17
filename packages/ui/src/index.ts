@@ -45,6 +45,8 @@ export { DatePicker } from './composed/DatePicker';
 export type { DatePickerProps } from './composed/DatePicker';
 export { TimePicker } from './composed/TimePicker';
 export type { TimePickerProps } from './composed/TimePicker';
+export { Combobox } from './composed/Combobox';
+export type { ComboboxProps } from './composed/Combobox';
 
 // ── Popover ───────────────────────────────────────────────────────────────────
 export {
@@ -55,6 +57,9 @@ export {
   PopoverAnchor,
   PopoverContent,
 } from './primitives/popover';
+
+// ── Command ───────────────────────────────────────────────────────────────────
+export { Command, CommandInput, CommandList, CommandItem } from './primitives/command';
 
 // ── Card ─────────────────────────────────────────────────────────────────────
 export {
