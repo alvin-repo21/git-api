@@ -15,6 +15,7 @@ import {
   SelectValue,
   Textarea,
   DatePicker,
+  Combobox,
   SELECT_NONE,
   toSelectValue,
   fromSelectValue,
@@ -84,7 +85,6 @@ export default function CreateOfferSheet({
 }: CreateOfferSheetProps) {
   // ── Candidate picker state ───────────────────────────────────────────────────
   const [candidateSearch, setCandidateSearch] = useState('');
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<CandidatePickerItem | null>(null);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -151,7 +151,6 @@ export default function CreateOfferSheet({
       setCandidateSearch('');
       setDebouncedSearch('');
       setSelectedCandidate(null);
-      setPickerOpen(false);
       resetMutation();
     }
   }, [open, reset, resetMutation]);
@@ -201,7 +200,6 @@ export default function CreateOfferSheet({
     setCandidateSearch('');
     setDebouncedSearch('');
     setSelectedCandidate(null);
-    setPickerOpen(false);
     resetMutation();
     onOpenChange(false);
   }
@@ -209,8 +207,7 @@ export default function CreateOfferSheet({
   function handleCandidateSelect(candidate: CandidatePickerItem) {
     setSelectedCandidate(candidate);
     setValue('applicationId', candidate.applicationId, { shouldValidate: true });
-    setCandidateSearch([candidate.firstName, candidate.middleName, candidate.lastName].filter(Boolean).join(' '));
-    setPickerOpen(false);
+    setCandidateSearch('');
   }
 
   async function onSubmit(values: CreateOfferFormValues, action: 'draft' | 'submit') {
@@ -340,87 +337,48 @@ export default function CreateOfferSheet({
               <Section title="Candidate & Job">
                 {/* Candidate picker */}
                 <Field label="Candidate" required error={errors.applicationId?.message}>
-                  {/* Hidden field for applicationId */}
+                  {/* Hidden field for applicationId (written via setValue in handleCandidateSelect) */}
                   <Input type="hidden" {...register('applicationId')} />
-                  <div className="relative">
-                    <Input
-                      value={candidateSearch}
-                      onChange={(e) => {
-                        setCandidateSearch(e.target.value);
-                        setPickerOpen(true);
-                        if (!e.target.value) {
-                          setSelectedCandidate(null);
-                          setValue(
-                            'applicationId',
-                            '' as string as `${string}-${string}-${string}-${string}-${string}`,
-                            { shouldValidate: false },
-                          );
-                        }
-                      }}
-                      onFocus={() => setPickerOpen(true)}
-                      placeholder="Search candidates in Offer stage…"
-                      className={`${inputClass(!!errors.applicationId)} h-9.5! rounded-xl`}
-                      autoComplete="off"
-                    />
-                    {candidatesLoading && (
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
-                        Searching…
-                      </span>
-                    )}
-                    {/* Dropdown */}
-                    {pickerOpen && (
-                      <div
-                        className="absolute left-0 right-0 top-full mt-1 rounded-[8px] bg-white shadow-lg z-10 overflow-hidden"
-                        style={{ border: '1px solid #E5E7EB', maxHeight: 240 }}
-                      >
-                        {!candidatesLoading &&
-                        (!candidateResults || candidateResults.length === 0) ? (
-                          <div className="px-3 py-2.5 text-[12px] text-slate-400">
-                            No candidates in Offer stage
+                  <Combobox<CandidatePickerItem>
+                    items={candidateResults ?? []}
+                    selectedItem={selectedCandidate}
+                    onValueChange={(_key, candidate) => handleCandidateSelect(candidate)}
+                    searchValue={candidateSearch}
+                    onSearchChange={(q) => setCandidateSearch(q)}
+                    getItemKey={(c) => c.applicationId}
+                    loading={candidatesLoading}
+                    invalid={!!errors.applicationId}
+                    placeholder="Select a candidate in Offer stage…"
+                    searchPlaceholder="Search candidates…"
+                    emptyText="No candidates in Offer stage"
+                    renderValue={(c) =>
+                      [c.firstName, c.middleName, c.lastName].filter(Boolean).join(' ')
+                    }
+                    renderItem={(c) => (
+                      <div className="w-full">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[13px] font-medium text-slate-800">
+                              {[c.firstName, c.middleName, c.lastName].filter(Boolean).join(' ')}
+                            </span>
+                            <span className="text-[12px] text-slate-400 ml-2">{c.email}</span>
                           </div>
-                        ) : (
-                          <div className="overflow-y-auto" style={{ maxHeight: 240 }}>
-                            {(candidateResults ?? []).map((c) => (
-                              <button
-                                key={c.applicationId}
-                                type="button"
-                                onClick={() => handleCandidateSelect(c)}
-                                className="w-full text-left px-3 py-2 hover:bg-slate-50 transition-colors"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div>
-                                    <span className="text-[13px] font-medium text-slate-800">
-                                      {[c.firstName, c.middleName, c.lastName].filter(Boolean).join(' ')}
-                                    </span>
-                                    <span className="text-[12px] text-slate-400 ml-2">
-                                      {c.email}
-                                    </span>
-                                  </div>
-                                  <span
-                                    className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
-                                    style={{
-                                      background: '#EEF2FF',
-                                      color: '#6366F1',
-                                    }}
-                                  >
-                                    {c.stage.replace(/_/g, ' ')}
-                                  </span>
-                                </div>
-                                {c.rightToWork !== 'CONFIRMED' && (
-                                  <div className="flex items-center gap-1 mt-0.5">
-                                    <AlertTriangle size={10} className="text-amber-500" />
-                                    <span className="text-[10px] text-amber-600">
-                                      RTW not confirmed
-                                    </span>
-                                  </div>
-                                )}
-                              </button>
-                            ))}
+                          <span
+                            className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
+                            style={{ background: '#EEF2FF', color: '#6366F1' }}
+                          >
+                            {c.stage.replace(/_/g, ' ')}
+                          </span>
+                        </div>
+                        {c.rightToWork !== 'CONFIRMED' && (
+                          <div className="flex items-center gap-1 mt-0.5">
+                            <AlertTriangle size={10} className="text-amber-500" />
+                            <span className="text-[10px] text-amber-600">RTW not confirmed</span>
                           </div>
                         )}
                       </div>
                     )}
-                  </div>
+                  />
                   {/* Inline BR-013 RTW warning for selected candidate */}
                   {rtwNotConfirmed && (
                     <div
