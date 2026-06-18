@@ -49,4 +49,16 @@ describe('CreateOfferSheet — dropdown placeholders (PE-359)', () => {
     // Regression guard: the ANNUAL option ("per year") must not be pre-selected.
     expect(screen.queryByText('per year')).not.toBeInTheDocument();
   });
+
+  // PE-413: "Select location" was rendered as a *selected* value (a SELECT_NONE
+  // SelectItem matched the empty field value) rather than a greyed placeholder.
+  // Radix marks the trigger with `data-placeholder` only when the placeholder is
+  // showing — so a selected value (the bug) leaves it absent.
+  it('shows Work Location as a placeholder, not a pre-selected value (PE-413)', () => {
+    renderSheet();
+    const trigger = screen
+      .getByText('Work Location')
+      .parentElement!.querySelector('[data-slot="select-trigger"]');
+    expect(trigger).toHaveAttribute('data-placeholder');
+  });
 });
