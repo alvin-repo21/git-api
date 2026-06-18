@@ -16,9 +16,6 @@ import {
   Textarea,
   DatePicker,
   Combobox,
-  SELECT_NONE,
-  toSelectValue,
-  fromSelectValue,
 } from '@payezy/ui';
 
 import { useJobs } from '../../hooks/useJobs';
@@ -540,15 +537,11 @@ export default function CreateOfferSheet({
                     name="workLocation"
                     control={control}
                     render={({ field }) => (
-                      <Select
-                        value={toSelectValue(field.value)}
-                        onValueChange={(v) => field.onChange(fromSelectValue(v))}
-                      >
+                      <Select value={field.value ?? ''} onValueChange={field.onChange}>
                         <SelectTrigger className="w-full h-9.5! rounded-xl">
                           <SelectValue placeholder="Select location" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value={SELECT_NONE}>Select location</SelectItem>
                           {activeLocations.map((l) => (
                             <SelectItem key={l.id} value={l.name}>
                               {l.name}
