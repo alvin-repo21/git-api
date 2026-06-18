@@ -48,8 +48,12 @@ vi.mock('../interviewUtils', () => ({
   formatInterviewDate: () => 'Today',
   formatInterviewTime: () => '10:00',
   INTERVIEW_TYPE_LABELS: {
-    phone: 'Phone', video: 'Video', in_person: 'In-Person',
-    panel: 'Panel', technical: 'Technical', assessment: 'Assessment',
+    phone: 'Phone',
+    video: 'Video',
+    in_person: 'In-Person',
+    panel: 'Panel',
+    technical: 'Technical',
+    assessment: 'Assessment',
   },
 }));
 
@@ -95,12 +99,7 @@ function makeQueryClient() {
 }
 
 function renderPanel(opts: RenderOptions = {}) {
-  const {
-    open = true,
-    interview = PHONE_INTERVIEW,
-    onClose = vi.fn(),
-    onSubmitted,
-  } = opts;
+  const { open = true, interview = PHONE_INTERVIEW, onClose = vi.fn(), onSubmitted } = opts;
   return render(
     <QueryClientProvider client={makeQueryClient()}>
       <ScorecardPanel
@@ -111,6 +110,21 @@ function renderPanel(opts: RenderOptions = {}) {
       />
     </QueryClientProvider>,
   );
+}
+
+const PHONE_REQUIRED_CRITERIA = ['Communication', 'Culture Fit', 'Role Understanding'];
+
+// PE-377: required template criteria must each carry a star rating before the
+// panel will submit. Most submit-path tests use the default PHONE interview, so
+// rate all three required PHONE criteria to clear the guard.
+async function rateRequired(
+  user: ReturnType<typeof userEvent.setup>,
+  labels: string[] = PHONE_REQUIRED_CRITERIA,
+  stars = 4,
+) {
+  for (const label of labels) {
+    await user.click(screen.getByRole('button', { name: `${label} ${stars} stars` }));
+  }
 }
 
 beforeEach(() => {
@@ -202,6 +216,7 @@ describe('Recommendation selection', () => {
     const user = userEvent.setup();
     renderPanel();
 
+    await rateRequired(user);
     await user.click(screen.getByRole('button', { name: 'Hire' }));
     await user.click(screen.getByRole('button', { name: 'No Hire' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
@@ -222,14 +237,19 @@ describe('Submit scorecard — POST /interviews/{id}/scorecard', () => {
     const user = userEvent.setup();
     renderPanel();
 
+    await rateRequired(user); // 4 stars on each required PHONE criterion → weighted avg 4
     await user.click(screen.getByRole('button', { name: 'Strong Hire' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
     await waitFor(() => {
       expect(mockSubmitScorecard).toHaveBeenCalledWith('tenant-001', 'iv-001', {
-        overallRating: 1,         // no stars rated → weighted avg = 0 → clamped to 1
+        overallRating: 4,
         recommendation: 'STRONG_HIRE',
-        // sections omitted — no criteria scored
+        sections: {
+          communication: { rating: 4 },
+          culture_fit: { rating: 4 },
+          role_understanding: { rating: 4 },
+        },
         // notes omitted — textarea empty
       });
     });
@@ -239,10 +259,8 @@ describe('Submit scorecard — POST /interviews/{id}/scorecard', () => {
     const user = userEvent.setup();
     renderPanel();
 
-    await user.type(
-      screen.getByPlaceholderText(/overall impression/i),
-      'Very strong communicator',
-    );
+    await rateRequired(user);
+    await user.type(screen.getByPlaceholderText(/overall impression/i), 'Very strong communicator');
     await user.click(screen.getByRole('button', { name: 'Hire' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
@@ -259,6 +277,7 @@ describe('Submit scorecard — POST /interviews/{id}/scorecard', () => {
     const user = userEvent.setup();
     renderPanel();
 
+    await rateRequired(user);
     await user.click(screen.getByRole('button', { name: 'Neutral' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
@@ -277,6 +296,7 @@ describe('Submit scorecard — POST /interviews/{id}/scorecard', () => {
     const user = userEvent.setup();
     renderPanel({ onSubmitted, onClose });
 
+    await rateRequired(user);
     await user.click(screen.getByRole('button', { name: 'Hire' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
@@ -293,6 +313,7 @@ describe('Submit scorecard — POST /interviews/{id}/scorecard', () => {
     const user = userEvent.setup();
     renderPanel();
 
+    await rateRequired(user);
     await user.click(screen.getByRole('button', { name: 'Hire' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
@@ -310,6 +331,7 @@ describe('Submit scorecard — POST /interviews/{id}/scorecard', () => {
     const user = userEvent.setup();
     renderPanel();
 
+    await rateRequired(user);
     await user.click(screen.getByRole('button', { name: 'Neutral' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
@@ -328,6 +350,7 @@ describe('Submit scorecard — POST /interviews/{id}/scorecard', () => {
     const user = userEvent.setup();
     renderPanel({ onSubmitted, onClose });
 
+    await rateRequired(user);
     await user.click(screen.getByRole('button', { name: 'Neutral' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
@@ -343,6 +366,7 @@ describe('Submit scorecard — POST /interviews/{id}/scorecard', () => {
     const user = userEvent.setup();
     renderPanel();
 
+    await rateRequired(user);
     await user.click(screen.getByRole('button', { name: 'Hire' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
@@ -417,13 +441,17 @@ describe('PE-368 — special-character-only notes validation', () => {
     const user = userEvent.setup();
     renderPanel();
 
+    await rateRequired(user);
     await user.type(screen.getByPlaceholderText(/overall impression/i), '!@#$%^&*()');
     await user.click(screen.getByRole('button', { name: 'Hire' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
     await waitFor(() => {
       expect(mockAddToast).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'error', title: expect.stringContaining('letter or number') }),
+        expect.objectContaining({
+          type: 'error',
+          title: expect.stringContaining('letter or number'),
+        }),
       );
     });
     expect(mockSubmitScorecard).not.toHaveBeenCalled();
@@ -433,6 +461,7 @@ describe('PE-368 — special-character-only notes validation', () => {
     const user = userEvent.setup();
     renderPanel({ interview: PHONE_INTERVIEW });
 
+    await rateRequired(user);
     await user.type(screen.getByPlaceholderText(/notes on communication/i), '!!!###$$$%%%^^^');
     await user.click(screen.getByRole('button', { name: 'Hire' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
@@ -452,6 +481,7 @@ describe('PE-368 — special-character-only notes validation', () => {
     const user = userEvent.setup();
     renderPanel();
 
+    await rateRequired(user);
     await user.type(screen.getByPlaceholderText(/overall impression/i), 'Great! 100% recommended.');
     await user.click(screen.getByRole('button', { name: 'Hire' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
@@ -465,11 +495,122 @@ describe('PE-368 — special-character-only notes validation', () => {
     const user = userEvent.setup();
     renderPanel();
 
+    await rateRequired(user);
     await user.click(screen.getByRole('button', { name: 'Neutral' }));
     await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
 
     await waitFor(() => {
       expect(mockSubmitScorecard).toHaveBeenCalled();
+    });
+  });
+});
+
+// ── PE-377: required-criteria enforcement ─────────────────────────────────
+describe('PE-377 — required criteria enforcement', () => {
+  async function rate(user: ReturnType<typeof userEvent.setup>, label: string, stars: number) {
+    await user.click(screen.getByRole('button', { name: `${label} ${stars} stars` }));
+  }
+
+  it('marks required criteria with an asterisk and leaves optional criteria unmarked', () => {
+    renderPanel({ interview: TECHNICAL_INTERVIEW });
+    // Code Quality is the only optional TECHNICAL criterion (required: false)
+    expect(screen.getByText('Code Quality').textContent).not.toContain('*');
+    expect(screen.getByText('Technical Skills').textContent).toContain('*');
+    expect(screen.getByText('Problem Solving').textContent).toContain('*');
+  });
+
+  it('exposes the required state to assistive tech, one marker per required criterion', () => {
+    renderPanel({ interview: TECHNICAL_INTERVIEW });
+    // TECHNICAL has 3 required criteria (Problem Solving, Technical Skills,
+    // Communication); Code Quality is optional and must not carry the marker.
+    expect(screen.getAllByRole('img', { name: 'required' })).toHaveLength(3);
+  });
+
+  it('blocks submission and names every unrated required criterion when only a recommendation is chosen', async () => {
+    const user = userEvent.setup();
+    renderPanel({ interview: PHONE_INTERVIEW });
+
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+    });
+    const title = mockAddToast.mock.calls.at(-1)?.[0].title as string;
+    expect(title).toContain('Communication');
+    expect(title).toContain('Culture Fit');
+    expect(title).toContain('Role Understanding');
+    expect(mockSubmitScorecard).not.toHaveBeenCalled();
+  });
+
+  it('names only the still-unrated required criterion when the others are rated', async () => {
+    const user = userEvent.setup();
+    renderPanel({ interview: PHONE_INTERVIEW });
+
+    await rate(user, 'Communication', 4);
+    await rate(user, 'Culture Fit', 5);
+    // Role Understanding left unrated
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockAddToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+    });
+    const title = mockAddToast.mock.calls.at(-1)?.[0].title as string;
+    expect(title).toContain('Role Understanding');
+    expect(title).not.toContain('Communication');
+    expect(title).not.toContain('Culture Fit');
+    expect(mockSubmitScorecard).not.toHaveBeenCalled();
+  });
+
+  it('submits with section ratings once every required criterion is rated', async () => {
+    const user = userEvent.setup();
+    renderPanel({ interview: PHONE_INTERVIEW });
+
+    await rate(user, 'Communication', 4);
+    await rate(user, 'Culture Fit', 4);
+    await rate(user, 'Role Understanding', 4);
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockSubmitScorecard).toHaveBeenCalledWith(
+        'tenant-001',
+        'iv-001',
+        expect.objectContaining({
+          recommendation: 'HIRE',
+          overallRating: 4,
+          sections: expect.objectContaining({
+            communication: { rating: 4 },
+            culture_fit: { rating: 4 },
+            role_understanding: { rating: 4 },
+          }),
+        }),
+      );
+    });
+  });
+
+  it('submits when every required criterion is rated but an optional criterion is left blank', async () => {
+    const user = userEvent.setup();
+    renderPanel({ interview: TECHNICAL_INTERVIEW });
+
+    // TECHNICAL required: Problem Solving, Technical Skills, Communication.
+    // Code Quality is required:false — leave it unrated and the guard must still pass.
+    await rate(user, 'Problem Solving', 4);
+    await rate(user, 'Technical Skills', 4);
+    await rate(user, 'Communication', 4);
+    await user.click(screen.getByRole('button', { name: 'Hire' }));
+    await user.click(screen.getByRole('button', { name: /submit scorecard/i }));
+
+    await waitFor(() => {
+      expect(mockSubmitScorecard).toHaveBeenCalledWith(
+        'tenant-001',
+        'iv-002',
+        expect.objectContaining({
+          recommendation: 'HIRE',
+          sections: expect.not.objectContaining({ code_quality: expect.anything() }),
+        }),
+      );
     });
   });
 });
