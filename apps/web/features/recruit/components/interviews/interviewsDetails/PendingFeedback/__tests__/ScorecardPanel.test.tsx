@@ -519,6 +519,13 @@ describe('PE-377 — required criteria enforcement', () => {
     expect(screen.getByText('Problem Solving').textContent).toContain('*');
   });
 
+  it('exposes the required state to assistive tech, one marker per required criterion', () => {
+    renderPanel({ interview: TECHNICAL_INTERVIEW });
+    // TECHNICAL has 3 required criteria (Problem Solving, Technical Skills,
+    // Communication); Code Quality is optional and must not carry the marker.
+    expect(screen.getAllByRole('img', { name: 'required' })).toHaveLength(3);
+  });
+
   it('blocks submission and names every unrated required criterion when only a recommendation is chosen', async () => {
     const user = userEvent.setup();
     renderPanel({ interview: PHONE_INTERVIEW });

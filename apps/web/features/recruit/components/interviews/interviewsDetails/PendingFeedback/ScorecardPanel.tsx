@@ -118,7 +118,12 @@ function CriterionRow({
           <div className="text-[13px] font-bold text-gray-800">
             {criterion.label}
             {criterion.required && (
-              <span className="ml-0.5" style={{ color: '#DC2626' }} aria-hidden="true">
+              <span
+                className="ml-0.5"
+                style={{ color: '#DC2626' }}
+                role="img"
+                aria-label="required"
+              >
                 *
               </span>
             )}
