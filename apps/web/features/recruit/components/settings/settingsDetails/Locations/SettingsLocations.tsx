@@ -349,18 +349,18 @@ export default function SettingsLocations() {
                         <Button
                           variant="ghost"
                           onClick={() => setToRevert(loc)}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-emerald-50 hover:text-emerald-600 transition-all p-0"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-emerald-50 transition-all p-0"
                           title="Restore to active"
                         >
-                          <RotateCcw size={14} />
+                          <RotateCcw size={14} className="text-emerald-500" />
                         </Button>
                         <Button
                           variant="ghost"
                           onClick={() => setToDelete(loc)}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-all p-0"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-red-50 transition-all p-0"
                           title="Delete"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} className="text-red-400" />
                         </Button>
                       </>
                     )}
