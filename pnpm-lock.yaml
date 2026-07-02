@@ -42,13 +42,8 @@ importers:
         specifier: ^1.5.2
         version: 1.5.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@payezy/contracts':
-<<<<<<< HEAD
         specifier: ^0.0.100
         version: 0.0.100
-=======
-        specifier: ^0.0.99
-        version: 0.0.99
->>>>>>> accbc66 (fix(recruit): wire Submit Scorecard action in All Interviews dropdown (PE-397))
       '@payezy/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -703,13 +698,8 @@ packages:
   '@oxc-project/types@0.122.0':
     resolution: {integrity: sha512-oLAl5kBpV4w69UtFZ9xqcmTi+GENWOcPF7FCrczTiBbmC0ibXxCwyvZGbO39rCVEuLGAZM84DH0pUIyyv/YJzA==}
 
-<<<<<<< HEAD
   '@payezy/contracts@0.0.100':
     resolution: {integrity: sha512-Gv1UwKZRF69FkA6I2QA5oBporSuRtW2faXrCryaX2XmVIPyfDOpQWyWkhujK5sqqgF9spzF4uAwRyV6nAP5UQw==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.100/ef054d0ef458b0037f817a14f5ec0f1e9bf43b8b}
-=======
-  '@payezy/contracts@0.0.99':
-    resolution: {integrity: sha512-oA1CzAkocxmSGorZJ/moLQ84Eok8uY83Imi6gBQJqIU+x+QEi0kTr8o/DTXrhfP2Q19CDmhQ8+q/9nlV/ic21g==, tarball: https://npm.pkg.github.com/download/@payezy/contracts/0.0.99/ba6c17190b1df8c5e46d6227d93915be506d4645}
->>>>>>> accbc66 (fix(recruit): wire Submit Scorecard action in All Interviews dropdown (PE-397))
 
   '@radix-ui/number@1.1.1':
     resolution: {integrity: sha512-MkKCwxlXTgz6CFoJx3pCwn07GKp36+aZyu/u2Ln2VrA5DcdyCZkASEDBTd8x5whTQQL5CiYf4prXKLcgQdv29g==}
@@ -3288,6 +3278,11 @@ packages:
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
+  nanoid@3.3.13:
+    resolution: {integrity: sha512-sPdqC6ByMVVGvF1ynvvMo0/o+oD1VX7DaHhijt1bFgjvBkHBib4t49GoNDhf2NDta4oeUNlaGbSt5K7qjZ955Q==}
+    engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
+    hasBin: true
+
   napi-postinstall@0.3.4:
     resolution: {integrity: sha512-PHI5f1O0EP5xJ9gQmFGMS6IZcrVvTjpXjz7Na41gTE7eE2hK11lg04CECCYEEjdc17EV4DO+fkGEtt7TpTaTiQ==}
     engines: {node: ^12.20.0 || ^14.18.0 || >=16.0.0}
@@ -4642,11 +4637,7 @@ snapshots:
 
   '@oxc-project/types@0.122.0': {}
 
-<<<<<<< HEAD
   '@payezy/contracts@0.0.100':
-=======
-  '@payezy/contracts@0.0.99':
->>>>>>> accbc66 (fix(recruit): wire Submit Scorecard action in All Interviews dropdown (PE-397))
     dependencies:
       '@casl/ability': 6.8.0
       zod: 3.25.76
@@ -7351,6 +7342,8 @@ snapshots:
 
   nanoid@3.3.12: {}
 
+  nanoid@3.3.13: {}
+
   napi-postinstall@0.3.4: {}
 
   natural-compare@1.4.0: {}
@@ -7508,7 +7501,7 @@ snapshots:
 
   postcss@8.5.15:
     dependencies:
-      nanoid: 3.3.12
+      nanoid: 3.3.13
       picocolors: 1.1.1
       source-map-js: 1.2.1
 
